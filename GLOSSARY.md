@@ -1,0 +1,28 @@
+# Glossary
+
+Use these terms exactly in code, tickets, tests and docs.
+
+| Term | Meaning | Avoid |
+|---|---|---|
+| **Customer** | The bank's account holder making a transfer. Often the victim. | user, victim (in code) |
+| **Scammer** | The fraudster posing as police, CBI, ED or customs. Never talks to Kavach directly. | caller |
+| **Transfer** | Any money movement the customer starts: FD premature closure, NEFT/RTGS to a payee, or a UPI payment. | transaction (ambiguous), payment (UPI only) |
+| **Entry point** | Where a transfer starts: `app` (bank app / net banking), `branch` (teller counter) or `upi` (any UPI app). | mode, channel |
+| **Risk rule** | A deterministic rule in the mock core banking system that flags a transfer for a Kavach check. Not AI. | trigger rule |
+| **Cooling-off** | State of a flagged app or branch transfer: the money waits until the Kavach check finishes. | pause (UI copy only) |
+| **Decline and verify** | The UPI equivalent of cooling-off: the bank declines the risky UPI payment, then Kavach calls. | |
+| **Kavach check** | One consented voice conversation with the customer about one transfer. Ends as `cleared`, `escalated`, `declined_consent` or `no_answer`. | call, session (session is the ADK term) |
+| **Risk assessment** | The Risk Specialist's structured output: score, level, signals, cited advisories, staff prompt. | |
+| **Signal** | One piece of evidence: a scam-script phrase, an isolation cue, an emotion cue, or transaction context. | |
+| **Advisory** | A public RBI, I4C or police guidance item in the advisory corpus. Every flag must cite one. | |
+| **Case** | What staff work on when a check is escalated or not answered. Has a queue state. | ticket, alert |
+| **Staff** | A signed-in teller, branch manager or fraud-ops officer. The only people who can act on money. | operator, admin |
+| **Hold** | A soft hold on a transfer, placed only by staff. Release needs a manager or fraud-ops officer and a reason. | block, freeze |
+| **Confirmation token** | Short-lived signed token minted by a staff action. The hold executor refuses to run without one. | |
+| **Trusted contact** | A family member the customer nominated in advance. Receives the WhatsApp alert. | emergency contact |
+| **Protect pack** | What runs after a confirmed hold: trusted-contact alert, 1930 complaint packet, risk-register entry. | |
+| **1930 packet** | A pre-filled complaint for the national cybercrime helpline / portal. Kavach never submits it. | |
+| **Verified payee** | A payee (or UPI ID) a cleared check approved for this customer, so a retry goes through. | whitelisted |
+| **Voice agent** | The ADK live agent that talks to the customer during a Kavach check. | bot |
+| **Risk Specialist** | The separate ADK agent, served over A2A, that produces risk assessments. | risk model |
+| **Back-office agent** | The ADK agent on Agent Runtime, registered in the Gemini Enterprise app, that answers fraud-team questions and writes digests. | orchestrator (deck term) |

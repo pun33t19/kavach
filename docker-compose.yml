@@ -1,0 +1,47 @@
+# Start everything with:  docker compose up --build
+# Then open http://localhost:8080
+
+x-common: &common
+  build: .
+  image: kavach:local
+  env_file:
+    - path: .env
+      required: false
+  environment: &common-env
+    GOOGLE_GENAI_USE_VERTEXAI: "TRUE"
+    GOOGLE_CLOUD_PROJECT: ${KAVACH_GCP_PROJECT:-}
+    GOOGLE_CLOUD_LOCATION: ${KAVACH_GCP_LOCATION:-global}
+    GOOGLE_APPLICATION_CREDENTIALS: /gcloud/application_default_credentials.json
+  volumes:
+    # Your gcloud Application Default Credentials, mounted read-only. Never copied into the image.
+    - ${GCLOUD_CONFIG_DIR:-~/.config/gcloud}:/gcloud:ro
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *common
+    command: ["kavach"]
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *common-env
+      KAVACH_RISK_AGENT_URL: http://risk:8081
+      HEALTH_PORT: "8080"
+    volumes:
+      - ${GCLOUD_CONFIG_DIR:-~/.config/gcloud}:/gcloud:ro
+      - kavach-data:/app/data
+    depends_on:
+      risk:
+        condition: service_healthy
+
+  risk:
+    <<: *common
+    command: ["kavach-risk"]
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *common-env
+      HEALTH_PORT: "8081"
+
+volumes:
+  kavach-data:
