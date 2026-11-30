@@ -1,0 +1,235 @@
+// Staff console (fraud-ops / manager / teller). Every hold or release is two calls: mint a
+// single-use confirmation token for this case and action, then send it to the hold executor.
+import { rupees } from "/shared/i18n.js";
+
+const $ = (id) => document.getElementById(id);
+let me = null;
+let selectedCaseId = null;
+let pollTimer = null;
+let lastQueue = "";
+
+const ROLE_LABELS = {
+  teller: "Teller",
+  branch_manager: "Branch manager",
+  fraud_ops: "Fraud-ops officer",
+};
+const KIND_LABELS = {
+  fd_closure: "FD premature closure",
+  bank_transfer: "Bank transfer (NEFT/RTGS)",
+  upi: "UPI payment",
+};
+const STATE_LABELS = { open: "Open", hold_confirmed: "Hold confirmed", released: "Released" };
+const ACTION_LABELS = {
+  case_opened: "Case opened",
+  hold_confirmed: "Hold confirmed",
+  hold_released: "Hold released",
+};
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    ...options,
+  });
+  const body = await response.json().catch(() => ({}));
+  if (response.status === 401 && me) {
+    signedOut("Your session ended. Please sign in again.");
+  }
+  if (!response.ok) {
+    const detail = Array.isArray(body.detail) ? "Please check the form." : body.detail;
+    throw new Error(detail || `Request failed (${response.status})`);
+  }
+  return body;
+}
+
+function showScreen(name) {
+  $("screen-login").classList.toggle("hidden", name !== "login");
+  $("screen-console").classList.toggle("hidden", name !== "console");
+}
+
+function signedOut(message = "") {
+  me = null;
+  selectedCaseId = null;
+  lastQueue = "";
+  clearInterval(pollTimer);
+  $("login-error").textContent = message;
+  showScreen("login");
+}
+
+function signedIn(staff) {
+  me = staff;
+  $("me").textContent = `${staff.name} · ${ROLE_LABELS[staff.role] || staff.role} · ${staff.branch}`;
+  showScreen("console");
+  refreshQueue();
+  clearInterval(pollTimer);
+  pollTimer = setInterval(refreshQueue, 5000);
+}
+
+async function login(event) {
+  event.preventDefault();
+  $("login-error").textContent = "";
+  try {
+    const staff = await api("/api/staff/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username: $("login-username").value,
+        password: $("login-password").value,
+      }),
+    });
+    $("login-password").value = "";
+    signedIn(staff);
+  } catch (error) {
+    $("login-error").textContent = error.message;
+  }
+}
+
+async function logout() {
+  await api("/api/staff/logout", { method: "POST" }).catch(() => {});
+  signedOut();
+}
+
+async function refreshQueue() {
+  if (!me) return;
+  let cases;
+  try {
+    cases = await api("/api/staff/cases");
+  } catch {
+    return;
+  }
+  // Re-render only when something changed, so a click is never lost to a rebuild mid-press.
+  const snapshot = JSON.stringify([cases, selectedCaseId]);
+  if (snapshot === lastQueue) return;
+  lastQueue = snapshot;
+  const list = $("queue");
+  list.replaceChildren();
+  $("queue-empty").classList.toggle("hidden", cases.length > 0);
+  for (const c of cases) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-current", String(c.id === selectedCaseId));
+    const top = document.createElement("span");
+    top.className = "row spread";
+    const name = document.createElement("strong");
+    name.textContent = `${c.customer_name}, ${c.customer_age}`;
+    const badge = document.createElement("span");
+    badge.className = `badge ${c.state}`;
+    badge.textContent = STATE_LABELS[c.state] || c.state;
+    top.append(name, badge);
+    const detail = document.createElement("span");
+    detail.className = "muted";
+    detail.textContent = `${KIND_LABELS[c.kind] || c.kind} · ${rupees(c.amount)}`;
+    button.append(top, detail);
+    button.addEventListener("click", () => openCase(c.id));
+    item.append(button);
+    list.append(item);
+  }
+}
+
+async function openCase(caseId) {
+  selectedCaseId = caseId;
+  $("case-error").textContent = "";
+  $("release-reason").value = "";
+  try {
+    renderCase(await api(`/api/staff/cases/${encodeURIComponent(caseId)}`));
+  } catch (error) {
+    $("case-error").textContent = error.message;
+  }
+  refreshQueue();
+}
+
+function renderCase(c) {
+  const t = c.transfer;
+  $("case-placeholder").classList.add("hidden");
+  $("case").classList.remove("hidden");
+  $("case-title").textContent = `Case ${c.id}`;
+  $("case-state").className = `badge ${c.state}`;
+  $("case-state").textContent = STATE_LABELS[c.state] || c.state;
+  $("case-customer").textContent =
+    `${c.customer.name}, ${c.customer.age} · language: ${c.customer.language}`;
+  $("case-transfer").textContent =
+    `${KIND_LABELS[t.kind] || t.kind} via ${t.entry_point} · ${t.state.replaceAll("_", " ")}`;
+  $("case-amount").textContent = rupees(t.amount);
+  $("case-payee").textContent = c.payee
+    ? `${c.payee.name} (${c.payee.identifier})`
+    : "Customer's own savings account";
+  $("case-contact").textContent = c.customer.trusted_contact_name
+    ? `${c.customer.trusted_contact_name} (${c.customer.trusted_contact_relation})`
+    : "None on file";
+
+  const reasons = $("case-reasons");
+  reasons.replaceChildren();
+  for (const reason of t.flag_reasons) {
+    const li = document.createElement("li");
+    li.textContent = reason;
+    reasons.append(li);
+  }
+
+  const canRelease = me.can.includes("release");
+  $("hold-panel").classList.toggle("hidden", c.state !== "open");
+  $("release-panel").classList.toggle("hidden", !(c.state === "hold_confirmed" && canRelease));
+  $("release-not-allowed").classList.toggle(
+    "hidden",
+    !(c.state === "hold_confirmed" && !canRelease),
+  );
+
+  const actions = $("case-actions");
+  actions.replaceChildren();
+  for (const a of c.actions) {
+    const li = document.createElement("li");
+    const when = new Date(a.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+    const who = a.actor_role ? `${a.actor_name} (${ROLE_LABELS[a.actor_role] || a.actor_role})` : a.actor_name;
+    let text = `${when} · ${ACTION_LABELS[a.action] || a.action} by ${who}`;
+    if (a.detail && a.detail.reason) text += ` · reason: "${a.detail.reason}"`;
+    li.textContent = text;
+    actions.append(li);
+  }
+}
+
+async function confirmed(action, extra = {}) {
+  // Mint a token bound to this case, this action and this staff member, then use it once.
+  const { token } = await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/tokens`, {
+    method: "POST",
+    body: JSON.stringify({ action }),
+  });
+  return api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/${action}`, {
+    method: "POST",
+    body: JSON.stringify({ token, ...extra }),
+  });
+}
+
+async function runAction(button, action, extra) {
+  $("case-error").textContent = "";
+  button.disabled = true;
+  try {
+    renderCase(await confirmed(action, extra));
+    refreshQueue();
+  } catch (error) {
+    $("case-error").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function init() {
+  $("login-form").addEventListener("submit", login);
+  $("logout").addEventListener("click", logout);
+  $("hold-button").addEventListener("click", (e) => runAction(e.currentTarget, "hold"));
+  $("release-button").addEventListener("click", (e) => {
+    const reason = $("release-reason").value.trim();
+    // The server enforces this too; checking here just explains it before anything is sent.
+    if (reason.length < 10) {
+      $("case-error").textContent = "Write a reason of at least 10 characters before releasing.";
+      $("release-reason").focus();
+      return;
+    }
+    runAction(e.currentTarget, "release", { reason });
+  });
+  const config = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+  $("demo-hint").classList.toggle("hidden", !config.demo_mode);
+  const { staff } = await api("/api/staff/session").catch(() => ({ staff: null }));
+  if (staff) signedIn(staff);
+  else signedOut();
+}
+
+init();

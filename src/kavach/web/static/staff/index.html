@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavach · Staff console</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/staff/staff.css">
+</head>
+<body>
+  <section id="screen-login" class="login hidden">
+    <form id="login-form" class="card stack" autocomplete="on">
+      <h1>Staff console</h1>
+      <p class="muted">Sign in to review flagged transfers. Only staff can hold or release money.</p>
+      <label>Username <input id="login-username" name="username" autocomplete="username" required></label>
+      <label>Password <input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <p id="demo-hint" class="muted hidden">Demo usernames: <code>teller</code>, <code>manager</code>,
+        <code>fraudops</code>. The password is in the submission notes.</p>
+    </form>
+  </section>
+
+  <section id="screen-console" class="hidden">
+    <header class="topbar">
+      <strong>Kavach · Staff console</strong>
+      <span class="row">
+        <span id="me" class="muted"></span>
+        <button id="logout" type="button">Sign out</button>
+      </span>
+    </header>
+    <main class="console">
+      <aside class="card stack queue-panel">
+        <h2>Case queue</h2>
+        <ul id="queue" class="queue"></ul>
+        <p id="queue-empty" class="muted hidden">No cases yet. Flagged transfers appear here.</p>
+      </aside>
+
+      <article id="case" class="card stack hidden" aria-live="polite">
+        <div class="row spread">
+          <h2 id="case-title"></h2>
+          <span id="case-state" class="badge"></span>
+        </div>
+        <dl class="facts">
+          <dt>Customer</dt><dd id="case-customer"></dd>
+          <dt>Transfer</dt><dd id="case-transfer"></dd>
+          <dt>Amount</dt><dd id="case-amount" class="money"></dd>
+          <dt>To</dt><dd id="case-payee"></dd>
+          <dt>Trusted contact</dt><dd id="case-contact"></dd>
+        </dl>
+        <section class="stack">
+          <h3>Why it was flagged</h3>
+          <ul id="case-reasons"></ul>
+          <p class="muted">Signals from the voice check and cited advisories arrive with ticket 05.</p>
+        </section>
+
+        <section id="hold-panel" class="stack hidden">
+          <button id="hold-button" class="danger" type="button">Confirm hold</button>
+          <p class="muted">Keeps the money in the bank. You will be named in the audit log.</p>
+        </section>
+
+        <section id="release-panel" class="stack hidden">
+          <label>Reason for release (required)
+            <textarea id="release-reason" rows="3" maxlength="1000"
+              placeholder="For example: customer verified in branch with family present"></textarea>
+          </label>
+          <button id="release-button" class="primary" type="button">Release hold</button>
+        </section>
+        <p id="release-not-allowed" class="muted hidden">Only a branch manager or fraud-ops officer can
+          release a hold.</p>
+
+        <p id="case-error" class="error" role="alert"></p>
+
+        <section class="stack">
+          <h3>Action log</h3>
+          <ol id="case-actions" class="actions"></ol>
+        </section>
+      </article>
+      <p id="case-placeholder" class="muted">Select a case from the queue.</p>
+    </main>
+  </section>
+
+  <script type="module" src="/staff/staff.js"></script>
+</body>
+</html>

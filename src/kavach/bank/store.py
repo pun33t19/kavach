@@ -56,6 +56,37 @@ CREATE TABLE IF NOT EXISTS transfers (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS staff (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,                  -- teller | branch_manager | fraud_ops
+    branch TEXT NOT NULL,
+    password_hash TEXT                   -- NULL = sign-in disabled
+);
+CREATE TABLE IF NOT EXISTS cases (
+    id TEXT PRIMARY KEY,
+    transfer_id TEXT NOT NULL UNIQUE REFERENCES transfers(id),
+    state TEXT NOT NULL,                 -- open | hold_confirmed | released | protected
+    release_reason TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    actor_type TEXT NOT NULL,            -- staff | system
+    actor_id TEXT NOT NULL,              -- staff id, or the system component (e.g. risk_rules)
+    actor_name TEXT NOT NULL,
+    actor_role TEXT,
+    action TEXT NOT NULL,                -- case_opened | signed_in | hold_confirmed | hold_released
+    case_id TEXT,
+    detail TEXT NOT NULL DEFAULT '{}'    -- JSON
+);
+CREATE TABLE IF NOT EXISTS used_tokens (
+    token_id TEXT PRIMARY KEY,           -- confirmation tokens are single use
+    used_at TEXT NOT NULL
+);
 """
 
 
@@ -85,22 +116,28 @@ def connect(db_path: str) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def init_db(db_path: str) -> None:
+def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
+    """Create tables, seed synthetic data once, and set the demo staff password (if configured)."""
     with connect(db_path) as conn:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
         if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:
             _seed(conn)
+        if conn.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
+            conn.executemany("INSERT INTO staff VALUES (?,?,?,?,?,NULL)", SEED_STAFF)
+        conn.execute("UPDATE staff SET password_hash=?", (staff_password_hash,))
 
 
-def reset_db(db_path: str) -> None:
+def reset_db(db_path: str, staff_password_hash: str | None = None) -> None:
     """Drop everything and reseed. Demo mode only."""
     with connect(db_path) as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
         conn.execute("PRAGMA foreign_keys = OFF")
         for table in tables:
+            if table.startswith("sqlite_"):  # internal (e.g. sqlite_sequence); cannot be dropped
+                continue
             conn.execute(f'DROP TABLE IF EXISTS "{table}"')  # noqa: S608 - names come from sqlite_master
-    init_db(db_path)
+    init_db(db_path, staff_password_hash)
 
 
 # Synthetic customers only. Phone numbers are placeholders; real WhatsApp test numbers for trusted
@@ -120,6 +157,15 @@ SEED_CUSTOMERS = [
      "Neha Verma", "spouse", "+91-90000-10005", "hi"),
 ]
 # fmt: on
+
+# Synthetic staff. All share one demo password from KAVACH_DEMO_STAFF_PASSWORD; it never lives in
+# the repo. In production, staff would sign in through the bank's own single sign-on instead.
+SEED_STAFF = [
+    # id, username, name, role, branch
+    ("S001", "teller", "Meera Iyer", "teller", "Andheri West branch"),
+    ("S002", "manager", "Arjun Mehta", "branch_manager", "Andheri West branch"),
+    ("S003", "fraudops", "Farah Khan", "fraud_ops", "Fraud operations desk"),
+]
 
 SEED_MONEY = {
     # customer: (savings balance, [FD principals])
@@ -160,4 +206,6 @@ def row_dict(row: sqlite3.Row | None) -> dict | None:
     data = dict(row)
     if "flagged_rules" in data:
         data["flagged_rules"] = json.loads(data["flagged_rules"])
+    if "detail" in data:
+        data["detail"] = json.loads(data["detail"])
     return data

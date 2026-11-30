@@ -136,7 +136,54 @@ def create_transfer(
     )
     if state == "executed":
         _move_money(conn, transfer_id)
+    else:
+        _open_case(conn, transfer_id, flagged, at)
     return get_transfer(conn, transfer_id)
+
+
+def _open_case(
+    conn: sqlite3.Connection, transfer_id: str, flagged: list[str], at: datetime
+) -> None:
+    """Every flagged transfer gets a case for staff. Only staff actions move it past 'open'."""
+    case_id = f"K-{uuid.uuid4().hex[:8]}"
+    conn.execute(
+        "INSERT INTO cases (id, transfer_id, state, created_at, updated_at) VALUES (?,?,?,?,?)",
+        (case_id, transfer_id, "open", iso(at), iso(at)),
+    )
+    audit(
+        conn,
+        actor={"type": "system", "id": "risk_rules", "name": "Risk rules", "role": None},
+        action="case_opened",
+        case_id=case_id,
+        detail={"transfer_id": transfer_id, "flagged_rules": flagged},
+        at=at,
+    )
+
+
+def audit(
+    conn: sqlite3.Connection,
+    *,
+    actor: dict,
+    action: str,
+    case_id: str | None = None,
+    detail: dict | None = None,
+    at: datetime | None = None,
+) -> None:
+    """Append one line to the audit log. `actor` is a staff row or a system component."""
+    conn.execute(
+        "INSERT INTO audit_log (at, actor_type, actor_id, actor_name, actor_role, action, case_id,"
+        " detail) VALUES (?,?,?,?,?,?,?,?)",
+        (
+            iso(at or now()),
+            actor.get("type", "staff"),
+            actor["id"],
+            actor["name"],
+            actor.get("role"),
+            action,
+            case_id,
+            json.dumps(detail or {}),
+        ),
+    )
 
 
 def _move_money(conn: sqlite3.Connection, transfer_id: str) -> None:

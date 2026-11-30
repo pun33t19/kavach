@@ -15,10 +15,13 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Risk assessment** | The Risk Specialist's structured output: score, level, signals, cited advisories, staff prompt. | |
 | **Signal** | One piece of evidence: a scam-script phrase, an isolation cue, an emotion cue, or transaction context. | |
 | **Advisory** | A public RBI, I4C or police guidance item in the advisory corpus. Every flag must cite one. | |
-| **Case** | What staff work on when a check is escalated or not answered. Has a queue state. | ticket, alert |
+| **Case** | What staff work on for a flagged transfer. States: `open` → `hold_confirmed` → `released` or `protected`. | ticket, alert |
 | **Staff** | A signed-in teller, branch manager or fraud-ops officer. The only people who can act on money. | operator, admin |
+| **Role** | What a principal may do. Staff roles: `teller`, `branch_manager`, `fraud_ops`. Agent roles (`voice_agent`, `back_office_agent`) are fixed by code and can never hold or release. | permission level |
 | **Hold** | A soft hold on a transfer, placed only by staff. Release needs a manager or fraud-ops officer and a reason. | block, freeze |
-| **Confirmation token** | Short-lived signed token minted by a staff action. The hold executor refuses to run without one. | |
+| **Confirmation token** | Short-lived signed token minted by a staff action, bound to one staff member, case and action, single use. The hold executor refuses to run without one. | |
+| **Hold executor** | `place_hold` / `release_hold` in `kavach.bank.holds`: the only code that changes a hold. | |
+| **Audit log** | Append-only record of every system and staff action, naming who did it. A case's action log is its slice of the audit log. | history |
 | **Trusted contact** | A family member the customer nominated in advance. Receives the WhatsApp alert. | emergency contact |
 | **Protect pack** | What runs after a confirmed hold: trusted-contact alert, 1930 complaint packet, risk-register entry. | |
 | **1930 packet** | A pre-filled complaint for the national cybercrime helpline / portal. Kavach never submits it. | |

@@ -1,5 +1,7 @@
 """Ticket 02: mock core banking, risk rules and cooling-off, tested through the HTTP API."""
 
+from conftest import sign_in
+
 
 def balance(client, customer_id):
     return client.get(f"/api/customers/{customer_id}").json()["accounts"][0]["balance"]
@@ -111,12 +113,16 @@ def test_payee_of_another_customer_refused(client):
     assert r.status_code == 404
 
 
-def test_demo_reset_restores_seed(client):
+def test_demo_reset_restores_seed(client, staff_client):
     transfer(client, customer_id="C005", amount=10_000, payee_id="P005-1")
-    assert client.post("/api/demo/reset").json() == {"status": "reset"}
+    assert staff_client("manager").post("/api/demo/reset").json() == {"status": "reset"}
     assert balance(client, "C005") == 3_00_000
 
 
+def test_demo_reset_needs_staff_sign_in(client):
+    assert client.post("/api/demo/reset").status_code == 401
+
+
 def test_demo_reset_unavailable_outside_demo_mode(client_factory):
-    client = client_factory(demo_mode=False)
+    client = sign_in(client_factory(demo_mode=False), "manager")
     assert client.post("/api/demo/reset").status_code == 404

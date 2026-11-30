@@ -1,7 +1,8 @@
 """HTTP API for the mock core banking system (customer app and demo panel).
 
 Customer endpoints take the customer id in the path because the customer app is a demo surface with
-no login. They can create transfers and answer the pause screen, never touch holds or cases.
+no login (a known gap, documented in docs/learn/03-staff-signoff.md). They can create transfers and
+answer the pause screen, never touch holds or cases. Staff routes live in staff_api.py.
 """
 
 from typing import Literal
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from kavach.bank import service, store
 from kavach.bank.rules import Thresholds
+from kavach.bank.staff_api import Staff
 from kavach.config import Settings
 
 router = APIRouter(prefix="/api")
@@ -104,9 +106,10 @@ def pause_answer(transfer_id: str, body: PauseAnswer, request: Request):
 
 
 @router.post("/demo/reset")
-def demo_reset(request: Request):
+def demo_reset(request: Request, staff: Staff):
+    """Wipe and reseed. Needs a signed-in staff member, so a stranger cannot wipe a live demo."""
     settings = settings_of(request)
     if not settings.demo_mode:
         raise HTTPException(status_code=404, detail="Not found")
-    store.reset_db(settings.db_path)
+    store.reset_db(settings.db_path, request.app.state.staff_password_hash)
     return {"status": "reset"}

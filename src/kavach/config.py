@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     # Secret used to sign staff sessions and confirmation tokens. Must be set outside demo mode.
     signing_key: str = Field(default="", repr=False)
 
+    # Staff sign-in (ticket 03). One shared password for the seeded demo staff; empty = sign-in off.
+    demo_staff_password: str = Field(default="", repr=False)
+    session_hours: int = Field(default=8, ge=1, le=24)
+    confirmation_token_seconds: int = Field(default=120, ge=10, le=600)
+    # Send the session cookie only over HTTPS. Turn on behind HTTPS (Cloud Run, ticket 02b).
+    cookie_secure: bool = False
+
     # Demo mode compresses timers and allows the reset/seed panel.
     demo_mode: bool = True
 
