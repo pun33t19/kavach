@@ -4,17 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kavach</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
 </head>
 <body>
-  <main>
+  <main class="stack" style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
     <h1>Kavach</h1>
     <p>Bank-side voice agent that stops digital-arrest scams before the money leaves.</p>
-    <ul>
-      <li>Customer app (ticket 02)</li>
-      <li>Fraud-ops and manager console (ticket 03)</li>
-      <li>Teller console (ticket 06)</li>
-      <li>Demo panel (ticket 02)</li>
-    </ul>
+    <nav class="card stack">
+      <a href="/customer/">Customer bank app</a>
+      <span class="muted">Fraud-ops and manager console (ticket 03)</span>
+      <span class="muted">Teller console (ticket 06)</span>
+      <a href="/demo/">Demo panel</a>
+    </nav>
   </main>
 </body>
 </html>

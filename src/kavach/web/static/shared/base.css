@@ -1,0 +1,25 @@
+/* Functional base styles. The full design pass is ticket 12. */
+:root {
+  --ink: #14213d; --muted: #5c6577; --line: #d9dee7; --bg: #f5f6f8; --card: #fff;
+  --brand: #13294b; --danger: #b42318; --warn: #b54708; --ok: #067647;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari",
+    "Noto Sans Tamil", "Noto Sans Telugu", sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+  padding: 10px 14px; background: var(--card); color: var(--ink); }
+button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+input, select { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+  width: 100%; background: #fff; }
+label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; }
+.stack { display: grid; gap: 12px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+.money { font-variant-numeric: tabular-nums; font-weight: 600; }

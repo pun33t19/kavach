@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavach · Demo panel</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+</head>
+<body>
+  <main class="stack" style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
+    <h1>Demo panel</h1>
+    <p class="muted">Synthetic data only. Available in demo mode.</p>
+    <div class="card stack">
+      <h2>Reset</h2>
+      <p>Drop all transfers, cases and payees added during the demo and reseed the five customers.</p>
+      <button class="danger" id="reset">Reset demo data</button>
+      <p id="status" role="status"></p>
+    </div>
+    <div class="card stack">
+      <h2>Scenarios</h2>
+      <a href="/customer/?customer=C001">Mr. S. Sharma, 71 (Hinglish): FD closure to a new payee</a>
+      <a href="/customer/?customer=C002">Mrs. K. Lakshmi, 66 (Tamil): FD closure for a wedding</a>
+      <a href="/customer/?customer=C005">Mr. A. Verma, 35 (Hindi): ordinary transfer</a>
+    </div>
+  </main>
+  <script type="module">
+    document.getElementById("reset").addEventListener("click", async () => {
+      const response = await fetch("/api/demo/reset", { method: "POST" });
+      document.getElementById("status").textContent =
+        response.ok ? "Demo data reset." : "Reset is only available in demo mode.";
+    });
+  </script>
+</body>
+</html>

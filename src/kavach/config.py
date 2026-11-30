@@ -28,6 +28,16 @@ class Settings(BaseSettings):
     # Demo mode compresses timers and allows the reset/seed panel.
     demo_mode: bool = True
 
+    # Shown to the customer on the pause screen: the official number the bank will call from.
+    callback_number_display: str = "1600-XXX-XXXX"
+
+    # Risk rule thresholds (whole rupees). See kavach.bank.rules.
+    rule_fd_closure_min: int = 2_00_000
+    rule_new_payee_window_hours: int = 24
+    rule_new_payee_amount_min: int = 50_000
+    rule_senior_age: int = 60
+    rule_senior_multiple_of_usual: int = 3
+
     # Twilio WhatsApp sandbox (ticket 08)
     twilio_account_sid: str = ""
     twilio_auth_token: str = Field(default="", repr=False)

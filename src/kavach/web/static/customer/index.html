@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavach · Customer bank app (demo)</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="customer.css">
+</head>
+<body>
+  <div class="demo-bar row">
+    <span class="muted">Demo customer</span>
+    <select id="customer-picker" aria-label="Demo customer"></select>
+  </div>
+
+  <div class="phone">
+    <!-- Home -->
+    <section id="screen-home" class="screen stack">
+      <header>
+        <p class="muted">Namaste,</p>
+        <h1 id="customer-name"></h1>
+      </header>
+      <div class="card">
+        <p class="muted">Savings balance</p>
+        <p class="money big" id="balance"></p>
+      </div>
+      <div class="card stack">
+        <h2>Fixed deposits</h2>
+        <ul id="fd-list" class="list"></ul>
+      </div>
+      <div class="card stack">
+        <h2>Send money</h2>
+        <label>To <select id="send-payee"></select></label>
+        <label>Amount (₹) <input id="send-amount" type="number" min="1" inputmode="numeric"></label>
+        <button class="primary" id="send-button">Send</button>
+      </div>
+      <div class="card stack">
+        <h2>Add a payee</h2>
+        <label>Name <input id="payee-name" maxlength="80"></label>
+        <label>Type
+          <select id="payee-kind"><option value="bank">Bank account</option>
+            <option value="upi">UPI ID</option></select>
+        </label>
+        <label>Account / IFSC or UPI ID <input id="payee-identifier" maxlength="80"></label>
+        <button id="payee-button">Add payee</button>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Paused for a safety check -->
+    <section id="screen-paused" class="screen stack hidden">
+      <div class="banner warn">Transfer paused for a safety check</div>
+      <p class="money big center" id="paused-amount"></p>
+      <p class="muted center" id="paused-to"></p>
+      <p class="question" id="paused-question"></p>
+      <p class="muted center" id="paused-question-en">Is someone claiming to be police or CBI asking you to send money?</p>
+      <button class="danger" id="answer-yes"></button>
+      <button id="answer-no"></button>
+      <p class="muted center" id="paused-officers"></p>
+      <p class="center">Your bank will call you from <strong id="callback-number"></strong></p>
+    </section>
+
+    <!-- After answering -->
+    <section id="screen-waiting" class="screen stack hidden">
+      <div class="banner">Thank you</div>
+      <p class="center">Your money is safe and waiting. Your bank will call you from
+        <strong class="callback-number"></strong> in a few minutes.</p>
+      <p class="muted center">Real officers never ask for money.</p>
+      <button id="back-home-1">Back to home</button>
+    </section>
+
+    <!-- Done -->
+    <section id="screen-done" class="screen stack hidden">
+      <div class="banner ok">Done</div>
+      <p class="center" id="done-text"></p>
+      <button id="back-home-2">Back to home</button>
+    </section>
+  </div>
+
+  <script type="module" src="customer.js"></script>
+</body>
+</html>
