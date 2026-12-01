@@ -28,7 +28,10 @@ code touches them.
 4. **No raw audio is stored.** Cases keep risk signals and short evidence snippets, not recordings.
 5. **Consent first.** The spoken consent line runs before any analysis. If the customer declines,
    the check goes to staff for manual verification and the money stays paused.
-6. **Synthetic data and public advisories only.** No real customer data, no employer data or code.
+6. **Synthetic data and public advisories only**, with one exception: a person may opt in to join the
+   demo as themselves (name, WhatsApp number, language, age, trusted contact). That needs an explicit
+   consent checkbox; numbers are masked in every UI and never logged; their records are deleted on
+   demo reset and automatically after 24 hours. No real bank-customer data, no employer data or code.
 7. **Every risk flag cites an advisory** from the advisory corpus; flags without a valid citation are
    rejected in code.
 
