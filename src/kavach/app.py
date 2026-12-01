@@ -8,13 +8,24 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from kavach import push
 from kavach.bank import api as bank_api
-from kavach.bank import security, staff_api, store
+from kavach.bank import device_api, security, staff_api, store
 from kavach.config import Settings, get_settings
 
 log = logging.getLogger("kavach")
 
 STATIC_DIR = Path(__file__).parent / "web" / "static"
+
+
+class RevalidatingStaticFiles(StaticFiles):
+    """Browsers re-check every file on each load (a cheap 304 when unchanged), so a redeploy shows
+    up at once instead of phones running yesterday's JavaScript or service worker."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -37,6 +48,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.keys = security.Keys.from_signing_key(signing_key)
     app.state.staff_password_hash = staff_password_hash
     app.state.login_failures = {}
+    app.state.push_sender = None
+    app.state.vapid_public_key = None
+    if settings.vapid_private_key:
+        app.state.push_sender = push.WebPushSender(settings.vapid_private_key)
+        app.state.vapid_public_key = push.public_key_from_private(settings.vapid_private_key)
+    else:
+        log.warning("KAVACH_VAPID_PRIVATE_KEY is not set: push notifications are off")
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -51,7 +69,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(bank_api.router)
     app.include_router(staff_api.router)
-    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+    app.include_router(device_api.router)
+    app.mount("/", RevalidatingStaticFiles(directory=STATIC_DIR, html=True), name="static")
     return app
 
 

@@ -87,6 +87,38 @@ CREATE TABLE IF NOT EXISTS used_tokens (
     token_id TEXT PRIMARY KEY,           -- confirmation tokens are single use
     used_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS devices (
+    id TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    label TEXT NOT NULL,                 -- "iPhone", "Android" or "Computer"
+    push_subscription TEXT,              -- JSON from PushManager.subscribe(); NULL = alerts off
+    registered_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS device_codes (
+    id TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    code_hash TEXT NOT NULL,             -- HMAC of the code; the code itself is never stored
+    expires_at TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    used INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+-- Simulated SMS. A real bank sends through a DLT-registered SMS sender.
+CREATE TABLE IF NOT EXISTS sms_outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id TEXT NOT NULL,
+    to_phone TEXT NOT NULL,
+    body TEXT NOT NULL,
+    sent_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS calls (
+    id TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    transfer_id TEXT NOT NULL REFERENCES transfers(id),
+    state TEXT NOT NULL,                 -- ringing | answered | declined | missed
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 

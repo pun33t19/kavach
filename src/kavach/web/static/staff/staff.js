@@ -23,6 +23,9 @@ const ACTION_LABELS = {
   case_opened: "Case opened",
   hold_confirmed: "Hold confirmed",
   hold_released: "Hold released",
+  bank_call_placed: "Bank call placed",
+  bank_call_answered: "Bank call answered",
+  bank_call_declined: "Bank call declined",
 };
 
 async function api(path, options = {}) {

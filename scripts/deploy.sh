@@ -21,6 +21,10 @@ git diff --quiet HEAD -- src pyproject.toml uv.lock Dockerfile || TAG="$TAG-dirt
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/kavach/kavach:$TAG"
 VERTEX_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global"
 VERTEX_ENV="$VERTEX_ENV,KAVACH_GCP_PROJECT=$PROJECT,KAVACH_GCP_LOCATION=global"
+# Secret Manager secrets mounted as environment variables (created by scripts/gcp-setup.sh).
+SECRETS="KAVACH_SIGNING_KEY=kavach-signing-key:latest"
+SECRETS="$SECRETS,KAVACH_DEMO_STAFF_PASSWORD=kavach-demo-staff-password:latest"
+SECRETS="$SECRETS,KAVACH_VAPID_PRIVATE_KEY=kavach-vapid-private-key:latest"
 
 echo "1/4 Building $IMAGE with Cloud Build"
 gcloud builds submit --project "$PROJECT" --region "$REGION" \
@@ -41,7 +45,7 @@ gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$I
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
   --set-env-vars "$VERTEX_ENV,KAVACH_COOKIE_SECURE=true,KAVACH_DEMO_MODE=true,KAVACH_RISK_AGENT_URL=$RISK_URL" \
-  --set-secrets "KAVACH_SIGNING_KEY=kavach-signing-key:latest,KAVACH_DEMO_STAFF_PASSWORD=kavach-demo-staff-password:latest" \
+  --set-secrets "$SECRETS" \
   --quiet
 
 APP_URL="$(gcloud run services describe kavach-app --project "$PROJECT" --region "$REGION" \

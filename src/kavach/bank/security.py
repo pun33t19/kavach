@@ -1,12 +1,13 @@
 """Passwords, signed tokens and role rules for staff sign-off.
 
-Pure functions only: no database, no HTTP. The same `sign`/`unsign` pair produces two kinds of
+Pure functions only: no database, no HTTP. The same `sign`/`unsign` pair produces several kinds of
 token, each with its own key derived from KAVACH_SIGNING_KEY:
 
-- the staff session cookie (who is signed in), and
-- the confirmation token (one staff decision on one case, single use, short expiry).
+- the staff session cookie (who is signed in),
+- the confirmation token (one staff decision on one case, single use, short expiry), and
+- the customer device cookie (which customer a registered phone belongs to).
 
-Separate keys mean a session cookie can never be passed off as a confirmation token or the reverse.
+Separate keys mean no token can be passed off as another kind.
 """
 
 import base64
@@ -32,6 +33,8 @@ ACTION_ROLES = {
 
 PURPOSE_SESSION = "kavach/staff-session/v1"
 PURPOSE_CONFIRM = "kavach/confirmation-token/v1"
+PURPOSE_DEVICE = "kavach/customer-device/v1"
+PURPOSE_OTP = "kavach/registration-code/v1"
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 
@@ -40,12 +43,16 @@ _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 class Keys:
     session: bytes
     confirm: bytes
+    device: bytes
+    otp: bytes
 
     @classmethod
     def from_signing_key(cls, signing_key: str) -> "Keys":
         return cls(
             session=derive_key(signing_key, PURPOSE_SESSION),
             confirm=derive_key(signing_key, PURPOSE_CONFIRM),
+            device=derive_key(signing_key, PURPOSE_DEVICE),
+            otp=derive_key(signing_key, PURPOSE_OTP),
         )
 
 

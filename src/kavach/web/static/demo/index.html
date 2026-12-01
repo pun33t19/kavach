@@ -6,18 +6,50 @@
   <title>Kavach · Demo panel</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/shared/base.css">
+  <style>
+    .sms { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .sms li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+    .sms .meta { font-size: 13px; color: var(--muted); }
+    .error { color: var(--danger); margin: 0; }
+  </style>
 </head>
 <body>
   <main class="stack" style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
     <h1>Demo panel</h1>
-    <p class="muted">Synthetic data only. Available in demo mode.</p>
+    <p class="muted">Synthetic data only. Everything here needs a staff sign-in:
+      <a href="/staff/">sign in on the staff console</a> first.</p>
+    <p id="signin-needed" class="error hidden" role="alert">You are not signed in as staff.
+      <a href="/staff/">Sign in</a>, then reload this page.</p>
+
+    <div class="card stack">
+      <h2>SMS inbox (simulated)</h2>
+      <p class="muted">Registration codes that a real bank would send to the customer's phone by
+        SMS. Open the customer app on a phone, choose a customer, tap Send code, then read the code
+        here.</p>
+      <ul id="sms" class="sms"></ul>
+      <p id="sms-empty" class="muted">No messages yet.</p>
+    </div>
+
+    <div class="card stack">
+      <h2>Bank call</h2>
+      <p class="muted">Rings the customer's registered phone about their latest paused transfer.
+        A paused app or UPI transfer already rings once automatically.</p>
+      <label>Customer <select id="call-customer"></select></label>
+      <button class="primary" id="call-now">Call customer now</button>
+      <p id="call-status" role="status"></p>
+    </div>
+
     <div class="card stack">
       <h2>Reset</h2>
-      <p>Drop all transfers, cases and payees added during the demo and reseed the five customers.
-        Needs a staff sign-in: <a href="/staff/">sign in on the staff console</a> first.</p>
-      <button class="danger" id="reset">Reset demo data</button>
+      <p>Drop all transfers, cases, devices and payees added during the demo and reseed the five
+        customers.</p>
+      <div class="row">
+        <button class="danger" id="reset">Reset demo data</button>
+        <button id="clear-devices">Clear registered phones</button>
+      </div>
       <p id="status" role="status"></p>
     </div>
+
     <div class="card stack">
       <h2>Scenarios</h2>
       <a href="/customer/?customer=C001">Mr. S. Sharma, 71 (Hinglish): FD closure to a new payee</a>
@@ -27,14 +59,94 @@
     </div>
   </main>
   <script type="module">
-    document.getElementById("reset").addEventListener("click", async () => {
-      const response = await fetch("/api/demo/reset", { method: "POST" });
-      document.getElementById("status").textContent = response.ok
-        ? "Demo data reset."
-        : response.status === 401
-          ? "Sign in on the staff console first."
-          : "Reset is only available in demo mode.";
+    const $ = (id) => document.getElementById(id);
+    let signedIn = true;
+
+    async function call(path, options = {}) {
+      const response = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        signedIn = false;
+        $("signin-needed").classList.remove("hidden");
+      }
+      if (!response.ok) throw new Error(body.detail || `Request failed (${response.status})`);
+      return body;
+    }
+
+    async function refreshSms() {
+      if (!signedIn) return;
+      let messages;
+      try {
+        messages = await call("/api/demo/sms");
+      } catch {
+        return;
+      }
+      const list = $("sms");
+      list.replaceChildren();
+      $("sms-empty").classList.toggle("hidden", messages.length > 0);
+      for (const m of messages) {
+        const li = document.createElement("li");
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const when = new Date(m.sent_at).toLocaleTimeString("en-IN", { timeStyle: "short" });
+        meta.textContent = `To ${m.customer_name} (${m.to_phone}) · ${when}`;
+        const body = document.createElement("div");
+        body.textContent = m.body;
+        li.append(meta, body);
+        list.append(li);
+      }
+    }
+
+    async function loadCustomers() {
+      const customers = await call("/api/customers");
+      for (const c of customers) {
+        const option = document.createElement("option");
+        option.value = c.id;
+        option.textContent = `${c.name} (${c.language})`;
+        $("call-customer").append(option);
+      }
+    }
+
+    $("call-now").addEventListener("click", async () => {
+      $("call-status").textContent = "";
+      try {
+        const result = await call("/api/demo/call", {
+          method: "POST",
+          body: JSON.stringify({ customer_id: $("call-customer").value }),
+        });
+        $("call-status").textContent = result.devices_with_alerts
+          ? `Ringing: push delivered to ${result.delivered} of ${result.devices_with_alerts} phone(s) with alerts on.`
+          : "Ringing: no phone with alerts on, so the call shows as a banner in the open app.";
+      } catch (error) {
+        $("call-status").textContent = error.message;
+      }
     });
+
+    $("reset").addEventListener("click", async () => {
+      try {
+        await call("/api/demo/reset", { method: "POST" });
+        $("status").textContent = "Demo data reset.";
+        refreshSms();
+      } catch (error) {
+        $("status").textContent = error.message;
+      }
+    });
+
+    $("clear-devices").addEventListener("click", async () => {
+      try {
+        const result = await call("/api/demo/devices", { method: "DELETE" });
+        $("status").textContent = `Removed ${result.removed} registered phone(s).`;
+      } catch (error) {
+        $("status").textContent = error.message;
+      }
+    });
+
+    loadCustomers();
+    refreshSms();
+    setInterval(refreshSms, 3000);
   </script>
 </body>
 </html>

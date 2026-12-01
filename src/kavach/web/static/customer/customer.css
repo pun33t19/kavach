@@ -1,11 +1,20 @@
-.demo-bar { padding: 8px 16px; background: #e9ecf2; font-size: 14px; }
-.demo-bar select { width: auto; }
-.phone { max-width: 400px; margin: 16px auto; background: var(--bg); padding: 16px;
-  border: 10px solid #1d2433; border-radius: 36px; min-height: 720px; }
+/* Customer app (Demo Bank). Full-screen on a phone; a phone frame only on a desktop screen.
+   Functional styling; the design pass is ticket 12. */
+.phone { position: relative; background: var(--bg); padding: 16px;
+  padding-top: calc(16px + env(safe-area-inset-top));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  min-height: 100dvh; }
+@media (min-width: 600px) {
+  .phone { max-width: 400px; margin: 16px auto; min-height: 760px;
+    border: 10px solid #1d2433; border-radius: 36px; }
+}
 h1 { margin: 0; font-size: 24px; }
 h2 { margin: 0; font-size: 16px; }
+header p { margin: 0; }
 .big { font-size: 28px; margin: 4px 0; }
 .center { text-align: center; }
+.small { font-size: 13px; }
+.spread { justify-content: space-between; align-items: flex-start; }
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .banner { padding: 12px; border-radius: 10px; text-align: center; font-weight: 600;
@@ -13,4 +22,21 @@ h2 { margin: 0; font-size: 16px; }
 .banner.warn { background: var(--warn); }
 .banner.ok { background: var(--ok); }
 .question { font-size: 18px; font-weight: 600; text-align: center; }
-.error { color: var(--danger); min-height: 1em; }
+.error { color: var(--danger); min-height: 1em; margin: 0; }
+button.link { background: none; border: none; color: var(--brand); text-decoration: underline;
+  padding: 4px; }
+
+/* In-app call banner */
+.call-banner { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
+  justify-content: space-between; gap: 8px; margin: -4px 0 12px; padding: 10px 12px;
+  border-radius: 12px; background: var(--ok); color: #fff; font-weight: 600; }
+.call-banner button { background: #fff; color: var(--ok); border-color: #fff; white-space: nowrap; }
+
+/* Incoming call screen */
+.call { padding-top: 32px; }
+.call h1 { font-size: 28px; }
+.call-avatar { display: grid; place-items: center; margin: 8px 0; }
+.call-avatar img { border-radius: 24px; }
+.call-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.call-actions button { padding: 16px; font-weight: 600; border-radius: 999px; }
+button.answer { background: var(--ok); color: #fff; border-color: var(--ok); }

@@ -2,25 +2,69 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kavach · Customer bank app (demo)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#13294b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Demo Bank">
+  <title>Demo Bank · Kavach prototype</title>
+  <link rel="manifest" href="/customer/manifest.json">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/customer/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/shared/base.css">
-  <link rel="stylesheet" href="customer.css">
+  <link rel="stylesheet" href="/customer/customer.css">
 </head>
 <body>
-  <div class="demo-bar row">
-    <span class="muted">Demo customer</span>
-    <select id="customer-picker" aria-label="Demo customer"></select>
-  </div>
-
   <div class="phone">
-    <!-- Home -->
-    <section id="screen-home" class="screen stack">
-      <header>
-        <p class="muted">Namaste,</p>
-        <h1 id="customer-name"></h1>
+    <!-- In-app call banner (when the app is open, or when alerts are off) -->
+    <div id="call-banner" class="call-banner hidden" role="alert">
+      <span>Your bank is calling about your transfer</span>
+      <button id="call-banner-open" class="primary" type="button">Answer</button>
+    </div>
+
+    <p id="loading" class="muted center">Loading…</p>
+
+    <!-- Register this phone (simulated device binding) -->
+    <section id="screen-register" class="screen stack hidden">
+      <header class="stack">
+        <h1>Register this phone</h1>
+        <p class="muted">Your bank sends a one-time code by SMS to your registered mobile number.
+          Only then can this phone receive calls and alerts from your bank.</p>
       </header>
+      <div id="register-step-customer" class="card stack">
+        <label>Demo customer <select id="register-customer"></select></label>
+        <button class="primary" id="register-send" type="button">Send code</button>
+      </div>
+      <div id="register-step-code" class="card stack hidden">
+        <p>Code sent by SMS to <strong id="register-to"></strong>. It works for 5 minutes.</p>
+        <label>6-digit code
+          <input id="register-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+            pattern="\d{6}">
+        </label>
+        <button class="primary" id="register-verify" type="button">Verify</button>
+        <button id="register-resend" type="button">Send a new code</button>
+        <button id="register-back" class="link" type="button">Use a different customer</button>
+      </div>
+      <p class="muted small">Demo: the SMS arrives in the SMS inbox on the demo panel (staff sign-in).
+        A real bank also checks that this phone holds the registered SIM.</p>
+      <p id="register-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Home -->
+    <section id="screen-home" class="screen stack hidden">
+      <header class="row spread">
+        <div>
+          <p class="muted">Namaste,</p>
+          <h1 id="customer-name"></h1>
+        </div>
+        <button id="switch-customer" class="link" type="button">Not you?</button>
+      </header>
+
+      <div id="alerts-card" class="card stack">
+        <p id="alerts-text"></p>
+        <button id="alerts-allow" class="primary hidden" type="button">Allow alerts from my bank</button>
+      </div>
+
       <div class="card">
         <p class="muted">Savings balance</p>
         <p class="money big" id="balance"></p>
@@ -33,7 +77,7 @@
         <h2>Send money</h2>
         <label>To <select id="send-payee"></select></label>
         <label>Amount (₹) <input id="send-amount" type="number" min="1" inputmode="numeric"></label>
-        <button class="primary" id="send-button">Send</button>
+        <button class="primary" id="send-button" type="button">Send</button>
       </div>
       <div class="card stack">
         <h2>Add a payee</h2>
@@ -43,7 +87,7 @@
             <option value="upi">UPI ID</option></select>
         </label>
         <label>Account / IFSC or UPI ID <input id="payee-identifier" maxlength="80"></label>
-        <button id="payee-button">Add payee</button>
+        <button id="payee-button" type="button">Add payee</button>
       </div>
       <p id="home-error" class="error" role="alert"></p>
     </section>
@@ -55,10 +99,10 @@
       <p class="muted center" id="paused-to"></p>
       <p class="question" id="paused-question"></p>
       <p class="muted center" id="paused-question-en">Is someone claiming to be police or CBI asking you to send money?</p>
-      <button class="danger" id="answer-yes"></button>
-      <button id="answer-no"></button>
+      <button class="danger" id="answer-yes" type="button"></button>
+      <button id="answer-no" type="button"></button>
       <p class="muted center" id="paused-officers"></p>
-      <p class="center">Your bank will call you from <strong id="callback-number"></strong></p>
+      <p class="center">Your bank will call you from <strong class="callback-number"></strong></p>
     </section>
 
     <!-- After answering -->
@@ -67,17 +111,51 @@
       <p class="center">Your money is safe and waiting. Your bank will call you from
         <strong class="callback-number"></strong> in a few minutes.</p>
       <p class="muted center">Real officers never ask for money.</p>
-      <button id="back-home-1">Back to home</button>
+      <button class="back-home" type="button">Back to home</button>
     </section>
 
     <!-- Done -->
     <section id="screen-done" class="screen stack hidden">
       <div class="banner ok">Done</div>
       <p class="center" id="done-text"></p>
-      <button id="back-home-2">Back to home</button>
+      <button class="back-home" type="button">Back to home</button>
+    </section>
+
+    <!-- Incoming bank call -->
+    <section id="screen-call" class="screen call stack hidden">
+      <p class="muted center">Incoming call</p>
+      <div class="call-avatar" aria-hidden="true">
+        <img src="/customer/icons/icon-192.png" alt="" width="96" height="96">
+      </div>
+      <h1 class="center">Your bank is calling</h1>
+      <p class="center"><strong class="callback-number"></strong></p>
+      <p class="muted center" id="call-about"></p>
+      <div class="call-actions">
+        <button id="call-decline" class="danger" type="button">Decline</button>
+        <button id="call-answer" class="answer" type="button">Answer</button>
+      </div>
+      <p id="call-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Call answered (the live voice check arrives with ticket 06) -->
+    <section id="screen-call-answered" class="screen stack hidden">
+      <div class="banner ok">Connected to your bank</div>
+      <p class="center">This is where Kavach's voice check runs, in your language. It asks a few
+        short questions about the transfer.</p>
+      <p class="muted center">Prototype: the live voice check is the next part to be built.</p>
+      <button class="back-home" type="button">Back to home</button>
+    </section>
+
+    <!-- Call declined -->
+    <section id="screen-call-declined" class="screen stack hidden">
+      <div class="banner warn">Call declined</div>
+      <p class="center">Your transfer stays paused and a bank officer will review it. You can call
+        your bank on <strong class="callback-number"></strong>.</p>
+      <p class="muted center">Real officers never ask for money.</p>
+      <button class="back-home" type="button">Back to home</button>
     </section>
   </div>
 
-  <script type="module" src="customer.js"></script>
+  <script type="module" src="/customer/customer.js"></script>
 </body>
 </html>

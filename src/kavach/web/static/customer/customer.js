@@ -1,27 +1,221 @@
-// Customer bank app (demo). Talks only to the customer endpoints of the mock core banking API.
+// Customer bank app (Demo Bank). The phone first registers as a customer with a one-time SMS
+// code (simulated device binding); then it can allow alerts so the bank's call arrives as a push.
 import { PAUSE_COPY, rupees } from "/shared/i18n.js";
 
 const $ = (id) => document.getElementById(id);
-const screens = ["home", "paused", "waiting", "done"];
+const SCREENS = ["register", "home", "paused", "waiting", "done", "call", "call-answered",
+  "call-declined"];
 let customer = null;
 let currentTransfer = null;
+let currentCallId = null;
+let pushKey = null;
+let callbackNumber = "";
+const seenCalls = new Set();
 
 function show(name) {
-  for (const s of screens) $(`screen-${s}`).classList.toggle("hidden", s !== name);
+  $("loading").classList.add("hidden");
+  for (const s of SCREENS) $(`screen-${s}`).classList.toggle("hidden", s !== name);
+  window.scrollTo(0, 0);
 }
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
     headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
     ...options,
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.detail || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const detail = Array.isArray(body.detail) ? "Please check what you entered." : body.detail;
+    throw new Error(detail || `Request failed (${response.status})`);
+  }
   return body;
 }
 
+function fillCallbackNumbers() {
+  for (const el of document.querySelectorAll(".callback-number")) el.textContent = callbackNumber;
+}
+
+// --- Registration (simulated device binding) -------------------------------------------------
+
+async function showRegister() {
+  const customers = await api("/api/customers");
+  const select = $("register-customer");
+  select.replaceChildren();
+  for (const c of customers) {
+    const option = document.createElement("option");
+    option.value = c.id;
+    option.textContent = `${c.name} (${c.age}, ${c.language})`;
+    select.append(option);
+  }
+  const preset = new URLSearchParams(location.search).get("customer");
+  if (preset) select.value = preset;
+  $("register-step-customer").classList.remove("hidden");
+  $("register-step-code").classList.add("hidden");
+  $("register-error").textContent = "";
+  show("register");
+}
+
+async function sendCode() {
+  $("register-error").textContent = "";
+  try {
+    const result = await api("/api/devices/start", {
+      method: "POST",
+      body: JSON.stringify({ customer_id: $("register-customer").value }),
+    });
+    $("register-to").textContent = result.to;
+    $("register-code").value = "";
+    $("register-step-customer").classList.add("hidden");
+    $("register-step-code").classList.remove("hidden");
+    $("register-code").focus();
+  } catch (error) {
+    $("register-error").textContent = error.message;
+  }
+}
+
+async function verifyCode() {
+  $("register-error").textContent = "";
+  const code = $("register-code").value.trim();
+  if (!/^\d{6}$/.test(code)) {
+    $("register-error").textContent = "Enter the 6-digit code from the SMS.";
+    return;
+  }
+  try {
+    const result = await api("/api/devices/verify", {
+      method: "POST",
+      body: JSON.stringify({ customer_id: $("register-customer").value, code }),
+    });
+    await enterApp(result.customer.id, result.device);
+  } catch (error) {
+    $("register-error").textContent = error.message;
+  }
+}
+
+async function switchCustomer() {
+  await api("/api/devices/me", { method: "DELETE" }).catch(() => {});
+  customer = null;
+  showRegister();
+}
+
+// --- Alerts (Web Push) -------------------------------------------------------------------------
+
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isInstalled = () =>
+  window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushSupported = () =>
+  "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+function renderAlerts(device) {
+  const text = $("alerts-text");
+  const allow = $("alerts-allow");
+  allow.classList.add("hidden");
+  if (!pushKey) {
+    text.textContent = "Alerts are not set up on this server. Keep the app open during a check.";
+  } else if (isIos() && !isInstalled()) {
+    text.textContent =
+      "To get alerts on iPhone: tap Share, then Add to Home Screen, and open Demo Bank from there.";
+  } else if (!pushSupported()) {
+    text.textContent = "This browser can't show alerts. Keep the app open; the call appears here.";
+  } else if (Notification.permission === "denied") {
+    text.textContent =
+      "Alerts are blocked in your phone settings. Keep the app open; the call appears here.";
+  } else if (Notification.permission === "granted" && device?.alerts) {
+    text.textContent = "Alerts are on. Your bank can reach you if a transfer needs checking.";
+  } else {
+    text.textContent = "Allow alerts so your bank can reach you if a transfer needs checking.";
+    allow.classList.remove("hidden");
+  }
+}
+
+function base64UrlToBytes(value) {
+  const padded = (value + "=".repeat((4 - (value.length % 4)) % 4))
+    .replaceAll("-", "+")
+    .replaceAll("_", "/");
+  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+}
+
+async function allowAlerts() {
+  // requestPermission must run directly from the tap: phones refuse it otherwise.
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    renderAlerts(null);
+    return;
+  }
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription =
+      (await registration.pushManager.getSubscription()) ||
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(pushKey),
+      }));
+    await api("/api/devices/me/push", {
+      method: "PUT",
+      body: JSON.stringify(subscription.toJSON()),
+    });
+    renderAlerts({ alerts: true });
+  } catch (error) {
+    $("alerts-text").textContent = `Could not turn on alerts: ${error.message}`;
+  }
+}
+
+// --- Bank call ---------------------------------------------------------------------------------
+
+function showCallBanner(callId) {
+  if (!callId || seenCalls.has(callId) || !$("screen-call").classList.contains("hidden")) return;
+  currentCallId = callId;
+  $("call-banner").classList.remove("hidden");
+}
+
+async function openCall(callId) {
+  if (!callId) return;
+  currentCallId = callId;
+  seenCalls.add(callId);
+  $("call-banner").classList.add("hidden");
+  $("call-error").textContent = "";
+  $("call-about").textContent = "About your recent transfer";
+  try {
+    const calls = await api("/api/devices/me/calls");
+    const call = calls.find((c) => c.id === callId);
+    if (!call) {
+      $("call-about").textContent = "This call has ended.";
+    } else {
+      const transfer = await api(`/api/transfers/${encodeURIComponent(call.transfer_id)}`);
+      $("call-about").textContent = `About your transfer of ${rupees(transfer.amount)}`;
+    }
+  } catch {
+    // The call screen still works without the amount.
+  }
+  show("call");
+}
+
+async function answerCall(answer) {
+  $("call-error").textContent = "";
+  try {
+    await api(`/api/calls/${encodeURIComponent(currentCallId)}/answer`, {
+      method: "POST",
+      body: JSON.stringify({ answer }),
+    });
+    show(answer === "answer" ? "call-answered" : "call-declined");
+  } catch (error) {
+    $("call-error").textContent = error.message;
+  }
+}
+
+async function pollCalls() {
+  if (!customer || document.hidden) return;
+  try {
+    const calls = await api("/api/devices/me/calls");
+    if (calls.length) showCallBanner(calls[0].id);
+  } catch {
+    // Offline or unregistered: try again on the next tick.
+  }
+}
+
+// --- Banking -----------------------------------------------------------------------------------
+
 async function loadCustomer(id) {
-  customer = await api(`/api/customers/${id}`);
+  customer = await api(`/api/customers/${encodeURIComponent(id)}`);
   $("customer-name").textContent = customer.name;
   $("balance").textContent = rupees(customer.accounts[0].balance);
 
@@ -40,6 +234,7 @@ async function loadCustomer(id) {
     li.append(label);
     if (fd.status === "active") {
       const button = document.createElement("button");
+      button.type = "button";
       button.textContent = "Close FD early";
       button.addEventListener("click", () => closeFd(fd.id));
       li.append(button);
@@ -52,8 +247,7 @@ async function loadCustomer(id) {
   for (const p of customer.payees) {
     const option = document.createElement("option");
     option.value = p.id;
-    const added = new Date(p.added_at);
-    const isNew = Date.now() - added.getTime() < 24 * 3600 * 1000;
+    const isNew = Date.now() - new Date(p.added_at).getTime() < 24 * 3600 * 1000;
     option.textContent = `${p.name} · ${p.identifier}${p.kind === "upi" ? " (UPI)" : ""}${isNew ? " · added today" : ""}`;
     option.dataset.kind = p.kind;
     payeeSelect.append(option);
@@ -82,7 +276,6 @@ async function submitTransfer(body) {
 }
 
 function closeFd(fdId) {
-  const payeeId = $("send-payee").value;
   const kind = $("send-payee").selectedOptions[0]?.dataset.kind;
   // Scam pattern: break the FD and send the proceeds to a payee. Proceeds go to the selected
   // bank payee; for a UPI payee, they stay in savings.
@@ -90,7 +283,7 @@ function closeFd(fdId) {
     entry_point: "app",
     kind: "fd_closure",
     fd_id: fdId,
-    payee_id: kind === "bank" ? payeeId : null,
+    payee_id: kind === "bank" ? $("send-payee").value : null,
   });
 }
 
@@ -109,21 +302,15 @@ function showPaused(transfer) {
   const copy = PAUSE_COPY[customer.language] || PAUSE_COPY.hinglish;
   const payee = customer.payees.find((p) => p.id === transfer.payee_id);
   $("paused-amount").textContent = rupees(transfer.amount);
-  $("paused-to").textContent = payee
-    ? `to ${payee.name} (${payee.identifier})`
-    : "FD closure";
+  $("paused-to").textContent = payee ? `to ${payee.name} (${payee.identifier})` : "FD closure";
   $("paused-question").textContent = copy.question;
   $("answer-yes").textContent = `${copy.yes} / Yes`;
   $("answer-no").textContent = `${copy.no} / No`;
   $("paused-officers").textContent = copy.officers;
-  $("callback-number").textContent = transfer.callback_number;
-  for (const el of document.querySelectorAll(".callback-number")) {
-    el.textContent = transfer.callback_number;
-  }
   show("paused");
 }
 
-async function answer(value) {
+async function answerPause(value) {
   await api(`/api/transfers/${currentTransfer.id}/pause-answer`, {
     method: "POST",
     body: JSON.stringify({ answer: value }),
@@ -149,27 +336,61 @@ async function addPayee() {
   }
 }
 
-async function init() {
-  const customers = await api("/api/customers");
-  const picker = $("customer-picker");
-  for (const c of customers) {
-    const option = document.createElement("option");
-    option.value = c.id;
-    option.textContent = `${c.name} (${c.age}, ${c.language})`;
-    picker.append(option);
+// --- Start -------------------------------------------------------------------------------------
+
+async function enterApp(customerId, device) {
+  await loadCustomer(customerId);
+  renderAlerts(device);
+  show("home");
+  const callFromLink = new URLSearchParams(location.search).get("call");
+  if (callFromLink) {
+    history.replaceState(null, "", "/customer/");
+    openCall(callFromLink);
+  } else {
+    pollCalls();
   }
-  const fromUrl = new URLSearchParams(location.search).get("customer");
-  if (fromUrl) picker.value = fromUrl;
-  picker.addEventListener("change", () => {
-    loadCustomer(picker.value);
-    show("home");
-  });
+}
+
+async function init() {
+  $("register-send").addEventListener("click", sendCode);
+  $("register-verify").addEventListener("click", verifyCode);
+  $("register-resend").addEventListener("click", sendCode);
+  $("register-back").addEventListener("click", showRegister);
+  $("switch-customer").addEventListener("click", switchCustomer);
+  $("alerts-allow").addEventListener("click", allowAlerts);
   $("send-button").addEventListener("click", sendMoney);
   $("payee-button").addEventListener("click", addPayee);
-  $("answer-yes").addEventListener("click", () => answer("yes"));
-  $("answer-no").addEventListener("click", () => answer("no"));
-  for (const id of ["back-home-1", "back-home-2"]) $(id).addEventListener("click", () => show("home"));
-  await loadCustomer(picker.value);
+  $("answer-yes").addEventListener("click", () => answerPause("yes"));
+  $("answer-no").addEventListener("click", () => answerPause("no"));
+  $("call-banner-open").addEventListener("click", () => openCall(currentCallId));
+  $("call-answer").addEventListener("click", () => answerCall("answer"));
+  $("call-decline").addEventListener("click", () => answerCall("decline"));
+  for (const button of document.querySelectorAll(".back-home")) {
+    button.addEventListener("click", async () => {
+      await loadCustomer(customer.id);
+      show("home");
+    });
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/customer/sw.js", { scope: "/customer/" }).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data?.type === "bank-call") showCallBanner(event.data.call_id);
+      if (event.data?.type === "open-call") openCall(event.data.call_id);
+    });
+  }
+  setInterval(pollCalls, 5000);
+
+  const [config, key, me] = await Promise.all([
+    api("/api/config").catch(() => ({})),
+    api("/api/push/public-key").catch(() => ({ key: null })),
+    api("/api/devices/me"),
+  ]);
+  callbackNumber = config.callback_number || "";
+  fillCallbackNumbers();
+  pushKey = key.key;
+  if (me.device) await enterApp(me.customer.id, me.device);
+  else await showRegister();
 }
 
 init();

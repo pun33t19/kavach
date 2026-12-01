@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     # Send the session cookie only over HTTPS. Turn on behind HTTPS (Cloud Run, ticket 02b).
     cookie_secure: bool = False
 
+    # Web Push (ticket 05b). Raw P-256 private key, base64url. Empty = push notifications off.
+    # Generate with:
+    #   uv run python -c "from kavach.push import generate_private_key as g; print(g())"
+    vapid_private_key: str = Field(default="", repr=False)
+
     # Demo mode compresses timers and allows the reset/seed panel.
     demo_mode: bool = True
 

@@ -70,5 +70,6 @@ secret_from_env() {
 }
 secret_from_env kavach-signing-key KAVACH_SIGNING_KEY
 secret_from_env kavach-demo-staff-password KAVACH_DEMO_STAFF_PASSWORD
+secret_from_env kavach-vapid-private-key KAVACH_VAPID_PRIVATE_KEY
 
 echo "Done. Next: scripts/deploy.sh"

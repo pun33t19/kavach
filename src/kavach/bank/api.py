@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from kavach.bank import service, store
+from kavach.bank.device_api import ring_customer
 from kavach.bank.rules import Thresholds
 from kavach.bank.staff_api import Staff
 from kavach.config import Settings
@@ -90,7 +91,16 @@ def create_transfer(body: NewTransfer, request: Request):
         thresholds=thresholds_of(settings),
     )
     transfer["callback_number"] = settings.callback_number_display
+    # The bank calls back on the customer's registered phone. A branch customer is already at the
+    # counter with a teller, so only app and UPI transfers ring the phone.
+    if transfer["state"] in PAUSED_STATES and transfer["entry_point"] in ("app", "upi"):
+        transfer["call_id"] = ring_customer(request, transfer["customer_id"], transfer["id"])[
+            "call"
+        ]["id"]
     return transfer
+
+
+PAUSED_STATES = ("cooling_off", "declined_pending_verify")
 
 
 @router.get("/transfers/{transfer_id}")

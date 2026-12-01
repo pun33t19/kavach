@@ -22,6 +22,8 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Confirmation token** | Short-lived signed token minted by a staff action, bound to one staff member, case and action, single use. The hold executor refuses to run without one. | |
 | **Hold executor** | `place_hold` / `release_hold` in `kavach.bank.holds`: the only code that changes a hold. | |
 | **Audit log** | Append-only record of every system and staff action, naming who did it. A case's action log is its slice of the audit log. | history |
+| **Registered device** | A customer's phone that proved itself with a one-time SMS code (simulated device binding). Only registered devices receive the bank call. | trusted device |
+| **Bank call** | The bank reaching a customer about a paused transfer: a push notification (or in-app banner) that opens the incoming-call screen. States: `ringing`, `answered`, `declined`, `missed` (replaced by a newer call). | callback (UI copy only) |
 | **Trusted contact** | A family member the customer nominated in advance. Receives the WhatsApp alert. | emergency contact |
 | **Protect pack** | What runs after a confirmed hold: trusted-contact alert, 1930 complaint packet, risk-register entry. | |
 | **1930 packet** | A pre-filled complaint for the national cybercrime helpline / portal. Kavach never submits it. | |

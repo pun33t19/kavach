@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.165.0",
     "google-adk[a2a]>=2.15.1",
     "pydantic-settings>=2.16.3",
+    "pywebpush>=2.5.0",
     "twilio>=9.13.0",
     "uvicorn[standard]>=0.55.0",
 ]
@@ -31,6 +32,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
