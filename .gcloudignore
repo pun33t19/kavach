@@ -1,0 +1,8 @@
+# Files Cloud Build never receives. The image needs only pyproject.toml, uv.lock, src/ and the
+# Dockerfile; secrets (.env) and local state must never leave the laptop.
+#!include:.gitignore
+#!include:.dockerignore
+.git
+.vibe-wise/
+.vscode/
+scripts/

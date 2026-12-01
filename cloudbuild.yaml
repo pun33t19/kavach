@@ -1,0 +1,9 @@
+# Used by scripts/deploy.sh. Builds the same Dockerfile as docker compose, on amd64, with BuildKit
+# (the Dockerfile uses cache mounts), and pushes the image to Artifact Registry.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "--tag", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
+options:
+  logging: CLOUD_LOGGING_ONLY

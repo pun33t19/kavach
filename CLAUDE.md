@@ -10,6 +10,8 @@ target ready 5 Dec 2026.
 - Run locally without Docker: `uv run kavach` (app) and `uv run kavach-risk` (risk specialist, A2A)
 - Tests: `uv run pytest`
 - Lint and format: `uv run ruff check . && uv run ruff format --check .`
+- Deploy to Cloud Run (project `kavach-godofcode`, `asia-south1`): `scripts/gcp-setup.sh` once, then
+  `scripts/deploy.sh`. Before submission: `MIN_INSTANCES=1 scripts/deploy.sh`. Redeploys reset data.
 
 ## Non-negotiable safety invariants
 
