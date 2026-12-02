@@ -27,6 +27,9 @@ def create_app(settings: Settings | None = None, model=None) -> Starlette:
         model or settings.flash_model,
         high=settings.risk_high_threshold,
         medium=settings.risk_medium_threshold,
+        thinking_budget=None
+        if settings.risk_thinking_budget < 0
+        else settings.risk_thinking_budget,
     )
     url = urlsplit(settings.risk_agent_url)
     app = to_a2a(

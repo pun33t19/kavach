@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     gcp_project: str = ""
     gcp_location: str = "global"
     live_model: str = "gemini-3.8-live"
+    # The Live model is regional (not on "global"); Mumbai is closest to customers.
+    live_location: str = "asia-south1"
     flash_model: str = "gemini-3.8-flash"
 
     # Services
@@ -23,6 +25,13 @@ class Settings(BaseSettings):
     # Risk level rule (ticket 04): high at or above this score or with any critical signal.
     risk_high_threshold: float = Field(default=0.7, ge=0, le=1)
     risk_medium_threshold: float = Field(default=0.4, ge=0, le=1)
+    # Gemini thinking tokens for the Risk Specialist; 0 = off (much faster). -1 = model default.
+    risk_thinking_budget: int = 0
+
+    # Voice check (ticket 05): a verified-low clear above this amount (rupees) needs one staff
+    # acknowledgement; how long clear_check waits for a fresh assessment before escalating.
+    clear_ack_threshold: int = 5_00_000
+    check_decision_seconds: float = Field(default=15, ge=1, le=60)
     db_path: str = "data/kavach.db"
 
     # Secret used to sign staff sessions and confirmation tokens. Must be set outside demo mode.

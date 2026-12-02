@@ -11,7 +11,9 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Risk rule** | A deterministic rule in the mock core banking system that flags a transfer for a Kavach check. Not AI. | trigger rule |
 | **Cooling-off** | State of a flagged app or branch transfer: the money waits until the Kavach check finishes. | pause (UI copy only) |
 | **Decline and verify** | The UPI equivalent of cooling-off: the bank declines the risky UPI payment, then Kavach calls. | |
-| **Kavach check** | One consented voice conversation with the customer about one transfer. Ends as `cleared`, `escalated`, `declined_consent` or `no_answer`. | call, session (session is the ADK term) |
+| **Kavach check** | One consented check with the customer about one transfer, by voice, by tapping, or from the pause screen. Ends as `cleared`, `clear_pending_ack`, `escalated`, `declined_consent` or `no_answer`. | call, session (session is the ADK term) |
+| **Tap check** | The Kavach check without talking: consent and three questions answered by tapping full sentences in the customer's language. | form |
+| **Safe closing** | Kavach's scripted end of a high-risk call: a safety fact framed as advice to every customer, the truth about the money, an offer to end the other call and an officer callback. Never says scam or fraud. | |
 | **Risk assessment** | The Risk Specialist's structured output: score, level, signals, cited advisories, staff prompt. | |
 | **Signal** | One piece of evidence: a scam-script phrase, an isolation cue, an emotion cue, or transaction context. | |
 | **Signal type** | One of nine scam behaviours a signal can name (e.g. `authority_impersonation`, `isolation_secrecy`, `money_for_verification`). Five are critical, four are warnings. | |

@@ -47,6 +47,7 @@ echo "3/4 Deploying kavach-app (public HTTPS, exactly one instance for SQLite, m
 gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
+  --timeout 3600 \
   --set-env-vars "$VERTEX_ENV,KAVACH_COOKIE_SECURE=true,KAVACH_DEMO_MODE=true,KAVACH_RISK_AGENT_URL=$RISK_URL" \
   --set-secrets "$SECRETS" \
   --quiet

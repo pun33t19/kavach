@@ -12,6 +12,7 @@ from kavach import push
 from kavach.bank import api as bank_api
 from kavach.bank import device_api, security, staff_api, store
 from kavach.config import Settings, get_settings
+from kavach.voice import gateway
 
 log = logging.getLogger("kavach")
 
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.staff_password_hash = staff_password_hash
     app.state.login_failures = {}
     app.state.push_sender = None
+    app.state.live_session_factory = gateway.adk_session_factory
     app.state.vapid_public_key = None
     if settings.vapid_private_key:
         app.state.push_sender = push.WebPushSender(settings.vapid_private_key)
@@ -70,10 +72,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(bank_api.router)
     app.include_router(staff_api.router)
     app.include_router(device_api.router)
+    app.include_router(gateway.router)
     app.mount("/", RevalidatingStaticFiles(directory=STATIC_DIR, html=True), name="static")
     return app
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     settings = get_settings()
     uvicorn.run(create_app(settings), host=settings.host, port=settings.port)

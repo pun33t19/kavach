@@ -1,10 +1,11 @@
 // Customer bank app (Demo Bank). The phone first registers as a customer with a one-time SMS
 // code (simulated device binding); then it can allow alerts so the bank's call arrives as a push.
 import { PAUSE_COPY, rupees } from "/shared/i18n.js";
+import { createAudio, MicUnavailable, startVoiceCall } from "/customer/voice.js";
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ["register", "home", "paused", "waiting", "done", "call", "call-answered",
-  "call-declined"];
+const SCREENS = ["register", "home", "paused", "waiting", "done", "call", "call-declined", "live",
+  "tap", "outcome"];
 let customer = null;
 let currentTransfer = null;
 let currentCallId = null;
@@ -191,15 +192,192 @@ async function openCall(callId) {
 
 async function answerCall(answer) {
   $("call-error").textContent = "";
+  const audio = answer === "answer" ? createAudio() : null; // inside the tap, before any await
   try {
     await api(`/api/calls/${encodeURIComponent(currentCallId)}/answer`, {
       method: "POST",
       body: JSON.stringify({ answer }),
     });
-    show(answer === "answer" ? "call-answered" : "call-declined");
   } catch (error) {
+    audio?.close();
     $("call-error").textContent = error.message;
+    return;
   }
+  if (answer === "answer") startLive(currentCallId, audio);
+  else show("call-declined");
+}
+
+// --- Live voice check --------------------------------------------------------------------------
+
+const OUTCOMES = {
+  cleared: ["ok", "Transfer going ahead", "Thank you. Your transfer is going ahead."],
+  clear_pending_ack: ["", "Confirming with a bank officer",
+    "Thank you. A bank officer will confirm this large transfer shortly, then it goes ahead."],
+  escalated: ["warn", "Transfer stays paused",
+    "Your money is safe in your account. The transfer stays paused until a bank officer checks it with you."],
+  declined_consent: ["warn", "Transfer stays paused",
+    "No problem. The transfer stays paused and a bank officer will contact you."],
+};
+let liveCall = null;
+let liveOutcome = null;
+let liveAttempt = { cancelled: false };
+const latencies = [];
+
+function showOutcome(outcome, message) {
+  const [tone, title, text] = OUTCOMES[outcome] || OUTCOMES.escalated;
+  $("outcome-banner").className = `banner ${tone}`;
+  $("outcome-banner").textContent = title;
+  $("outcome-message").textContent = message || text;
+  show("outcome");
+}
+
+function addTranscript(speaker, text, final) {
+  const list = $("live-transcript");
+  let item = list.querySelector(`li.partial.${speaker}`);
+  if (!item) {
+    item = document.createElement("li");
+    item.className = `${speaker} partial`;
+    item.dataset.text = "";
+    list.append(item);
+  }
+  if (final) {
+    item.textContent = text;
+    item.classList.remove("partial");
+  } else {
+    item.dataset.text += text;
+    item.textContent = item.dataset.text;
+  }
+  list.scrollTop = list.scrollHeight;
+}
+
+function onLiveMessage(data) {
+  if (data.type === "started") {
+    $("live-status").textContent = "Connected";
+    $("live-tap").classList.add("hidden"); // the voice check has started: finish it by voice
+  }
+  else if (data.type === "transcript") addTranscript(data.speaker, data.text, data.final);
+  else if (data.type === "assessment") {
+    const signals = data.signals?.length ? ` · ${data.signals.join(", ")}` : "";
+    $("hud-risk").textContent =
+      data.status === "ok" ? `${data.level} (verified)${signals}` : "not verified: staff review";
+    $("hud-emotion").textContent = data.emotion_cue || "–";
+  } else if (data.type === "outcome") {
+    liveOutcome = data.outcome;
+    $("live-status").textContent = "Finishing…";
+  } else if (data.type === "ended") {
+    liveOutcome = data.outcome || liveOutcome;
+  }
+}
+
+function onLatency(ms) {
+  latencies.push(ms);
+  const recent = latencies.slice(-5).map((v) => `${(v / 1000).toFixed(1)} s`).join(", ");
+  const average = latencies.reduce((a, b) => a + b, 0) / latencies.length / 1000;
+  $("hud-latency").textContent = `${recent} (average ${average.toFixed(1)} s)`;
+}
+
+async function startLive(callId, audio) {
+  liveOutcome = null;
+  latencies.length = 0;
+  $("live-transcript").replaceChildren();
+  $("hud-risk").textContent = "waiting for your consent";
+  $("hud-emotion").textContent = "–";
+  $("hud-latency").textContent = "–";
+  $("live-status").textContent = "Allow the microphone to talk to your bank";
+  $("live-error").textContent = "";
+  $("live-tap").classList.remove("hidden");
+  show("live");
+  const attempt = (liveAttempt = { cancelled: false });
+  try {
+    const call = await startVoiceCall(callId, {
+      isCancelled: () => attempt.cancelled,
+      message: onLiveMessage,
+      latency: onLatency,
+      error: (text) => ($("live-error").textContent = text),
+      closed: () => {
+        liveCall = null;
+        if (!attempt.cancelled) showOutcome(liveOutcome || "escalated");
+      },
+    }, audio);
+    liveCall = call;
+  } catch (error) {
+    if (attempt.cancelled) return;
+    if (!(error instanceof MicUnavailable)) throw error;
+    // Often the scammer's call is holding the microphone. The money stays paused either way.
+    let notice = "";
+    try {
+      const busy = await api(`/api/calls/${encodeURIComponent(callId)}/busy`, {
+        method: "POST",
+        body: JSON.stringify({ reason: error.reason }),
+      });
+      notice = busy.message;
+    } catch {
+      /* still offer the tap check */
+    }
+    startTap(callId, notice);
+  }
+}
+
+// --- Tap check -----------------------------------------------------------------------------------
+
+async function startTap(callId, notice = "") {
+  $("tap-error").textContent = "";
+  $("tap-notice").textContent = notice;
+  $("tap-notice").classList.toggle("hidden", !notice);
+  let form;
+  try {
+    form = await api(`/api/calls/${encodeURIComponent(callId)}/tap-check`);
+  } catch (error) {
+    $("tap-error").textContent = error.message;
+    show("tap");
+    return;
+  }
+  $("tap-intro").textContent = form.intro;
+  const answers = [];
+  const steps = [
+    { question: form.consent.question, options: [form.consent.yes, form.consent.no] },
+    ...form.questions,
+  ];
+
+  function render(index) {
+    $("tap-progress").textContent = index ? `${index} of ${form.questions.length}` : "";
+    $("tap-question").textContent = steps[index].question;
+    const box = $("tap-options");
+    box.replaceChildren();
+    steps[index].options.forEach((text, choice) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = text;
+      button.className = choice === 0 && index === 0 ? "primary" : "";
+      button.addEventListener("click", () => choose(index, choice));
+      box.append(button);
+    });
+  }
+
+  async function submit(consent) {
+    $("tap-options").replaceChildren();
+    $("tap-question").textContent = "";
+    $("tap-progress").textContent = "Checking with your bank…";
+    try {
+      const result = await api(`/api/calls/${encodeURIComponent(callId)}/tap-check`, {
+        method: "POST",
+        body: JSON.stringify({ consent, answers }),
+      });
+      showOutcome(result.outcome, result.message);
+    } catch (error) {
+      $("tap-error").textContent = error.message;
+    }
+  }
+
+  function choose(index, choice) {
+    if (index === 0 && choice === 1) return submit(false);
+    if (index > 0) answers.push(choice);
+    if (index + 1 < steps.length) render(index + 1);
+    else submit(true);
+  }
+
+  render(0);
+  show("tap");
 }
 
 async function pollCalls() {
@@ -365,6 +543,12 @@ async function init() {
   $("call-banner-open").addEventListener("click", () => openCall(currentCallId));
   $("call-answer").addEventListener("click", () => answerCall("answer"));
   $("call-decline").addEventListener("click", () => answerCall("decline"));
+  $("call-tap").addEventListener("click", () => startTap(currentCallId));
+  $("live-hangup").addEventListener("click", () => liveCall?.hangUp());
+  $("live-tap").addEventListener("click", () => {
+    liveAttempt.cancelled = true;
+    startTap(currentCallId);
+  });
   for (const button of document.querySelectorAll(".back-home")) {
     button.addEventListener("click", async () => {
       await loadCustomer(customer.id);

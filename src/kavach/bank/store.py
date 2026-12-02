@@ -67,7 +67,9 @@ CREATE TABLE IF NOT EXISTS staff (
 CREATE TABLE IF NOT EXISTS cases (
     id TEXT PRIMARY KEY,
     transfer_id TEXT NOT NULL UNIQUE REFERENCES transfers(id),
-    state TEXT NOT NULL,                 -- open | hold_confirmed | released | protected
+    state TEXT NOT NULL,                 -- open | hold_confirmed | released | protected | cleared
+                                         -- | clear_pending_ack
+    priority INTEGER NOT NULL DEFAULT 0, -- 1 = the customer signalled pressure (fraud ops first)
     release_reason TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -115,7 +117,21 @@ CREATE TABLE IF NOT EXISTS calls (
     id TEXT PRIMARY KEY,
     customer_id TEXT NOT NULL REFERENCES customers(id),
     transfer_id TEXT NOT NULL REFERENCES transfers(id),
-    state TEXT NOT NULL,                 -- ringing | answered | declined | missed
+    state TEXT NOT NULL,                 -- ringing | answered | declined | missed | busy | ended
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never the full transcript
+    id TEXT PRIMARY KEY,
+    transfer_id TEXT NOT NULL REFERENCES transfers(id),
+    call_id TEXT,
+    channel TEXT NOT NULL,               -- voice | tap | pause_answer
+    state TEXT NOT NULL,                 -- consent | in_progress | cleared | clear_pending_ack
+                                         -- | escalated | declined_consent
+    consent TEXT,                        -- yes | no
+    reason TEXT,                         -- why it ended this way (e.g. risk_high, timeout)
+    assessment TEXT,                     -- JSON RiskAssessment: signals + short quotes only
+    latency_ms TEXT NOT NULL DEFAULT '[]',  -- per turn, measured on the phone
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

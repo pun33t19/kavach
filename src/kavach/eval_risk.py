@@ -56,6 +56,9 @@ async def evaluate(transcripts: list[dict], runs: int, concurrency: int) -> dict
         settings.flash_model,
         high=settings.risk_high_threshold,
         medium=settings.risk_medium_threshold,
+        thinking_budget=None
+        if settings.risk_thinking_budget < 0
+        else settings.risk_thinking_budget,
     )
     gate = asyncio.Semaphore(concurrency)
 

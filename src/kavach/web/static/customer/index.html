@@ -134,15 +134,47 @@
         <button id="call-decline" class="danger" type="button">Decline</button>
         <button id="call-answer" class="answer" type="button">Answer</button>
       </div>
+      <button id="call-tap" class="link center" type="button">Can't talk right now? Answer by
+        tapping</button>
       <p id="call-error" class="error" role="alert"></p>
     </section>
 
-    <!-- Call answered (the live voice check arrives with ticket 06) -->
-    <section id="screen-call-answered" class="screen stack hidden">
-      <div class="banner ok">Connected to your bank</div>
-      <p class="center">This is where Kavach's voice check runs, in your language. It asks a few
-        short questions about the transfer.</p>
-      <p class="muted center">Prototype: the live voice check is the next part to be built.</p>
+    <!-- Live voice check -->
+    <section id="screen-live" class="screen stack hidden">
+      <div class="row spread">
+        <strong>Your bank · <span class="callback-number"></span></strong>
+        <span id="live-status" class="badge-live">Connecting…</span>
+      </div>
+      <ol id="live-transcript" class="transcript" aria-live="polite"></ol>
+      <details class="hud" open>
+        <summary>Demo HUD</summary>
+        <dl>
+          <dt>Risk</dt><dd id="hud-risk">waiting</dd>
+          <dt>Emotion cue</dt><dd id="hud-emotion">–</dd>
+          <dt>Latency per turn</dt><dd id="hud-latency">–</dd>
+        </dl>
+      </details>
+      <button id="live-hangup" class="danger" type="button">Hang up</button>
+      <button id="live-tap" class="link center" type="button">Can't talk? Answer by tapping
+        instead</button>
+      <p id="live-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Tap check: the same check without talking -->
+    <section id="screen-tap" class="screen stack hidden">
+      <div id="tap-notice" class="banner warn hidden"></div>
+      <p id="tap-intro" class="question"></p>
+      <p id="tap-question"></p>
+      <div id="tap-options" class="stack"></div>
+      <p id="tap-progress" class="muted center"></p>
+      <p id="tap-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Outcome of a check -->
+    <section id="screen-outcome" class="screen stack hidden">
+      <div id="outcome-banner" class="banner"></div>
+      <p id="outcome-message" class="center"></p>
+      <p class="muted center">Real officers never ask for money.</p>
       <button class="back-home" type="button">Back to home</button>
     </section>
 

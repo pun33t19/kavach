@@ -65,10 +65,14 @@ class Login(BaseModel):
 
 
 class TokenRequest(BaseModel):
-    action: Literal["hold", "release"]
+    action: Literal["hold", "release", "ack_clear"]
 
 
 class HoldRequest(BaseModel):
+    token: str = Field(max_length=2000)
+
+
+class AckRequest(BaseModel):
     token: str = Field(max_length=2000)
 
 
@@ -183,6 +187,18 @@ def release(case_id: str, body: ReleaseRequest, staff: Staff, request: Request):
         case_id=case_id,
         token=body.token,
         reason=body.reason,
+        key=_keys(request).confirm,
+    )
+
+
+@router.post("/cases/{case_id}/ack-clear")
+def ack_clear(case_id: str, body: AckRequest, staff: Staff, request: Request):
+    return _run(
+        request,
+        holds.acknowledge_clear,
+        staff=staff,
+        case_id=case_id,
+        token=body.token,
         key=_keys(request).confirm,
     )
 

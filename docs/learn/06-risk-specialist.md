@@ -121,6 +121,12 @@ genuine, 5 runs each, `gemini-3.8-flash` on Vertex AI, concurrency 6). The full 
   Vertex AI; a single call took 4 to 10 s in the smoke test. Ticket 06 must call the Risk
   Specialist in the background and never make the customer wait in silence.
 
+**Re-run with thinking off (ticket #6):** Gemini's default "thinking" step made some calls take over a
+minute, so the Risk Specialist now runs with `thinking_budget=0` (`KAVACH_RISK_THINKING_BUDGET`). The
+same 30 × 5 eval stayed at pass^5 100% in all five languages, with median latency down from 10.8 s
+to 5.1 s (p90 still ~72 s under 6 parallel requests: Vertex's tail). The app also hedges slow calls
+(learning note 07).
+
 **Read this result honestly.** These transcripts are clear-cut on purpose: scams name the agency,
 the threat and the transfer, genuine cases give an ordinary reason. Real calls are noisier,
 shorter and more ambiguous (a customer who says little, or is coached to say "it's for my

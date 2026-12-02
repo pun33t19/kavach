@@ -9,7 +9,7 @@ no agent role is allowed to mint a token (see security.ACTION_ROLES).
 import sqlite3
 import time
 
-from kavach.bank import security
+from kavach.bank import checks, security
 from kavach.bank.service import BankError, _move_money, audit, get_customer, get_transfer
 from kavach.bank.store import iso, now, row_dict
 
@@ -47,14 +47,16 @@ def list_cases(conn: sqlite3.Connection) -> list[dict]:
     """The queue: open cases first, newest first within each group."""
     rows = conn.execute(
         """
-        SELECT c.id, c.state, c.created_at, t.id AS transfer_id, t.kind, t.entry_point, t.amount,
+        SELECT c.id, c.state, c.priority, c.created_at, t.id AS transfer_id, t.kind,
+               t.entry_point, t.amount,
                t.state AS transfer_state, cu.name AS customer_name, cu.age AS customer_age,
                p.name AS payee_name
         FROM cases c
         JOIN transfers t ON t.id = c.transfer_id
         JOIN customers cu ON cu.id = t.customer_id
         LEFT JOIN payees p ON p.id = t.payee_id
-        ORDER BY c.state != 'open', c.created_at DESC, c.id
+        ORDER BY c.state NOT IN ('open', 'clear_pending_ack'), c.priority DESC,
+                 c.created_at DESC, c.id
         """
     )
     return [dict(r) for r in rows]
@@ -78,6 +80,7 @@ def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
         )
     }
     case["payee"] = next((p for p in customer["payees"] if p["id"] == transfer["payee_id"]), None)
+    case["checks"] = checks.checks_for_transfer(conn, transfer["id"])
     case["actions"] = [
         row_dict(r)
         for r in conn.execute(
@@ -204,5 +207,39 @@ def release_hold(
         action="hold_released",
         case_id=case_id,
         detail={"transfer_id": transfer["id"], "amount": transfer["amount"], "reason": reason},
+    )
+    return get_case(conn, case_id)
+
+
+def acknowledge_clear(
+    conn: sqlite3.Connection, *, staff: dict, case_id: str, token: str, key: bytes
+) -> dict:
+    """A staff member confirms a large transfer that Kavach verified as low risk. Token-gated."""
+    _redeem(conn, token=token, key=key, staff=staff, case_id=case_id, action="ack_clear")
+    case = _case_row(conn, case_id)
+    transfer = get_transfer(conn, case["transfer_id"])
+    if case["state"] != "clear_pending_ack" or transfer["state"] not in checks.PAUSED:
+        raise BankError("Only a verified clear waiting for acknowledgement can be confirmed", 409)
+    if transfer["kind"] != "fd_closure":
+        balance = get_customer(conn, transfer["customer_id"])["accounts"][0]["balance"]
+        if transfer["amount"] > balance:
+            raise BankError("Insufficient balance to complete the transfer", 409)
+    at = iso(now())
+    conn.execute("UPDATE cases SET state='cleared', updated_at=? WHERE id=?", (at, case_id))
+    conn.execute(
+        "UPDATE transfers SET state='executed', updated_at=? WHERE id=?", (at, transfer["id"])
+    )
+    conn.execute(
+        "UPDATE checks SET state='cleared', reason='staff_acknowledged', updated_at=?"
+        " WHERE transfer_id=? AND state='clear_pending_ack'",
+        (at, transfer["id"]),
+    )
+    _move_money(conn, transfer["id"])
+    audit(
+        conn,
+        actor=staff | {"type": "staff"},
+        action="clear_acknowledged",
+        case_id=case_id,
+        detail={"transfer_id": transfer["id"], "amount": transfer["amount"]},
     )
     return get_case(conn, case_id)

@@ -40,3 +40,19 @@ button.link { background: none; border: none; color: var(--brand); text-decorati
 .call-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
 .call-actions button { padding: 16px; font-weight: 600; border-radius: 999px; }
 button.answer { background: var(--ok); color: #fff; border-color: var(--ok); }
+
+/* Live call */
+.badge-live { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #e7f6ec;
+  color: var(--ok); }
+.transcript { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 45vh;
+  overflow-y: auto; }
+.transcript li { padding: 8px 12px; border-radius: 14px; max-width: 85%; line-height: 1.35; }
+.transcript li.kavach { background: var(--card); border: 1px solid var(--line); justify-self: start; }
+.transcript li.customer { background: #dbe7ff; justify-self: end; }
+.transcript li.partial { opacity: 0.6; }
+.hud { font-size: 13px; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; }
+.hud summary { cursor: pointer; color: var(--muted); }
+.hud dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.hud dt { color: var(--muted); }
+.hud dd { margin: 0; overflow-wrap: anywhere; }
+#tap-options button { text-align: left; }

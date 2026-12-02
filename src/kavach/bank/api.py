@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from kavach.bank import service, store
+from kavach.bank import checks, service, store
 from kavach.bank.device_api import ring_customer
 from kavach.bank.rules import Thresholds
 from kavach.bank.staff_api import Staff
@@ -112,7 +112,7 @@ def get_transfer(transfer_id: str, request: Request):
 
 @router.post("/transfers/{transfer_id}/pause-answer")
 def pause_answer(transfer_id: str, body: PauseAnswer, request: Request):
-    return run(request, service.record_pause_answer, transfer_id, body.answer)
+    return run(request, checks.record_pause_answer, transfer_id, body.answer)
 
 
 @router.post("/demo/reset")

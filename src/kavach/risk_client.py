@@ -94,10 +94,43 @@ def recheck(
     )
 
 
+HEDGE_AFTER_SECONDS = 6.0
+
+
 async def assess(
     request: AssessmentRequest, settings: Settings, *, httpx_client: httpx.AsyncClient | None = None
 ) -> RiskAssessment:
-    """Ask the Risk Specialist. Always returns an assessment; failures come back as escalated."""
+    """Ask the Risk Specialist, with a hedge against slow model responses.
+
+    Gemini's latency has a long tail (seconds usually, a minute occasionally). If no answer arrives
+    within HEDGE_AFTER_SECONDS, a second identical request starts; the first verified answer wins
+    and the other is cancelled. Always returns an assessment; failures come back as escalated.
+    """
+    if httpx_client is not None:  # tests: one in-process transport, no hedging
+        return await _assess_once(request, settings, httpx_client=httpx_client)
+    first = asyncio.create_task(_assess_once(request, settings))
+    done, _ = await asyncio.wait({first}, timeout=HEDGE_AFTER_SECONDS)
+    if done:
+        return first.result()
+    second = asyncio.create_task(_assess_once(request, settings))
+    pending = {first, second}
+    fallback = None
+    while pending:
+        done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            result = task.result()
+            if result.status == "ok":
+                for other in pending:
+                    other.cancel()
+                return result
+            fallback = result
+    return fallback
+
+
+async def _assess_once(
+    request: AssessmentRequest, settings: Settings, *, httpx_client: httpx.AsyncClient | None = None
+) -> RiskAssessment:
+    """One A2A call. Always returns an assessment; failures come back as escalated."""
     url = settings.risk_agent_url
     try:
         headers = await _auth_headers(url)

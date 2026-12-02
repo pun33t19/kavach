@@ -101,6 +101,9 @@ class RiskSpecialist(BaseAgent):
     max_attempts: int = 2
     high_threshold: float = 0.7
     medium_threshold: float = 0.4
+    # Gemini "thinking" before answering. 0 = off: measured 1 s instead of up to 60+ s per call,
+    # and the eval accuracy is re-checked with it off (learning note 06/07).
+    thinking_budget: int | None = 0
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
         result = await self.assess_from_context(ctx)
@@ -125,7 +128,12 @@ class RiskSpecialist(BaseAgent):
                 model=self.model,
                 instruction=build_instruction(feedback),
                 output_schema=ModelAssessment,
-                generate_content_config=types.GenerateContentConfig(temperature=0.2),
+                generate_content_config=types.GenerateContentConfig(
+                    temperature=0.2,
+                    thinking_config=None
+                    if self.thinking_budget is None
+                    else types.ThinkingConfig(thinking_budget=self.thinking_budget),
+                ),
             )
             text = ""
             try:
@@ -150,11 +158,14 @@ class RiskSpecialist(BaseAgent):
         return escalated(self.max_attempts, errors)
 
 
-def build_agent(model: Any, *, high: float = 0.7, medium: float = 0.4) -> RiskSpecialist:
+def build_agent(
+    model: Any, *, high: float = 0.7, medium: float = 0.4, thinking_budget: int | None = 0
+) -> RiskSpecialist:
     return RiskSpecialist(
         name=AGENT_NAME,
         description=AGENT_DESCRIPTION,
         model=model,
         high_threshold=high,
         medium_threshold=medium,
+        thinking_budget=thinking_budget,
     )

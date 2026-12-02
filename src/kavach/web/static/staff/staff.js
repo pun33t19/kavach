@@ -18,7 +18,22 @@ const KIND_LABELS = {
   bank_transfer: "Bank transfer (NEFT/RTGS)",
   upi: "UPI payment",
 };
-const STATE_LABELS = { open: "Open", hold_confirmed: "Hold confirmed", released: "Released" };
+const STATE_LABELS = {
+  open: "Open",
+  hold_confirmed: "Hold confirmed",
+  released: "Released",
+  cleared: "Cleared by Kavach",
+  clear_pending_ack: "Needs acknowledgement",
+};
+const CHECK_LABELS = {
+  consent: "asking for consent",
+  in_progress: "in progress",
+  cleared: "cleared (verified low risk)",
+  clear_pending_ack: "verified low risk, waiting for a staff acknowledgement",
+  escalated: "escalated to staff",
+  declined_consent: "customer declined consent",
+};
+const CHANNEL_LABELS = { voice: "voice call", tap: "tap answers", pause_answer: "pause screen" };
 const ACTION_LABELS = {
   case_opened: "Case opened",
   hold_confirmed: "Hold confirmed",
@@ -26,6 +41,12 @@ const ACTION_LABELS = {
   bank_call_placed: "Bank call placed",
   bank_call_answered: "Bank call answered",
   bank_call_declined: "Bank call declined",
+  bank_call_busy: "Bank call: line busy",
+  check_escalated: "Kavach check escalated",
+  check_declined_consent: "Customer declined the check",
+  check_cleared: "Kavach check cleared",
+  check_clear_pending_ack: "Kavach check verified low, awaiting acknowledgement",
+  clear_acknowledged: "Clear acknowledged",
 };
 
 async function api(path, options = {}) {
@@ -116,8 +137,9 @@ async function refreshQueue() {
     const name = document.createElement("strong");
     name.textContent = `${c.customer_name}, ${c.customer_age}`;
     const badge = document.createElement("span");
-    badge.className = `badge ${c.state}`;
-    badge.textContent = STATE_LABELS[c.state] || c.state;
+    badge.className = `badge ${c.priority && c.state === "open" ? "priority" : c.state}`;
+    badge.textContent =
+      c.priority && c.state === "open" ? "Priority" : STATE_LABELS[c.state] || c.state;
     top.append(name, badge);
     const detail = document.createElement("span");
     detail.className = "muted";
@@ -168,6 +190,9 @@ function renderCase(c) {
     reasons.append(li);
   }
 
+  renderCheck(c.checks || []);
+  $("ack-panel").classList.toggle("hidden", c.state !== "clear_pending_ack");
+
   const canRelease = me.can.includes("release");
   $("hold-panel").classList.toggle("hidden", c.state !== "open");
   $("release-panel").classList.toggle("hidden", !(c.state === "hold_confirmed" && canRelease));
@@ -189,13 +214,60 @@ function renderCase(c) {
   }
 }
 
+function renderCheck(checks) {
+  const panel = $("check-panel");
+  const check = checks.length ? checks[checks.length - 1] : null;
+  panel.classList.toggle("hidden", !check);
+  if (!check) return;
+  const a = check.assessment;
+  const level = a ? (a.status === "ok" ? `${a.level} risk (verified)` : "not verified") : "no assessment";
+  $("check-summary").textContent =
+    `${CHANNEL_LABELS[check.channel] || check.channel}: ${CHECK_LABELS[check.state] || check.state}` +
+    ` · ${level}${a && a.emotion_cue ? ` · emotion: ${a.emotion_cue}` : ""}`;
+  $("check-prompt").textContent = a?.staff_prompt || "";
+  $("check-prompt").classList.toggle("hidden", !a?.staff_prompt);
+  const list = $("check-signals");
+  list.replaceChildren();
+  const advisories = Object.fromEntries((a?.advisories || []).map((x) => [x.id, x]));
+  for (const s of a?.signals || []) {
+    const li = document.createElement("li");
+    const type = document.createElement("strong");
+    type.textContent = s.type.replaceAll("_", " ");
+    const quote = document.createElement("q");
+    quote.textContent = s.evidence;
+    const cites = document.createElement("div");
+    cites.className = "cites";
+    cites.append("Cites: ");
+    s.advisory_ids.forEach((id, i) => {
+      const adv = advisories[id];
+      const link = document.createElement("a");
+      link.textContent = adv ? `${adv.issuer}, ${adv.date}` : id;
+      if (adv) {
+        link.href = adv.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = adv.title;
+      }
+      if (i) cites.append(" · ");
+      cites.append(link);
+    });
+    li.append(type, " ", quote, cites);
+    list.append(li);
+  }
+  const ms = check.latency_ms || [];
+  $("check-latency").textContent = ms.length
+    ? `Voice latency per turn: ${ms.map((v) => `${(v / 1000).toFixed(1)} s`).join(", ")}`
+    : "";
+}
+
 async function confirmed(action, extra = {}) {
   // Mint a token bound to this case, this action and this staff member, then use it once.
   const { token } = await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/tokens`, {
     method: "POST",
     body: JSON.stringify({ action }),
   });
-  return api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/${action}`, {
+  const path = action.replaceAll("_", "-"); // ack_clear -> /ack-clear
+  return api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/${path}`, {
     method: "POST",
     body: JSON.stringify({ token, ...extra }),
   });
@@ -218,6 +290,7 @@ async function init() {
   $("login-form").addEventListener("submit", login);
   $("logout").addEventListener("click", logout);
   $("hold-button").addEventListener("click", (e) => runAction(e.currentTarget, "hold"));
+  $("ack-button").addEventListener("click", (e) => runAction(e.currentTarget, "ack_clear"));
   $("release-button").addEventListener("click", (e) => {
     const reason = $("release-reason").value.trim();
     // The server enforces this too; checking here just explains it before anything is sent.

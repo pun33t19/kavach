@@ -45,3 +45,5 @@ ignore = ["S101"]  # assert is fine in tests
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S"]
+# Customer-facing copy in five languages: wrapping sentences mid-phrase hurts review.
+"src/kavach/voice/scripts.py" = ["E501"]

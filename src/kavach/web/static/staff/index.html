@@ -52,7 +52,20 @@
         <section class="stack">
           <h3>Why it was flagged</h3>
           <ul id="case-reasons"></ul>
-          <p class="muted">Signals from the voice check and cited advisories arrive with ticket 05.</p>
+        </section>
+
+        <section id="check-panel" class="stack hidden">
+          <h3>Kavach check</h3>
+          <p id="check-summary"></p>
+          <p id="check-prompt" class="prompt"></p>
+          <ul id="check-signals" class="signals"></ul>
+          <p id="check-latency" class="muted"></p>
+        </section>
+
+        <section id="ack-panel" class="stack hidden">
+          <p>Kavach verified this transfer as low risk. Because of the amount, one staff member must
+            confirm before it goes ahead.</p>
+          <button id="ack-button" class="primary" type="button">Acknowledge and let it go ahead</button>
         </section>
 
         <section id="hold-panel" class="stack hidden">

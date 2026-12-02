@@ -29,6 +29,8 @@ AGENT_ROLES = frozenset({"voice_agent", "back_office_agent"})
 ACTION_ROLES = {
     "hold": frozenset({"teller", "branch_manager", "fraud_ops"}),
     "release": frozenset({"branch_manager", "fraud_ops"}),
+    # A large transfer that Kavach verified as low risk still needs one staff acknowledgement.
+    "ack_clear": frozenset({"teller", "branch_manager", "fraud_ops"}),
 }
 
 PURPOSE_SESSION = "kavach/staff-session/v1"

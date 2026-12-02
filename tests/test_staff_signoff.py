@@ -120,7 +120,7 @@ def test_sign_in_returns_role_and_allowed_actions(client):
     )
     assert response.status_code == 200
     assert response.json()["role"] == "teller"
-    assert response.json()["can"] == ["hold"]
+    assert response.json()["can"] == ["ack_clear", "hold"]
     cookie = response.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=strict" in cookie
 
@@ -128,7 +128,7 @@ def test_sign_in_returns_role_and_allowed_actions(client):
 def test_session_probe_reports_who_is_signed_in(client, staff_client):
     assert client.get("/api/staff/session").json() == {"staff": None}
     staff = staff_client("fraudops").get("/api/staff/session").json()["staff"]
-    assert (staff["id"], staff["can"]) == ("S003", ["hold", "release"])
+    assert (staff["id"], staff["can"]) == ("S003", ["ack_clear", "hold", "release"])
     assert "password_hash" not in staff
 
 
@@ -343,19 +343,26 @@ def test_cannot_hold_twice_or_release_an_open_case(client, staff_client):
 
 
 def test_only_the_staff_api_reaches_the_hold_executor():
-    """Fails if any module other than holds.py / staff_api.py calls the executor or edits cases.
+    """Fails if any module other than holds.py / staff_api.py calls the executor, or if any module
+    other than holds.py writes a hold or release state.
 
-    The voice agent and back-office agent (later tickets) must reach core banking only through
-    tools that are not in this list.
+    Kavach checks (checks.py) may mark a case cleared or escalated, but never held or released. The
+    voice agent and back-office agent reach core banking only through tools that are not here.
     """
     allowed_callers = {"holds.py", "staff_api.py"}
-    patterns = [r"\bplace_hold\b", r"\brelease_hold\b", r"\bmint_token\b", r"\b_redeem\b"]
-    case_writes = re.compile(r"UPDATE\s+cases|UPDATE\s+transfers\s+SET\s+state\s*=\s*'held'", re.I)
+    patterns = [
+        r"\bplace_hold\b",
+        r"\brelease_hold\b",
+        r"\backnowledge_clear\b",
+        r"\bmint_token\b",
+        r"\b_redeem\b",
+    ]
+    hold_writes = re.compile(r"state\s*=\s*'(hold_confirmed|released|held)'", re.I)
     offenders = []
     for path in SRC.rglob("*.py"):
         text = path.read_text()
         if path.name not in allowed_callers and any(re.search(p, text) for p in patterns):
             offenders.append(f"{path.name}: calls the hold executor")
-        if path.name != "holds.py" and case_writes.search(text):
-            offenders.append(f"{path.name}: changes case or hold state")
+        if path.name != "holds.py" and hold_writes.search(text):
+            offenders.append(f"{path.name}: writes a hold or release state")
     assert offenders == []
