@@ -14,10 +14,21 @@
   </style>
 </head>
 <body>
-  <main class="stack" style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
+  <header class="topbar">
+    <span class="row">
+      <strong>Kavach</strong>
+      <nav class="tabs" aria-label="Kavach sections">
+        <a href="/staff/">Case queue</a>
+        <a href="/demo/" aria-current="page">Demo panel</a>
+        <a href="/customer/" target="_blank" rel="noopener">Customer app ↗</a>
+      </nav>
+    </span>
+    <span id="me" class="muted"></span>
+  </header>
+  <main class="stack" style="max-width: 640px; margin: 32px auto; padding: 0 16px;">
     <h1>Demo panel</h1>
-    <p class="muted">Synthetic data only. Everything here needs a staff sign-in:
-      <a href="/staff/">sign in on the staff console</a> first.</p>
+    <p class="muted">Synthetic data only.<span id="signin-hint"> Everything here needs a staff
+      sign-in: <a href="/staff/">sign in on the staff console</a> first.</span></p>
     <p id="signin-needed" class="error hidden" role="alert">You are not signed in as staff.
       <a href="/staff/">Sign in</a>, then reload this page.</p>
 
@@ -144,6 +155,13 @@
       }
     });
 
+    fetch("/api/staff/session")
+      .then((r) => r.json())
+      .then(({ staff }) => {
+        $("me").textContent = staff ? `Signed in as ${staff.name}` : "Not signed in";
+        $("signin-hint").classList.toggle("hidden", Boolean(staff));
+      })
+      .catch(() => {});
     loadCustomers();
     refreshSms();
     setInterval(refreshSms, 3000);

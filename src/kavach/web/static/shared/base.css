@@ -23,3 +23,12 @@ label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .muted { color: var(--muted); }
 .hidden { display: none !important; }
 .money { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Top bar shared by the staff console and the demo panel, with tabs to switch between them. */
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  flex-wrap: wrap; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.tabs a { padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none;
+  font-weight: 500; }
+.tabs a:hover { background: var(--bg); color: var(--ink); }
+.tabs a[aria-current="page"] { background: var(--brand); color: #fff; }
