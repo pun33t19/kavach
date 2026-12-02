@@ -7,7 +7,13 @@ const OUT_RATE = 24000;
 const IN_RATE = 16000;
 const SEND_SAMPLES = 1600; // 100 ms at 16 kHz
 const VOICE_RMS = 0.02;
+// While Kavach is speaking, only clearly louder sound counts as the customer talking over it. Quieter
+// sound is Kavach's own voice leaking back from the loudspeaker (or room noise): sending it would make
+// Gemini think it was interrupted and cut the end of its sentence.
+const BARGE_IN_RMS = 0.08;
 const END_OF_SPEECH_MS = 700;
+const TURN_FADE_S = 0.06; // taper the last 60 ms of each turn instead of stopping at full volume
+const INTERRUPT_FADE_S = 0.04;
 
 export class MicUnavailable extends Error {
   constructor(reason, cause) {
@@ -72,8 +78,11 @@ export async function startVoiceCall(callId, on, ctx) {
   ws.binaryType = "arraybuffer";
 
   // --- playback --------------------------------------------------------------------------------
+  const output = ctx.createGain(); // one volume control for Kavach's voice, used for the fades
+  output.connect(ctx.destination);
   let playHead = 0;
   const playing = new Set();
+  const isSpeaking = () => ctx.currentTime < playHead;
   function play(buffer) {
     const pcm = new Int16Array(buffer);
     const audio = ctx.createBuffer(1, pcm.length, OUT_RATE);
@@ -81,23 +90,41 @@ export async function startVoiceCall(callId, on, ctx) {
     for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 0x8000;
     const source = ctx.createBufferSource();
     source.buffer = audio;
-    source.connect(ctx.destination);
+    source.connect(output);
     playHead = Math.max(playHead, ctx.currentTime);
     source.start(playHead);
     playHead += audio.duration;
     playing.add(source);
     source.onended = () => playing.delete(source);
   }
+  function fadeOutTurn() {
+    // End of Kavach's turn: ramp the last few milliseconds down, then restore the volume.
+    if (!isSpeaking()) return;
+    const gain = output.gain;
+    const start = Math.max(ctx.currentTime, playHead - TURN_FADE_S);
+    gain.cancelScheduledValues(ctx.currentTime);
+    gain.setValueAtTime(1, start);
+    gain.linearRampToValueAtTime(0.0001, playHead);
+    gain.setValueAtTime(1, playHead + 0.01);
+    playHead += 0.01; // the next turn starts after the volume is restored
+  }
   function stopPlayback() {
+    // A real interruption: fade out quickly instead of cutting mid-sound, then drop the queue.
+    const now = ctx.currentTime;
+    const gain = output.gain;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0.0001, now + INTERRUPT_FADE_S);
+    gain.setValueAtTime(1, now + INTERRUPT_FADE_S + 0.01);
     for (const source of playing) {
       try {
-        source.stop();
+        source.stop(now + INTERRUPT_FADE_S);
       } catch {
         /* already stopped */
       }
     }
     playing.clear();
-    playHead = ctx.currentTime;
+    playHead = now + INTERRUPT_FADE_S + 0.01;
   }
 
   // --- capture, silence detection and latency --------------------------------------------------
@@ -114,11 +141,15 @@ export async function startVoiceCall(callId, on, ctx) {
   let endOfSpeechAt = 0;
   let measured = true;
   capture.port.onmessage = (event) => {
-    const samples = event.data;
+    let samples = event.data;
     let energy = 0;
     for (const s of samples) energy += s * s;
+    const rms = Math.sqrt(energy / samples.length);
     const now = performance.now();
-    if (Math.sqrt(energy / samples.length) > VOICE_RMS) {
+    const kavachSpeaking = isSpeaking();
+    // Echo gate: while Kavach speaks, send silence unless the customer is clearly talking over it.
+    if (kavachSpeaking && rms < BARGE_IN_RMS) samples = new Float32Array(samples.length);
+    if (rms > (kavachSpeaking ? BARGE_IN_RMS : VOICE_RMS)) {
       lastVoiceAt = now;
       speaking = true;
     } else if (speaking && now - lastVoiceAt > END_OF_SPEECH_MS) {
@@ -150,6 +181,7 @@ export async function startVoiceCall(callId, on, ctx) {
     }
     const data = JSON.parse(event.data);
     if (data.type === "interrupted") stopPlayback();
+    if (data.type === "turn_complete") fadeOutTurn();
     on.message?.(data);
   };
 

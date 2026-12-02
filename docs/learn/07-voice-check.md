@@ -104,6 +104,18 @@ An automated test (`scripts/voice_e2e.py`) speaks to the real Live model with ma
    The test script also waits for Kavach's audio to finish playing before answering, the way a
    real customer would; otherwise every answer was a barge-in.
 
+### Smooth endings (fixed after your phone test)
+
+On a phone, Kavach's sentences ended abruptly. Gemini generates speech faster than real time, so the
+phone queues the end of each sentence; two things clipped it:
+
+- **False barge-in**: Kavach's own voice leaking from the loudspeaker into the microphone made
+  Gemini think the customer had started talking, so it sent `interrupted` and the queued ending was
+  dropped. Now an **echo gate** sends silence while Kavach is speaking unless the customer is
+  clearly louder (a real barge-in still works).
+- **Hard stops**: every turn now **fades out over its last 60 ms**, and a real interruption fades over
+  40 ms instead of cutting mid-sound.
+
 ## Tests (`tests/test_voice.py`, 40 tests, fake model and fake Risk Specialist)
 
 | Area | What is proven |
