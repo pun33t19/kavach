@@ -1,0 +1,160 @@
+{
+  "version": "2026-12-02",
+  "note": "Public advisories that ground every Risk Specialist flag. Each entry was read at its URL on 2 Dec 2026; 'covers' lists only behaviours the text explicitly describes. Summaries are our own words. 'source' is 'official' for the issuer's own page, or 'report' for a news or broadcaster report quoting the official advisory.",
+  "advisories": [
+    {
+      "id": "RBI-2024-08-29",
+      "issuer": "Reserve Bank of India",
+      "title": "RBI cautions against Fraudulent Activities in its name",
+      "date": "2024-08-29",
+      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=58595",
+      "source": "official",
+      "covers": ["authority_impersonation", "arrest_threat", "remote_access", "fake_documents", "illegal_activity_accusation", "urgency_pressure", "credential_request"],
+      "summary": "Fraudsters pose as RBI officials, use fake RBI letterheads and emails, threaten to freeze or block bank accounts, accuse people of sending or receiving illegal goods, and push them to install unverified apps or share login details, PINs and OTPs. RBI notes reports of 'digital arrest' and blackmail.",
+      "advice": "Do not share account details, PIN or OTP with unknown callers and do not respond to such messages; report to law enforcement."
+    },
+    {
+      "id": "RBI-2024-02-02",
+      "issuer": "Reserve Bank of India",
+      "title": "RBI cautions against frauds in the name of KYC updation",
+      "date": "2024-02-02",
+      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=57244",
+      "source": "official",
+      "covers": ["remote_access", "urgency_pressure", "credential_request"],
+      "summary": "Fraudsters create false urgency with threats of account freezing, blocking or closure, ask for login credentials, card details, PINs and OTPs, and get people to install unverified apps through links.",
+      "advice": "Contact your bank directly for any KYC request; never share credentials or OTPs; report at cybercrime.gov.in or 1930."
+    },
+    {
+      "id": "RBI-2021-09-13",
+      "issuer": "Reserve Bank of India",
+      "title": "RBI cautions against frauds in the name of KYC updation",
+      "date": "2021-09-13",
+      "url": "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=52216",
+      "source": "official",
+      "covers": ["remote_access", "urgency_pressure", "credential_request"],
+      "summary": "Calls and messages threaten account freeze or closure unless KYC is 'updated', and ask people to install an unverified app from a link or share login details, KYC documents, card details, PIN or OTP.",
+      "advice": "Do not share login details, KYC documents, PIN or OTP; check with your bank branch."
+    },
+    {
+      "id": "RBI-2022-03-07",
+      "issuer": "Reserve Bank of India",
+      "title": "BE(A)WARE: A Booklet on Modus Operandi of Financial Frauds",
+      "date": "2022-03-07",
+      "url": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=53372",
+      "source": "official",
+      "covers": ["credential_request"],
+      "summary": "RBI's public booklet on common fraud techniques (vishing, phishing, SIM swaps, fake apps). It stresses that customers sharing confidential information is a major cause of fraud.",
+      "advice": "Keep personal and banking information confidential and be wary of unknown calls, emails and messages."
+    },
+    {
+      "id": "I4C-2024-10-06",
+      "issuer": "Indian Cyber Crime Coordination Centre (I4C), MHA",
+      "title": "CBI, ED, police don't arrest people through video calls",
+      "date": "2024-10-06",
+      "url": "https://theprint.in/india/cbi-ed-police-dont-arrest-people-through-video-calls-indian-cyber-crime-coordination-centre/2299608",
+      "source": "report",
+      "covers": ["authority_impersonation", "arrest_threat", "isolation_secrecy", "money_for_verification", "illegal_activity_accusation"],
+      "summary": "Callers posing as CBI, police, customs, ED or judges tell victims they are caught in drug trafficking or money laundering, keep them confined at home on camera in a 'digital arrest', and demand online transfers to 'bail them out'. Real agencies do not arrest anyone on a video call.",
+      "advice": "Don't panic; agencies never arrest on video calls; report at 1930 or cybercrime.gov.in."
+    },
+    {
+      "id": "I4C-2024-05-14",
+      "issuer": "Indian Cyber Crime Coordination Centre (I4C), MHA",
+      "title": "Cyber watchdog blocks 1,000+ Skype IDs used by cross-border scammers impersonating govt officials",
+      "date": "2024-05-14",
+      "url": "https://theprint.in/india/cyber-watchdog-blocks-1000-skype-ids-used-by-cross-border-scammers-impersonating-as-govt-officials/2084881",
+      "source": "report",
+      "covers": ["authority_impersonation", "arrest_threat", "isolation_secrecy", "money_for_verification", "illegal_activity_accusation"],
+      "summary": "Scammers masquerading as law enforcement claim parcels with illegal goods, drugs or fake passports were found, threaten 'police action', keep victims sitting in front of a screen, and extract money.",
+      "advice": "Treat any video-call 'arrest' as fraud and report it."
+    },
+    {
+      "id": "MHA-2024-05-14",
+      "issuer": "Ministry of Home Affairs",
+      "title": "MHA issues alert on cyber frauds ('Blackmail' and 'Digital Arrest')",
+      "date": "2024-05-14",
+      "url": "https://www.tribuneindia.com/news/india/mha-issues-alert-on-cyber-frauds-621327",
+      "source": "report",
+      "covers": ["authority_impersonation", "arrest_threat", "money_for_verification"],
+      "summary": "MHA warned of intimidation, blackmail, extortion and 'digital arrests' by criminals posing as police, CBI and NCB officials on fake video calls seeking ransom.",
+      "advice": "Report such calls on the National Cyber Crime Reporting Portal."
+    },
+    {
+      "id": "MHA-2025-03-12",
+      "issuer": "Ministry of Home Affairs (reply in Rajya Sabha)",
+      "title": "3,962 Skype IDs, 83,668 WhatsApp accounts used for digital arrest blocked so far",
+      "date": "2025-03-12",
+      "url": "https://www.freepressjournal.in/india/3962-skype-ids-83668-whatsapp-accounts-used-for-digital-arrest-blocked-so-far-ministry-of-home-affairs-to-rajya-sabha",
+      "source": "report",
+      "covers": ["authority_impersonation", "money_for_verification"],
+      "summary": "The government reported blocking thousands of Skype and WhatsApp accounts used by criminals impersonating law enforcement and coercing victims into transferring money.",
+      "advice": "Report cyber fraud on the 1930 helpline."
+    },
+    {
+      "id": "DOT-2024-03-29",
+      "issuer": "Department of Telecommunications",
+      "title": "Government issues advisory against calls impersonating DoT, threatening people to disconnect mobile numbers",
+      "date": "2024-03-29",
+      "url": "https://www.newsonair.gov.in/government-issues-advisory-against-calls-impersonating-dot-threatening-people-to-disconnect-mobile-numbers",
+      "source": "report",
+      "covers": ["authority_impersonation", "illegal_activity_accusation", "urgency_pressure"],
+      "summary": "Callers claiming to be from DoT threaten to disconnect all of a person's mobile numbers, saying they are being misused in illegal activities.",
+      "advice": "Do not share any information on such calls; report on Sanchar Saathi (Chakshu), 1930 or cybercrime.gov.in."
+    },
+    {
+      "id": "TRAI-2025-04-07",
+      "issuer": "Telecom Regulatory Authority of India",
+      "title": "TRAI warns public against fake calls threatening mobile disconnection",
+      "date": "2025-04-07",
+      "url": "https://www.newsonair.gov.in/trai-warns-public-against-fake-calls-threatening-mobile-disconnection",
+      "source": "report",
+      "covers": ["authority_impersonation", "money_for_verification", "illegal_activity_accusation", "urgency_pressure"],
+      "summary": "Fraudsters posing as TRAI officials threaten mobile disconnection for alleged illegal activities in order to extract money.",
+      "advice": "Any call claiming to be from TRAI and threatening disconnection is a potential fraud; report via Chakshu or 1930."
+    },
+    {
+      "id": "TRAI-2025-08-07",
+      "issuer": "Telecom Regulatory Authority of India",
+      "title": "TRAI issues advisory on cyber frauds and financial scams misusing its name and authority",
+      "date": "2025-08-07",
+      "url": "https://www.newsonair.gov.in/trai-issues-advisory-on-cyber-frauds-financial-scams-misusing-its-name-authority",
+      "source": "report",
+      "covers": ["authority_impersonation", "arrest_threat", "illegal_activity_accusation", "urgency_pressure"],
+      "summary": "Scammers impersonate TRAI or law enforcement, falsely accuse people of telecom or financial violations, warn of immediate action, and run 'digital arrest' calls.",
+      "advice": "TRAI does not investigate or collect payments by phone, messaging apps or video calls."
+    },
+    {
+      "id": "ED-2025-10-08",
+      "issuer": "Directorate of Enforcement",
+      "title": "ED warns against fake summons and 'digital arrest' scams, introduces QR-code verification",
+      "date": "2025-10-08",
+      "url": "https://www.livelaw.in/news-updates/ed-warns-against-fake-summons-digital-arrest-scams-introduces-qr-code-verification-system-306481",
+      "source": "report",
+      "covers": ["authority_impersonation", "arrest_threat", "fake_documents"],
+      "summary": "Fraudsters impersonate ED officials, circulate forged summons and fake 'digital arrest' or 'online arrest' orders. There is no digital or online arrest under the PMLA; genuine summons can be verified by QR code and passcode.",
+      "advice": "Do not entertain fake calls, summons or digital arrest claims; verify summons on the ED website."
+    },
+    {
+      "id": "CBIC-2024-06-17",
+      "issuer": "Central Board of Indirect Taxes and Customs",
+      "title": "CBIC launches awareness campaign against customs fraud",
+      "date": "2024-06-17",
+      "url": "https://theprint.in/india/cbic-launches-awareness-campaign-against-customs-fraud/2135290",
+      "source": "report",
+      "covers": ["authority_impersonation", "money_for_verification", "illegal_activity_accusation", "urgency_pressure"],
+      "summary": "Fraudsters posing as customs officers say a parcel was seized for illegal contents and pressure people to pay 'duties' or fees before it can be released.",
+      "advice": "Never send money to unverified callers; verify any customs communication through official channels."
+    },
+    {
+      "id": "CBI-2024-08-06",
+      "issuer": "Central Bureau of Investigation",
+      "title": "CBI issues alert for citizens to beware of fake CBI summons, warrants",
+      "date": "2024-08-06",
+      "url": "https://www.freepressjournal.in/india/cbi-issues-alert-for-citizens-to-beware-of-fake-cbi-summons-warrants",
+      "source": "report",
+      "covers": ["authority_impersonation", "arrest_threat", "fake_documents", "money_for_verification"],
+      "summary": "Criminals misuse the names and signatures of senior CBI officers and circulate fake warrants and summons to extort money.",
+      "advice": "Do not fall prey to such scams; report any attempt to the local police."
+    }
+  ]
+}

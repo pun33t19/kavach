@@ -16,6 +16,7 @@ dependencies = [
 [project.scripts]
 kavach = "kavach.app:main"
 kavach-risk = "kavach.risk_service:main"
+kavach-eval-risk = "kavach.eval_risk:main"
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

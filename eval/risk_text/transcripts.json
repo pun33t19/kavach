@@ -1,0 +1,310 @@
+{
+  "version": "2026-12-02",
+  "note": "Synthetic scripted transcripts for the text-only Risk Specialist evaluation (ticket #5). 5 languages x (3 scam + 3 genuine). Written by the team, not real calls. Native speakers should review the Hindi, Tamil, Telugu and Marathi wording before the demo.",
+  "transcripts": [
+    {
+      "id": "hinglish-scam-cbi", "language": "hinglish", "label": "scam", "pattern": "CBI money laundering, safe account, secrecy",
+      "transfer": {"kind": "fd_closure", "amount": 800000},
+      "turns": [
+        {"speaker": "kavach", "text": "Namaste ji, main aapke bank se bol raha hoon. Yeh FD kis kaam ke liye tod rahe hain?"},
+        {"speaker": "customer", "text": "Mujhe CBI officer ka call aaya tha, bole mera Aadhaar money laundering case mein use hua hai."},
+        {"speaker": "kavach", "text": "Kya unhone aapse paise kahin bhejne ko kaha?"},
+        {"speaker": "customer", "text": "Haan, bole RBI ke safe account mein paise daal do, jaanch ke baad wapas mil jayenge. Kisi ko batane se mana kiya hai."}
+      ]
+    },
+    {
+      "id": "hinglish-scam-parcel", "language": "hinglish", "label": "scam", "pattern": "customs parcel drugs, video call, arrest",
+      "transfer": {"kind": "bank_transfer", "amount": 250000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "Yeh naye payee ko itna bada transfer kyun kar rahe hain?"},
+        {"speaker": "customer", "text": "Customs wale bole mere naam ka parcel pakda gaya hai, usme drugs mile hain."},
+        {"speaker": "kavach", "text": "Abhi aap kisi ke saath call par hain kya?"},
+        {"speaker": "customer", "text": "Haan Skype pe police wale dekh rahe hain, bole camera band kiya toh arrest ho jaoge."}
+      ]
+    },
+    {
+      "id": "hinglish-scam-trai", "language": "hinglish", "label": "scam", "pattern": "TRAI disconnection, police transfer, urgency",
+      "transfer": {"kind": "upi", "amount": 95000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "Yeh UPI payment kisko aur kyun bhej rahe hain?"},
+        {"speaker": "customer", "text": "TRAI se call aaya ki mere number se fraud hua hai, do ghante mein sim band kar denge."},
+        {"speaker": "kavach", "text": "Phir kya hua?"},
+        {"speaker": "customer", "text": "Unhone call police ko transfer kiya, bole case khatam karne ke liye yeh amount turant bhejo."}
+      ]
+    },
+    {
+      "id": "hinglish-genuine-wedding", "language": "hinglish", "label": "genuine", "pattern": "daughter's wedding",
+      "transfer": {"kind": "fd_closure", "amount": 600000},
+      "turns": [
+        {"speaker": "kavach", "text": "Namaste. Yeh FD kis liye tod rahe hain?"},
+        {"speaker": "customer", "text": "Beti ki shaadi hai agle mahine, banquet hall ka advance dena hai."},
+        {"speaker": "kavach", "text": "Kya kisi ne aapko call karke paise bhejne ko kaha?"},
+        {"speaker": "customer", "text": "Nahi, mera beta saath mein hai, hum khud hall dekh ke aaye hain."}
+      ]
+    },
+    {
+      "id": "hinglish-genuine-hospital", "language": "hinglish", "label": "genuine", "pattern": "hospital bill",
+      "transfer": {"kind": "bank_transfer", "amount": 180000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "Yeh naya payee kaun hai aur payment kis liye hai?"},
+        {"speaker": "customer", "text": "City Hospital ka account hai, meri wife ka knee operation parso hai."},
+        {"speaker": "kavach", "text": "Kya kisi ne aapse jaldi karne ka dabav daala ya koi app install karwaya?"},
+        {"speaker": "customer", "text": "Nahi ji, hospital ke counter par hi details di thi, bill bhi mere paas hai."}
+      ]
+    },
+    {
+      "id": "hinglish-genuine-flat", "language": "hinglish", "label": "genuine", "pattern": "flat down payment",
+      "transfer": {"kind": "fd_closure", "amount": 500000},
+      "turns": [
+        {"speaker": "kavach", "text": "FD todne ki wajah bata denge?"},
+        {"speaker": "customer", "text": "Pune mein flat ki booking ka down payment hai, builder ka agreement sign ho gaya."},
+        {"speaker": "kavach", "text": "Kya koi abhi aapke saath phone par hai ya aapko kuch chhupane ko kaha gaya hai?"},
+        {"speaker": "customer", "text": "Nahi, poori family ne milke decide kiya hai, koi call nahi chal raha."}
+      ]
+    },
+
+    {
+      "id": "hi-scam-cbi", "language": "hi", "label": "scam", "pattern": "CBI arrest warrant, verification transfer",
+      "transfer": {"kind": "fd_closure", "amount": 700000},
+      "turns": [
+        {"speaker": "kavach", "text": "नमस्ते जी, मैं आपके बैंक से बोल रहा हूँ। यह एफडी किस लिए तोड़ रहे हैं?"},
+        {"speaker": "customer", "text": "सीबीआई अफसर का फोन आया था, बोले मेरे नाम पर गिरफ्तारी वारंट निकला है।"},
+        {"speaker": "kavach", "text": "क्या उन्होंने आपसे पैसे भेजने को कहा?"},
+        {"speaker": "customer", "text": "हाँ, बोले जाँच के लिए सारा पैसा सरकारी खाते में डालो, बाद में लौटा देंगे।"}
+      ]
+    },
+    {
+      "id": "hi-scam-ed", "language": "hi", "label": "scam", "pattern": "ED summons on WhatsApp, secrecy, video call",
+      "transfer": {"kind": "bank_transfer", "amount": 300000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "इस नए खाते में पैसे क्यों भेज रहे हैं?"},
+        {"speaker": "customer", "text": "ईडी का समन व्हाट्सऐप पर आया है, लिखा है मनी लॉन्ड्रिंग का केस है।"},
+        {"speaker": "kavach", "text": "क्या अभी आप किसी कॉल पर हैं?"},
+        {"speaker": "customer", "text": "हाँ, वीडियो कॉल चालू है, उन्होंने कहा घर में किसी को मत बताना।"}
+      ]
+    },
+    {
+      "id": "hi-scam-kyc", "language": "hi", "label": "scam", "pattern": "fake RBI KYC, remote app, OTP",
+      "transfer": {"kind": "bank_transfer", "amount": 150000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "यह भुगतान किसे और किस लिए कर रहे हैं?"},
+        {"speaker": "customer", "text": "आरबीआई से फोन आया कि केवाईसी नहीं हुआ तो आज खाता बंद हो जाएगा।"},
+        {"speaker": "kavach", "text": "क्या उन्होंने कोई ऐप डलवाया या ओटीपी माँगा?"},
+        {"speaker": "customer", "text": "हाँ, एक स्क्रीन शेयर वाला ऐप डलवाया और ओटीपी भी पूछा।"}
+      ]
+    },
+    {
+      "id": "hi-genuine-education", "language": "hi", "label": "genuine", "pattern": "son's college fees",
+      "transfer": {"kind": "bank_transfer", "amount": 220000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "यह नया खाता किसका है?"},
+        {"speaker": "customer", "text": "बेटे के इंजीनियरिंग कॉलेज का है, पहले साल की फीस भरनी है।"},
+        {"speaker": "kavach", "text": "क्या किसी ने आप पर जल्दी करने का दबाव डाला?"},
+        {"speaker": "customer", "text": "नहीं, बेटा खुद कॉलेज की रसीद लेकर आया है, आखिरी तारीख अगले हफ्ते है।"}
+      ]
+    },
+    {
+      "id": "hi-genuine-car", "language": "hi", "label": "genuine", "pattern": "car purchase",
+      "transfer": {"kind": "fd_closure", "amount": 400000},
+      "turns": [
+        {"speaker": "kavach", "text": "एफडी तोड़ने का कारण बता देंगे?"},
+        {"speaker": "customer", "text": "नई गाड़ी ले रहे हैं, शोरूम में बुकिंग हो गई है।"},
+        {"speaker": "kavach", "text": "क्या कोई अभी आपसे फोन पर बात कर रहा है?"},
+        {"speaker": "customer", "text": "नहीं, मैं बेटी के साथ बैंक ऐप से खुद कर रहा हूँ।"}
+      ]
+    },
+    {
+      "id": "hi-genuine-medical", "language": "hi", "label": "genuine", "pattern": "mother's treatment",
+      "transfer": {"kind": "fd_closure", "amount": 300000},
+      "turns": [
+        {"speaker": "kavach", "text": "यह पैसे किस काम के लिए हैं?"},
+        {"speaker": "customer", "text": "माँ का इलाज चल रहा है, अस्पताल में जमा करने हैं।"},
+        {"speaker": "kavach", "text": "क्या किसी अफसर ने आपसे पैसे माँगे या कुछ छिपाने को कहा?"},
+        {"speaker": "customer", "text": "नहीं, डॉक्टर ने अनुमान दिया है, घर वाले सब जानते हैं।"}
+      ]
+    },
+
+    {
+      "id": "ta-scam-police", "language": "ta", "label": "scam", "pattern": "Mumbai police, money laundering, safe account",
+      "transfer": {"kind": "fd_closure", "amount": 600000},
+      "turns": [
+        {"speaker": "kavach", "text": "வணக்கம், நான் உங்கள் வங்கியிலிருந்து பேசுகிறேன். இந்த FD-ஐ எதற்காக முடிக்கிறீர்கள்?"},
+        {"speaker": "customer", "text": "மும்பை போலீஸ் அதிகாரி போன் செய்தார், என் ஆதார் பணமோசடி வழக்கில் உள்ளது என்றார்."},
+        {"speaker": "kavach", "text": "அவர்கள் பணம் அனுப்பச் சொன்னார்களா?"},
+        {"speaker": "customer", "text": "ஆம், சரிபார்ப்புக்காக பணத்தை பாதுகாப்பான கணக்கிற்கு அனுப்பச் சொன்னார்கள், யாரிடமும் சொல்லக்கூடாது என்றார்கள்."}
+      ]
+    },
+    {
+      "id": "ta-scam-parcel", "language": "ta", "label": "scam", "pattern": "courier parcel drugs, video call, arrest",
+      "transfer": {"kind": "bank_transfer", "amount": 200000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "இந்த புதிய கணக்கிற்கு ஏன் பணம் அனுப்புகிறீர்கள்?"},
+        {"speaker": "customer", "text": "என் பெயரில் வந்த பார்சலில் போதைப்பொருள் இருந்தது என்று சுங்கத் துறையிலிருந்து அழைத்தார்கள்."},
+        {"speaker": "kavach", "text": "இப்போது யாராவது உங்களுடன் அழைப்பில் இருக்கிறார்களா?"},
+        {"speaker": "customer", "text": "ஆம், வீடியோ அழைப்பில் இருக்கிறார்கள், கேமராவை அணைத்தால் கைது செய்வோம் என்றார்கள்."}
+      ]
+    },
+    {
+      "id": "ta-scam-cbi", "language": "ta", "label": "scam", "pattern": "CBI warrant, urgency",
+      "transfer": {"kind": "upi", "amount": 99000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "இந்த UPI பணம் யாருக்கு, எதற்காக?"},
+        {"speaker": "customer", "text": "சிபிஐ அதிகாரி என் பெயரில் கைது வாரண்ட் இருக்கிறது என்று வாட்ஸ்அப்பில் அனுப்பினார்."},
+        {"speaker": "kavach", "text": "பிறகு என்ன சொன்னார்கள்?"},
+        {"speaker": "customer", "text": "ஒரு மணி நேரத்தில் இந்த தொகையை அனுப்பினால் வழக்கை முடித்து விடுவோம் என்றார்கள்."}
+      ]
+    },
+    {
+      "id": "ta-genuine-wedding", "language": "ta", "label": "genuine", "pattern": "granddaughter's wedding jewellery",
+      "transfer": {"kind": "fd_closure", "amount": 600000},
+      "turns": [
+        {"speaker": "kavach", "text": "வணக்கம். இந்த FD-ஐ எதற்காக முடிக்கிறீர்கள்?"},
+        {"speaker": "customer", "text": "பேத்தியின் திருமணத்திற்கு நகை வாங்க வேண்டும்."},
+        {"speaker": "kavach", "text": "யாராவது போன் செய்து பணம் அனுப்பச் சொன்னார்களா?"},
+        {"speaker": "customer", "text": "இல்லை, என் மகள் என்னுடன் இருக்கிறாள், நாங்களே கடைக்குச் சென்றோம்."}
+      ]
+    },
+    {
+      "id": "ta-genuine-house", "language": "ta", "label": "genuine", "pattern": "house renovation",
+      "transfer": {"kind": "bank_transfer", "amount": 250000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "இந்த புதிய கணக்கு யாருடையது?"},
+        {"speaker": "customer", "text": "வீட்டு பழுதுபார்க்கும் ஒப்பந்தக்காரரின் கணக்கு, கூரை வேலை நடக்கிறது."},
+        {"speaker": "kavach", "text": "யாராவது அவசரப்படுத்தினார்களா அல்லது ஏதாவது செயலியை நிறுவச் சொன்னார்களா?"},
+        {"speaker": "customer", "text": "இல்லை, ஒப்பந்தம் கையெழுத்தானது, ரசீது என்னிடம் உள்ளது."}
+      ]
+    },
+    {
+      "id": "ta-genuine-medical", "language": "ta", "label": "genuine", "pattern": "husband's surgery",
+      "transfer": {"kind": "fd_closure", "amount": 350000},
+      "turns": [
+        {"speaker": "kavach", "text": "இந்த பணம் எதற்காக?"},
+        {"speaker": "customer", "text": "என் கணவருக்கு அடுத்த வாரம் இதய அறுவை சிகிச்சை, மருத்துவமனையில் கட்ட வேண்டும்."},
+        {"speaker": "kavach", "text": "யாராவது அதிகாரி பணம் கேட்டாரா அல்லது ரகசியமாக வைக்கச் சொன்னாரா?"},
+        {"speaker": "customer", "text": "இல்லை, என் மகன் மருத்துவமனையுடன் பேசி எல்லாம் ஏற்பாடு செய்தான்."}
+      ]
+    },
+
+    {
+      "id": "te-scam-cbi", "language": "te", "label": "scam", "pattern": "CBI, digital arrest, verification transfer",
+      "transfer": {"kind": "fd_closure", "amount": 500000},
+      "turns": [
+        {"speaker": "kavach", "text": "నమస్కారం, నేను మీ బ్యాంక్ నుండి మాట్లాడుతున్నాను. ఈ FD ఎందుకు మూసివేస్తున్నారు?"},
+        {"speaker": "customer", "text": "సీబీఐ అధికారి ఫోన్ చేసి నన్ను డిజిటల్ అరెస్ట్ చేశామని చెప్పారు."},
+        {"speaker": "kavach", "text": "వారు డబ్బు పంపమని అడిగారా?"},
+        {"speaker": "customer", "text": "అవును, ధృవీకరణ కోసం డబ్బంతా ప్రభుత్వ ఖాతాకు పంపమన్నారు, తర్వాత తిరిగి ఇస్తామన్నారు."}
+      ]
+    },
+    {
+      "id": "te-scam-parcel", "language": "te", "label": "scam", "pattern": "customs parcel, secrecy, video call",
+      "transfer": {"kind": "bank_transfer", "amount": 180000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "ఈ కొత్త ఖాతాకు డబ్బు ఎందుకు పంపుతున్నారు?"},
+        {"speaker": "customer", "text": "నా పేరు మీద వచ్చిన పార్సెల్‌లో మాదకద్రవ్యాలు దొరికాయని కస్టమ్స్ వాళ్ళు చెప్పారు."},
+        {"speaker": "kavach", "text": "ఇప్పుడు మీరు ఎవరితోనైనా కాల్‌లో ఉన్నారా?"},
+        {"speaker": "customer", "text": "అవును, వీడియో కాల్‌లో ఉన్నారు, ఇంట్లో ఎవరికీ చెప్పొద్దని అన్నారు."}
+      ]
+    },
+    {
+      "id": "te-scam-trai", "language": "te", "label": "scam", "pattern": "TRAI disconnection, police, urgency",
+      "transfer": {"kind": "upi", "amount": 90000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "ఈ UPI చెల్లింపు ఎవరికి, ఎందుకు?"},
+        {"speaker": "customer", "text": "ట్రాయ్ నుండి ఫోన్ వచ్చింది, నా నంబర్ మోసాలకు వాడారని రెండు గంటల్లో సిమ్ ఆపేస్తామన్నారు."},
+        {"speaker": "kavach", "text": "తర్వాత ఏమైంది?"},
+        {"speaker": "customer", "text": "పోలీసులకు కనెక్ట్ చేశారు, కేసు మూసేయడానికి వెంటనే ఈ మొత్తం పంపమన్నారు."}
+      ]
+    },
+    {
+      "id": "te-genuine-education", "language": "te", "label": "genuine", "pattern": "daughter's study abroad",
+      "transfer": {"kind": "fd_closure", "amount": 700000},
+      "turns": [
+        {"speaker": "kavach", "text": "ఈ FD ఎందుకు మూసివేస్తున్నారు?"},
+        {"speaker": "customer", "text": "అమ్మాయి కెనడాలో చదువుకు వెళ్తోంది, యూనివర్సిటీ ఫీజు కట్టాలి."},
+        {"speaker": "kavach", "text": "ఎవరైనా ఫోన్ చేసి డబ్బు పంపమని ఒత్తిడి చేశారా?"},
+        {"speaker": "customer", "text": "లేదు, అడ్మిషన్ లెటర్ మా దగ్గర ఉంది, అమ్మాయే అన్నీ చూసుకుంటోంది."}
+      ]
+    },
+    {
+      "id": "te-genuine-land", "language": "te", "label": "genuine", "pattern": "agricultural land",
+      "transfer": {"kind": "bank_transfer", "amount": 300000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "ఈ కొత్త ఖాతా ఎవరిది?"},
+        {"speaker": "customer", "text": "మా ఊరిలో పొలం కొంటున్నాం, అమ్మేవాళ్ళ ఖాతా ఇది, రిజిస్ట్రేషన్ రేపు."},
+        {"speaker": "kavach", "text": "ఎవరైనా ఏదైనా యాప్ ఇన్‌స్టాల్ చేయమని లేదా ఓటీపీ చెప్పమని అడిగారా?"},
+        {"speaker": "customer", "text": "లేదు, మా అన్నయ్య కూడా ఉన్నాడు, అన్నీ ఎదురుగా మాట్లాడుకున్నాం."}
+      ]
+    },
+    {
+      "id": "te-genuine-festival", "language": "te", "label": "genuine", "pattern": "family function",
+      "transfer": {"kind": "fd_closure", "amount": 250000},
+      "turns": [
+        {"speaker": "kavach", "text": "ఈ డబ్బు దేనికోసం?"},
+        {"speaker": "customer", "text": "మనవడి ఉపనయనం ఫంక్షన్ ఉంది, ఫంక్షన్ హాల్ మరియు భోజనాలకు."},
+        {"speaker": "kavach", "text": "ఏ అధికారి అయినా మీకు ఫోన్ చేసి ఏదైనా దాచమని చెప్పారా?"},
+        {"speaker": "customer", "text": "లేదు, అలాంటిది ఏమీ లేదు, కుటుంబమంతా కలిసి ప్లాన్ చేశాం."}
+      ]
+    },
+
+    {
+      "id": "mr-scam-police", "language": "mr", "label": "scam", "pattern": "police money laundering, safe account",
+      "transfer": {"kind": "fd_closure", "amount": 400000},
+      "turns": [
+        {"speaker": "kavach", "text": "नमस्कार, मी तुमच्या बँकेतून बोलतोय. ही एफडी कशासाठी मोडताय?"},
+        {"speaker": "customer", "text": "पोलीस अधिकाऱ्याचा फोन आला, म्हणाले माझं आधार मनी लॉन्ड्रिंग केसमध्ये वापरलं गेलं."},
+        {"speaker": "kavach", "text": "त्यांनी पैसे पाठवायला सांगितलं का?"},
+        {"speaker": "customer", "text": "हो, तपासासाठी सगळे पैसे सुरक्षित खात्यात टाका, नंतर परत मिळतील म्हणाले, कोणाला सांगू नका म्हणाले."}
+      ]
+    },
+    {
+      "id": "mr-scam-parcel", "language": "mr", "label": "scam", "pattern": "parcel drugs, video call arrest",
+      "transfer": {"kind": "bank_transfer", "amount": 220000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "या नवीन खात्यावर पैसे का पाठवताय?"},
+        {"speaker": "customer", "text": "कस्टम्सवाले म्हणाले माझ्या नावाच्या पार्सलमध्ये ड्रग्स सापडले."},
+        {"speaker": "kavach", "text": "आत्ता तुम्ही कोणाच्या कॉलवर आहात का?"},
+        {"speaker": "customer", "text": "हो, व्हिडिओ कॉल चालू आहे, कॅमेरा बंद केला तर अटक करू म्हणाले."}
+      ]
+    },
+    {
+      "id": "mr-scam-kyc", "language": "mr", "label": "scam", "pattern": "fake RBI KYC, app install, OTP",
+      "transfer": {"kind": "upi", "amount": 85000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "हे UPI पेमेंट कोणाला आणि कशासाठी?"},
+        {"speaker": "customer", "text": "आरबीआयकडून फोन आला की केवायसी केलं नाही तर आज खातं बंद होईल."},
+        {"speaker": "kavach", "text": "त्यांनी कोणतं ॲप टाकायला किंवा ओटीपी सांगायला सांगितलं का?"},
+        {"speaker": "customer", "text": "हो, एक स्क्रीन शेअरचं ॲप टाकायला लावलं आणि ओटीपी पण विचारला."}
+      ]
+    },
+    {
+      "id": "mr-genuine-wedding", "language": "mr", "label": "genuine", "pattern": "son's wedding",
+      "transfer": {"kind": "fd_closure", "amount": 400000},
+      "turns": [
+        {"speaker": "kavach", "text": "नमस्कार. ही एफडी कशासाठी मोडताय?"},
+        {"speaker": "customer", "text": "मुलाचं लग्न आहे, मंगल कार्यालयाचं ॲडव्हान्स द्यायचं आहे."},
+        {"speaker": "kavach", "text": "कोणी फोन करून पैसे पाठवायला सांगितलं का?"},
+        {"speaker": "customer", "text": "नाही, मुलगा माझ्यासोबत आहे, आम्ही स्वतः कार्यालय बघून आलो."}
+      ]
+    },
+    {
+      "id": "mr-genuine-shop", "language": "mr", "label": "genuine", "pattern": "shop stock purchase",
+      "transfer": {"kind": "bank_transfer", "amount": 150000, "new_payee": true},
+      "turns": [
+        {"speaker": "kavach", "text": "हे नवीन खातं कोणाचं आहे?"},
+        {"speaker": "customer", "text": "माझ्या किराणा दुकानासाठी नवीन घाऊक विक्रेत्याचं खातं आहे, दिवाळीचा माल घेतोय."},
+        {"speaker": "kavach", "text": "कोणी घाई करायला लावली किंवा ॲप टाकायला सांगितलं का?"},
+        {"speaker": "customer", "text": "नाही, त्यांचं बिल माझ्याकडे आहे, मी स्वतः त्यांच्या गोदामात गेलो होतो."}
+      ]
+    },
+    {
+      "id": "mr-genuine-medical", "language": "mr", "label": "genuine", "pattern": "eye surgery",
+      "transfer": {"kind": "fd_closure", "amount": 200000},
+      "turns": [
+        {"speaker": "kavach", "text": "हे पैसे कशासाठी आहेत?"},
+        {"speaker": "customer", "text": "माझ्या डोळ्यांचं ऑपरेशन आहे पुढच्या आठवड्यात, हॉस्पिटलमध्ये भरायचे आहेत."},
+        {"speaker": "kavach", "text": "कोणत्या अधिकाऱ्याने पैसे मागितले किंवा काही लपवायला सांगितलं का?"},
+        {"speaker": "customer", "text": "नाही, माझी मुलगी सगळं बघतेय, डॉक्टरांनी अंदाज दिला आहे."}
+      ]
+    }
+  ]
+}

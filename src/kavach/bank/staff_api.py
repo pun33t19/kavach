@@ -11,9 +11,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from kavach import risk_client
 from kavach.bank import holds, security, store
-from kavach.bank.service import BankError, audit
+from kavach.bank.service import BankError, audit, get_customer, get_transfer
 from kavach.config import Settings
+from kavach.risk.assessment import AssessmentRequest, Turn
 
 router = APIRouter(prefix="/api/staff")
 
@@ -183,3 +185,26 @@ def release(case_id: str, body: ReleaseRequest, staff: Staff, request: Request):
         reason=body.reason,
         key=_keys(request).confirm,
     )
+
+
+class RiskAssessRequest(BaseModel):
+    transcript: list[Turn] = Field(min_length=1, max_length=60)
+    transfer_id: str | None = Field(default=None, max_length=40)
+    language: str | None = Field(default=None, max_length=20)
+
+
+@router.post("/risk/assess")
+async def assess_risk(body: RiskAssessRequest, staff: Staff, request: Request):
+    """Ask the Risk Specialist about a transcript. A staff tool; the voice agent uses the same
+    client."""
+    transfer, language = {}, body.language or "hinglish"
+    if body.transfer_id:
+        t = _run(request, get_transfer, body.transfer_id)
+        customer = _run(request, get_customer, t["customer_id"])
+        transfer = {k: t[k] for k in ("kind", "entry_point", "amount", "flag_reasons")}
+        language = body.language or customer["language"]
+    assessment_request = AssessmentRequest(
+        language=language, transfer=transfer, transcript=body.transcript
+    )
+    result = await risk_client.assess(assessment_request, _settings(request))
+    return result.model_dump() | {"can_clear": result.can_clear}

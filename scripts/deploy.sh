@@ -16,6 +16,11 @@ APP_SA="kavach-app@${PROJECT}.iam.gserviceaccount.com"
 RISK_SA="kavach-risk@${PROJECT}.iam.gserviceaccount.com"
 [ -n "$PROJECT" ] || { echo "No project: run 'gcloud config set project <id>' or set PROJECT" >&2; exit 1; }
 
+# The risk service's stable URL, known before it is deployed: its agent card advertises it, and
+# the app calls it (with an identity token: the service is private).
+NUMBER="$(gcloud projects describe "$PROJECT" --format 'value(projectNumber)')"
+RISK_URL="https://kavach-risk-$NUMBER.$REGION.run.app"
+
 TAG="$(git rev-parse --short HEAD)"
 git diff --quiet HEAD -- src pyproject.toml uv.lock Dockerfile || TAG="$TAG-dirty-$(date +%s)"
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/kavach/kavach:$TAG"
@@ -34,9 +39,7 @@ echo "2/4 Deploying kavach-risk (private: only kavach-app may call it)"
 gcloud run deploy kavach-risk --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
   --command kavach-risk --port 8081 --service-account "$RISK_SA" --no-allow-unauthenticated \
   --min-instances 0 --max-instances 3 --cpu 1 --memory 1Gi --cpu-boost \
-  --set-env-vars "$VERTEX_ENV" --quiet
-RISK_URL="$(gcloud run services describe kavach-risk --project "$PROJECT" --region "$REGION" \
-  --format 'value(status.url)')"
+  --set-env-vars "$VERTEX_ENV,KAVACH_RISK_AGENT_URL=$RISK_URL" --quiet
 gcloud run services add-iam-policy-binding kavach-risk --project "$PROJECT" --region "$REGION" \
   --member "serviceAccount:$APP_SA" --role roles/run.invoker --quiet >/dev/null
 

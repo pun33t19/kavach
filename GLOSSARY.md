@@ -14,6 +14,9 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Kavach check** | One consented voice conversation with the customer about one transfer. Ends as `cleared`, `escalated`, `declined_consent` or `no_answer`. | call, session (session is the ADK term) |
 | **Risk assessment** | The Risk Specialist's structured output: score, level, signals, cited advisories, staff prompt. | |
 | **Signal** | One piece of evidence: a scam-script phrase, an isolation cue, an emotion cue, or transaction context. | |
+| **Signal type** | One of nine scam behaviours a signal can name (e.g. `authority_impersonation`, `isolation_secrecy`, `money_for_verification`). Five are critical, four are warnings. | |
+| **Risk level** | `low`, `medium` or `high`, decided by code from the score and signal types, never by the model. Only a verified `low` lets the voice agent clear a check. | risk band |
+| **Citation guard** | Code that rejects an assessment unless every cited advisory exists, covers the signal's type, and the evidence is the customer's own words. A rejected answer is retried once, then escalated. | |
 | **Advisory** | A public RBI, I4C or police guidance item in the advisory corpus. Every flag must cite one. | |
 | **Case** | What staff work on for a flagged transfer. States: `open` → `hold_confirmed` → `released` or `protected`. | ticket, alert |
 | **Staff** | A signed-in teller, branch manager or fraud-ops officer. The only people who can act on money. | operator, admin |

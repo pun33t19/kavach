@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     port: int = 8080
     risk_port: int = 8081
     risk_agent_url: str = "http://localhost:8081"
+    # Risk level rule (ticket 04): high at or above this score or with any critical signal.
+    risk_high_threshold: float = Field(default=0.7, ge=0, le=1)
+    risk_medium_threshold: float = Field(default=0.4, ge=0, le=1)
     db_path: str = "data/kavach.db"
 
     # Secret used to sign staff sessions and confirmation tokens. Must be set outside demo mode.

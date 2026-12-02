@@ -41,6 +41,8 @@ services:
       - "8081:8081"
     environment:
       <<: *common-env
+      # The address the agent card advertises: how the app reaches this service.
+      KAVACH_RISK_AGENT_URL: http://risk:8081
       HEALTH_PORT: "8081"
 
 volumes:
