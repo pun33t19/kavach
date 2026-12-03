@@ -31,6 +31,17 @@ SECRETS="KAVACH_SIGNING_KEY=kavach-signing-key:latest"
 SECRETS="$SECRETS,KAVACH_DEMO_STAFF_PASSWORD=kavach-demo-staff-password:latest"
 SECRETS="$SECRETS,KAVACH_VAPID_PRIVATE_KEY=kavach-vapid-private-key:latest"
 
+# Optional Twilio WhatsApp sandbox settings, read from .env (never printed). The auth token is a
+# secret; the rest are plain settings. "^@^" makes "@" the separator, since values may hold spaces.
+env_value() { grep -E "^$1=" .env 2>/dev/null | cut -d= -f2- || true; }
+TWILIO_ENV=""
+if [ -n "$(env_value KAVACH_TWILIO_ACCOUNT_SID)" ]; then
+  TWILIO_ENV="@KAVACH_TWILIO_ACCOUNT_SID=$(env_value KAVACH_TWILIO_ACCOUNT_SID)"
+  TWILIO_ENV="$TWILIO_ENV@KAVACH_TWILIO_WHATSAPP_FROM=$(env_value KAVACH_TWILIO_WHATSAPP_FROM)"
+  TWILIO_ENV="$TWILIO_ENV@KAVACH_TWILIO_JOIN_PHRASE=$(env_value KAVACH_TWILIO_JOIN_PHRASE)"
+  SECRETS="$SECRETS,KAVACH_TWILIO_AUTH_TOKEN=kavach-twilio-auth-token:latest"
+fi
+
 echo "1/4 Building $IMAGE with Cloud Build"
 gcloud builds submit --project "$PROJECT" --region "$REGION" \
   --config cloudbuild.yaml --substitutions "_IMAGE=$IMAGE" .
@@ -48,7 +59,7 @@ gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$I
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
   --timeout 3600 \
-  --set-env-vars "$VERTEX_ENV,KAVACH_COOKIE_SECURE=true,KAVACH_DEMO_MODE=true,KAVACH_RISK_AGENT_URL=$RISK_URL" \
+  --set-env-vars "^@^${VERTEX_ENV//,/@}@KAVACH_COOKIE_SECURE=true@KAVACH_DEMO_MODE=true@KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV" \
   --set-secrets "$SECRETS" \
   --quiet
 

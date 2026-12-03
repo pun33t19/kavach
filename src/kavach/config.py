@@ -62,10 +62,19 @@ class Settings(BaseSettings):
     rule_senior_age: int = 60
     rule_senior_multiple_of_usual: int = 3
 
-    # Twilio WhatsApp sandbox (ticket 08)
+    # Twilio WhatsApp sandbox (ticket 08). Without a SID and token, alerts go to the demo outbox.
     twilio_account_sid: str = ""
     twilio_auth_token: str = Field(default="", repr=False)
     twilio_whatsapp_from: str = "whatsapp:+14155238886"
+    twilio_join_phrase: str = ""  # e.g. "join quiet-river": shown on the join form
+
+    # Bank-call retries when the customer does not answer (ticket 08). Demo mode is compressed.
+    call_retries: int = 3
+    call_retry_seconds: int = 600
+    demo_call_retry_seconds: int = 60
+
+    # People who join the demo as themselves (invariant 6): deleted after this many hours.
+    participant_hours: int = 24
 
 
 @lru_cache

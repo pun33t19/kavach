@@ -10,6 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from kavach.alerts import mask
 from kavach.bank import checks, service, store
 from kavach.bank.device_api import ring_customer
 from kavach.bank.rules import Thresholds
@@ -68,7 +69,13 @@ def list_customers(request: Request):
 
 @router.get("/customers/{customer_id}")
 def get_customer(customer_id: str, request: Request):
-    return run(request, service.get_customer, customer_id)
+    """Phone numbers are masked: this demo endpoint has no customer login (known gap)."""
+    customer = run(request, service.get_customer, customer_id)
+    for key in ("phone", "trusted_contact_phone"):
+        if customer.get(key):
+            customer[key] = mask(customer[key])
+    customer.pop("expires_at", None)
+    return customer
 
 
 @router.post("/customers/{customer_id}/payees", status_code=201)

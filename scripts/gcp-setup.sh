@@ -71,5 +71,9 @@ secret_from_env() {
 secret_from_env kavach-signing-key KAVACH_SIGNING_KEY
 secret_from_env kavach-demo-staff-password KAVACH_DEMO_STAFF_PASSWORD
 secret_from_env kavach-vapid-private-key KAVACH_VAPID_PRIVATE_KEY
+# Optional: live WhatsApp through the Twilio sandbox (without it, alerts go to the demo outbox).
+if grep -qE "^KAVACH_TWILIO_AUTH_TOKEN=.+" .env 2>/dev/null; then
+  secret_from_env kavach-twilio-auth-token KAVACH_TWILIO_AUTH_TOKEN
+fi
 
 echo "Done. Next: scripts/deploy.sh"

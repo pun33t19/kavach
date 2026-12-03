@@ -87,6 +87,21 @@
           </label>
           <button id="release-button" class="primary" type="button">Release hold</button>
         </section>
+        <section id="protect-panel" class="stack hidden">
+          <h3>Protect pack</h3>
+          <p id="protect-recommend" class="prompt hidden">No answer after all retries. Recommended:
+            alert the trusted contact.</p>
+          <div class="row wrap">
+            <button id="alert-contact" class="primary" type="button">Alert trusted contact on
+              WhatsApp</button>
+            <a id="packet-link" class="button-link" target="_blank" rel="noopener">Open 1930
+              packet</a>
+            <button id="packet-contact" type="button">Send packet summary to contact</button>
+            <button id="packet-customer" type="button">…to customer</button>
+          </div>
+          <ul id="alert-list" class="alerts"></ul>
+        </section>
+
         <p id="release-not-allowed" class="muted hidden">Only a branch manager or fraud-ops officer can
           release a hold.</p>
 

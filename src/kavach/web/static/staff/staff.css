@@ -29,3 +29,9 @@ textarea { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid 
 .signals { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
 .signals q { font-style: italic; }
 .signals .cites { font-size: 13px; color: var(--muted); }
+.wrap { flex-wrap: wrap; }
+.alerts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+.alerts .status { font-weight: 600; }
+.alerts .status.failed, .alerts .status.undelivered { color: var(--danger); }
+.alerts .status.delivered, .alerts .status.read { color: var(--ok); }
+.badge.no-answer { color: #fff; background: var(--warn); border-color: var(--warn); }

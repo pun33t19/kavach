@@ -71,7 +71,15 @@ def start_registration(conn: sqlite3.Connection, customer_id: str, key: bytes) -
             iso(at),
         ),
     )
-    return {"status": "code_sent", "to": masked_phone(customer["phone"])}
+    return {
+        "status": "code_sent",
+        "to": masked_phone(customer["phone"]),
+        # Internal: the route also sends this by WhatsApp to people who joined with a real number.
+        "_body": f"Your Demo Bank verification code is {code}. Bank staff will never ask for this "
+        "code.",
+        "_phone": customer["phone"],
+        "_participant": bool(customer.get("participant")),
+    }
 
 
 def verify_registration(
@@ -146,7 +154,7 @@ def list_sms(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
         " FROM sms_outbox s JOIN customers c ON c.id = s.customer_id ORDER BY s.id DESC LIMIT ?",
         (limit,),
     )
-    return [dict(r) for r in rows]
+    return [dict(r) | {"to_phone": masked_phone(r["to_phone"])} for r in rows]
 
 
 # --- Bank calls --------------------------------------------------------------------------------

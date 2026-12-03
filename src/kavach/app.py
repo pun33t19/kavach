@@ -8,7 +8,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from kavach import push
+from kavach import alerts, push
 from kavach.bank import api as bank_api
 from kavach.bank import device_api, security, staff_api, store
 from kavach.config import Settings, get_settings
@@ -49,6 +49,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.keys = security.Keys.from_signing_key(signing_key)
     app.state.staff_password_hash = staff_password_hash
     app.state.login_failures = {}
+    app.state.alert_sender = alerts.sender_from_settings(settings)
+    app.state.join_attempts = {}
+    app.state.last_tick = 0.0
     app.state.push_sender = None
     app.state.live_session_factory = gateway.adk_session_factory
     app.state.vapid_public_key = None

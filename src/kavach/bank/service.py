@@ -39,7 +39,9 @@ def get_customer(conn: sqlite3.Connection, customer_id: str) -> dict:
 
 
 def list_customers(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT id, name, age, language FROM customers")]
+    """The synthetic demo customers. People who joined as themselves are never listed publicly."""
+    rows = conn.execute("SELECT id, name, age, language FROM customers WHERE participant=0")
+    return [dict(r) for r in rows]
 
 
 def add_payee(

@@ -11,8 +11,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from kavach import risk_client
-from kavach.bank import holds, security, store
+from kavach import alerts, risk_client
+from kavach.bank import holds, protect, security, store
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, Turn
@@ -143,12 +143,134 @@ def session(request: Request):
 
 @router.get("/cases")
 def cases(staff: Staff, request: Request):
+    from kavach.bank.scheduler import maybe_tick  # late import: scheduler imports device routes
+
+    maybe_tick(request)
     return _run(request, holds.list_cases)
+
+
+FINAL_ALERT_STATES = ("delivered", "read", "failed", "undelivered")
+
+
+def _alerts_with_fresh_status(request: Request, case_id: str) -> list[dict]:
+    """Delivery status is polled from Twilio, so no public webhook is needed."""
+    sender = request.app.state.alert_sender
+    rows = _run(request, protect.alerts_for_case, case_id)
+    for alert in rows:
+        if (
+            alert["provider"] == "twilio"
+            and alert["provider_id"]
+            and (alert["status"] not in FINAL_ALERT_STATES)
+        ):
+            status, error = sender.status(alert["provider_id"])
+            _run(request, protect.set_alert_status, alert["id"], status, error)
+            alert["status"], alert["error"] = status, error or alert["error"]
+    return rows
 
 
 @router.get("/cases/{case_id}")
 def case(case_id: str, staff: Staff, request: Request):
-    return _run(request, holds.get_case, case_id)
+    result = _run(request, holds.get_case, case_id)
+    result["alerts"] = _alerts_with_fresh_status(request, case_id)
+    return result
+
+
+def _send(
+    request: Request,
+    *,
+    staff: dict,
+    to: str,
+    body: str,
+    kind: str,
+    case_id: str,
+    customer_id: str,
+    live: bool,
+) -> dict:
+    """Send one WhatsApp and record it, naming the staff member. Only staff routes call this.
+
+    Real messages go only to people who joined the demo themselves. The synthetic customers'
+    numbers are made up and could belong to a stranger, so they always go to the demo outbox.
+    """
+    sender = request.app.state.alert_sender if live else alerts.Outbox()
+    provider_id, status, error = sender.send(to, body)
+    alert = _run(
+        request,
+        protect.record_alert,
+        case_id=case_id,
+        customer_id=customer_id,
+        kind=kind,
+        to=to,
+        provider=sender.name,
+        provider_id=provider_id,
+        status=status,
+        error=error,
+        body=body,
+        sent_by=staff["id"],
+    )
+    _run(
+        request,
+        audit,
+        actor=staff | {"type": "staff"},
+        action=f"{kind}_sent",
+        case_id=case_id,
+        detail={"alert_id": alert["id"], "to": alert["to_masked"], "status": status},
+    )
+    return alert
+
+
+@router.post("/cases/{case_id}/alert-contact", status_code=201)
+def alert_contact(case_id: str, staff: Staff, request: Request):
+    facts = _run(request, protect.contact_alert_facts, case_id)
+    body = alerts.trusted_contact_text(
+        facts["language"],
+        customer=facts["customer"],
+        amount=facts["amount"],
+        number=_settings(request).callback_number_display,
+        case=case_id,
+    )
+    return _send(
+        request,
+        staff=staff,
+        to=facts["to"],
+        body=body,
+        kind="trusted_contact",
+        case_id=case_id,
+        customer_id=facts["customer_id"],
+        live=facts["participant"],
+    )
+
+
+def _public_packet(packet: dict) -> dict:
+    hidden = ("contact_phone", "customer_phone", "participant")
+    return {k: v for k, v in packet.items() if k not in hidden}
+
+
+@router.get("/cases/{case_id}/packet")
+def get_packet(case_id: str, staff: Staff, request: Request):
+    return _public_packet(_run(request, protect.packet, case_id))
+
+
+class PacketSend(BaseModel):
+    to: Literal["contact", "customer"] = "contact"
+
+
+@router.post("/cases/{case_id}/packet/send", status_code=201)
+def send_packet(case_id: str, body: PacketSend, staff: Staff, request: Request):
+    packet = _run(request, protect.packet, case_id)
+    phone = packet["contact_phone"] if body.to == "contact" else packet["customer_phone"]
+    if not phone:
+        raise HTTPException(status_code=409, detail="No phone number on file for that person")
+    text = alerts.PACKET_SUMMARY.format(**packet["packet_summary"])
+    return _send(
+        request,
+        staff=staff,
+        to=phone,
+        body=text,
+        kind="packet",
+        case_id=case_id,
+        customer_id=packet["customer_id"],
+        live=packet["participant"],
+    )
 
 
 @router.post("/cases/{case_id}/tokens", status_code=201)

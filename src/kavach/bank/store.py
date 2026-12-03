@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS customers (
     trusted_contact_name TEXT,
     trusted_contact_relation TEXT,
     trusted_contact_phone TEXT,
-    trusted_contact_language TEXT
+    trusted_contact_language TEXT,
+    participant INTEGER NOT NULL DEFAULT 0, -- 1 = a real person who joined the demo (invariant 6)
+    expires_at TEXT                      -- participants are deleted after this time
 );
 CREATE TABLE IF NOT EXISTS accounts (
     id TEXT PRIMARY KEY,
@@ -70,6 +72,7 @@ CREATE TABLE IF NOT EXISTS cases (
     state TEXT NOT NULL,                 -- open | hold_confirmed | released | protected | cleared
                                          -- | clear_pending_ack
     priority INTEGER NOT NULL DEFAULT 0, -- 1 = the customer signalled pressure (fraud ops first)
+    no_answer INTEGER NOT NULL DEFAULT 0, -- 1 = the bank call went unanswered after all retries
     release_reason TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -118,6 +121,21 @@ CREATE TABLE IF NOT EXISTS calls (
     customer_id TEXT NOT NULL REFERENCES customers(id),
     transfer_id TEXT NOT NULL REFERENCES transfers(id),
     state TEXT NOT NULL,                 -- ringing | answered | declined | missed | busy | ended
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS alerts (     -- WhatsApp messages sent by staff (and registration codes)
+    id TEXT PRIMARY KEY,
+    case_id TEXT,
+    customer_id TEXT,
+    kind TEXT NOT NULL,                  -- trusted_contact | packet | registration_code
+    to_masked TEXT NOT NULL,             -- the number is never stored in full here
+    provider TEXT NOT NULL,              -- twilio | outbox
+    provider_id TEXT,                    -- Twilio message SID
+    status TEXT NOT NULL,                -- queued | sent | delivered | read | failed | undelivered
+    error TEXT,
+    body TEXT NOT NULL,
+    sent_by TEXT,                        -- staff id, or "system" for registration codes
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -228,7 +246,12 @@ SEED_MONEY = {
 def _seed(conn: sqlite3.Connection) -> None:
     long_ago = iso(now() - timedelta(days=400))
     for row in SEED_CUSTOMERS:
-        conn.execute("INSERT INTO customers VALUES (?,?,?,?,?,?,?,?,?,?)", row)
+        conn.execute(
+            "INSERT INTO customers (id, name, age, language, phone, usual_max_transfer,"
+            " trusted_contact_name, trusted_contact_relation, trusted_contact_phone,"
+            " trusted_contact_language) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            row,
+        )
         cid = row[0]
         balance, fds = SEED_MONEY[cid]
         conn.execute("INSERT INTO accounts VALUES (?,?,?)", (f"A{cid[1:]}", cid, balance))

@@ -31,6 +31,8 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Bank call** | The bank reaching a customer about a paused transfer: a push notification (or in-app banner) that opens the incoming-call screen. States: `ringing`, `answered`, `declined`, `missed` (replaced by a newer call). | callback (UI copy only) |
 | **Trusted contact** | A family member the customer nominated in advance. Receives the WhatsApp alert. | emergency contact |
 | **Protect pack** | What runs after a confirmed hold: trusted-contact alert, 1930 complaint packet, risk-register entry. | |
+| **Participant** | A real person who joined the demo as themselves (with consent). Never listed publicly; numbers masked; deleted after 24 hours. | user |
+| **No answer** | A case whose bank call went unanswered after all retries. Gets priority and recommends alerting the trusted contact. | |
 | **1930 packet** | A pre-filled complaint for the national cybercrime helpline / portal. Kavach never submits it. | |
 | **Verified payee** | A payee (or UPI ID) a cleared check approved for this customer, so a retry goes through. | whitelisted |
 | **Voice agent** | The ADK live agent that talks to the customer during a Kavach check. | bot |

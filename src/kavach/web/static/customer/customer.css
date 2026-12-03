@@ -56,3 +56,7 @@ button.answer { background: var(--ok); color: #fff; border-color: var(--ok); }
 .hud dt { color: var(--muted); }
 .hud dd { margin: 0; overflow-wrap: anywhere; }
 #tap-options button { text-align: left; }
+.notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff4e5;
+  border: 1px solid #f3d19c; }
+label.consent { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); }
+label.consent input { width: auto; margin-top: 3px; }

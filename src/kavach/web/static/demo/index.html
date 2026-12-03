@@ -42,6 +42,14 @@
     </div>
 
     <div class="card stack">
+      <h2>WhatsApp messages</h2>
+      <p id="whatsapp-mode" class="muted"></p>
+      <ul id="alerts" class="sms"></ul>
+      <p id="alerts-empty" class="muted">No WhatsApp messages yet. Staff send them from a case after
+        a hold (trusted-contact alert, 1930 packet summary).</p>
+    </div>
+
+    <div class="card stack">
       <h2>Bank call</h2>
       <p class="muted">Rings the customer's registered phone about their latest paused transfer.
         A paused app or UPI transfer already rings once automatically.</p>
@@ -111,6 +119,39 @@
       }
     }
 
+    async function refreshAlerts() {
+      if (!signedIn) return;
+      let data;
+      try {
+        data = await call("/api/demo/alerts");
+      } catch {
+        return;
+      }
+      $("whatsapp-mode").textContent = data.provider === "twilio"
+        ? "Live: sent through the Twilio WhatsApp sandbox to phones that joined it."
+        : "Demo outbox: Twilio is not configured, so messages are shown here instead of sent.";
+      const list = $("alerts");
+      list.replaceChildren();
+      $("alerts-empty").classList.toggle("hidden", data.alerts.length > 0);
+      for (const a of data.alerts) {
+        const li = document.createElement("li");
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const when = new Date(a.created_at).toLocaleTimeString("en-IN", { timeStyle: "short" });
+        meta.textContent = `${a.kind.replaceAll("_", " ")} to ${a.to_masked} · ${a.status} · ${when}`;
+        const body = document.createElement("div");
+        body.textContent = a.body;
+        li.append(meta, body);
+        if (a.error) {
+          const err = document.createElement("div");
+          err.className = "error";
+          err.textContent = a.error;
+          li.append(err);
+        }
+        list.append(li);
+      }
+    }
+
     async function loadCustomers() {
       const customers = await call("/api/customers");
       for (const c of customers) {
@@ -164,7 +205,9 @@
       .catch(() => {});
     loadCustomers();
     refreshSms();
+    refreshAlerts();
     setInterval(refreshSms, 3000);
+    setInterval(refreshAlerts, 5000);
   </script>
 </body>
 </html>

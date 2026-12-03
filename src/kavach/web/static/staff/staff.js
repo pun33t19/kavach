@@ -47,7 +47,11 @@ const ACTION_LABELS = {
   check_cleared: "Kavach check cleared",
   check_clear_pending_ack: "Kavach check verified low, awaiting acknowledgement",
   clear_acknowledged: "Clear acknowledged",
+  no_answer: "No answer after all retries",
+  trusted_contact_sent: "Trusted contact alerted on WhatsApp",
+  packet_sent: "1930 packet summary sent on WhatsApp",
 };
+const ALERT_KINDS = { trusted_contact: "Trusted-contact alert", packet: "1930 packet summary" };
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -112,8 +116,19 @@ async function logout() {
   signedOut();
 }
 
+async function refreshOpenCase() {
+  // Keeps delivery statuses and new actions on the open case current.
+  if (!me || !selectedCaseId) return;
+  try {
+    renderCase(await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}`));
+  } catch {
+    /* the next tick tries again */
+  }
+}
+
 async function refreshQueue() {
   if (!me) return;
+  refreshOpenCase();
   let cases;
   try {
     cases = await api("/api/staff/cases");
@@ -137,9 +152,13 @@ async function refreshQueue() {
     const name = document.createElement("strong");
     name.textContent = `${c.customer_name}, ${c.customer_age}`;
     const badge = document.createElement("span");
-    badge.className = `badge ${c.priority && c.state === "open" ? "priority" : c.state}`;
-    badge.textContent =
-      c.priority && c.state === "open" ? "Priority" : STATE_LABELS[c.state] || c.state;
+    const noAnswer = c.no_answer && c.state === "open";
+    badge.className = `badge ${noAnswer ? "no-answer" : c.priority && c.state === "open" ? "priority" : c.state}`;
+    badge.textContent = noAnswer
+      ? "No answer"
+      : c.priority && c.state === "open"
+        ? "Priority"
+        : STATE_LABELS[c.state] || c.state;
     top.append(name, badge);
     const detail = document.createElement("span");
     detail.className = "muted";
@@ -191,6 +210,7 @@ function renderCase(c) {
   }
 
   renderCheck(c.checks || []);
+  renderProtect(c);
   $("ack-panel").classList.toggle("hidden", c.state !== "clear_pending_ack");
 
   const canRelease = me.can.includes("release");
@@ -211,6 +231,43 @@ function renderCase(c) {
     if (a.detail && a.detail.reason) text += ` · reason: "${a.detail.reason}"`;
     li.textContent = text;
     actions.append(li);
+  }
+}
+
+function renderProtect(c) {
+  const allowed = c.state === "hold_confirmed" || Boolean(c.no_answer);
+  $("protect-panel").classList.toggle("hidden", !allowed && !(c.alerts || []).length);
+  $("protect-recommend").classList.toggle("hidden", !(c.no_answer && c.state === "open"));
+  for (const id of ["alert-contact", "packet-contact", "packet-customer"]) $(id).disabled = !allowed;
+  $("packet-link").href = `/staff/packet.html?case=${encodeURIComponent(c.id)}`;
+  const list = $("alert-list");
+  list.replaceChildren();
+  for (const a of c.alerts || []) {
+    if (!ALERT_KINDS[a.kind]) continue;
+    const li = document.createElement("li");
+    const status = document.createElement("span");
+    status.className = `status ${a.status}`;
+    status.textContent = a.status;
+    const via = a.provider === "twilio" ? "WhatsApp" : "demo outbox";
+    li.append(`${ALERT_KINDS[a.kind]} to ${a.to_masked} via ${via}: `, status);
+    if (a.error) li.append(` · ${a.error}`);
+    list.append(li);
+  }
+}
+
+async function protectAction(button, path, body) {
+  $("case-error").textContent = "";
+  button.disabled = true;
+  try {
+    await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/${path}`, {
+      method: "POST",
+      body: JSON.stringify(body || {}),
+    });
+    renderCase(await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}`));
+  } catch (error) {
+    $("case-error").textContent = error.message;
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -291,6 +348,13 @@ async function init() {
   $("logout").addEventListener("click", logout);
   $("hold-button").addEventListener("click", (e) => runAction(e.currentTarget, "hold"));
   $("ack-button").addEventListener("click", (e) => runAction(e.currentTarget, "ack_clear"));
+  $("alert-contact").addEventListener("click", (e) => protectAction(e.currentTarget, "alert-contact"));
+  $("packet-contact").addEventListener("click", (e) =>
+    protectAction(e.currentTarget, "packet/send", { to: "contact" }),
+  );
+  $("packet-customer").addEventListener("click", (e) =>
+    protectAction(e.currentTarget, "packet/send", { to: "customer" }),
+  );
   $("release-button").addEventListener("click", (e) => {
     const reason = $("release-reason").value.trim();
     // The server enforces this too; checking here just explains it before anything is sent.

@@ -10,6 +10,7 @@ let customer = null;
 let currentTransfer = null;
 let currentCallId = null;
 let pushKey = null;
+let registerCustomerId = null; // the customer being registered (a demo customer or a participant)
 let callbackNumber = "";
 const seenCalls = new Set();
 
@@ -51,7 +52,9 @@ async function showRegister() {
   }
   const preset = new URLSearchParams(location.search).get("customer");
   if (preset) select.value = preset;
+  registerCustomerId = null;
   $("register-step-customer").classList.remove("hidden");
+  $("register-step-join").classList.add("hidden");
   $("register-step-code").classList.add("hidden");
   $("register-error").textContent = "";
   show("register");
@@ -59,16 +62,64 @@ async function showRegister() {
 
 async function sendCode() {
   $("register-error").textContent = "";
+  registerCustomerId = registerCustomerId || $("register-customer").value;
   try {
     const result = await api("/api/devices/start", {
       method: "POST",
-      body: JSON.stringify({ customer_id: $("register-customer").value }),
+      body: JSON.stringify({ customer_id: registerCustomerId }),
     });
-    $("register-to").textContent = result.to;
-    $("register-code").value = "";
-    $("register-step-customer").classList.add("hidden");
-    $("register-step-code").classList.remove("hidden");
-    $("register-code").focus();
+    showCodeStep(result.to);
+  } catch (error) {
+    $("register-error").textContent = error.message;
+  }
+}
+
+function showCodeStep(to) {
+  $("register-to").textContent = to;
+  $("register-code").value = "";
+  $("register-step-customer").classList.add("hidden");
+  $("register-step-join").classList.add("hidden");
+  $("register-step-code").classList.remove("hidden");
+  $("register-code").focus();
+}
+
+async function openJoin() {
+  $("register-error").textContent = "";
+  $("register-step-customer").classList.add("hidden");
+  $("register-step-join").classList.remove("hidden");
+  try {
+    const info = await api("/api/participants/info");
+    $("join-hours").textContent = info.hours;
+    $("join-sandbox").textContent = info.live_whatsapp && info.join_phrase
+      ? `First, from your phone and your trusted contact's phone, send "${info.join_phrase}" on WhatsApp to ${info.sandbox_number}. That lets this demo message you.`
+      : "WhatsApp is not connected on this server: your code will appear in the demo panel's SMS inbox instead.";
+  } catch {
+    $("join-sandbox").textContent = "";
+  }
+}
+
+async function joinDemo(event) {
+  event.preventDefault();
+  $("register-error").textContent = "";
+  if (!$("join-consent").checked) {
+    $("register-error").textContent = "Please tick the consent box to join.";
+    return;
+  }
+  try {
+    const result = await api("/api/participants", {
+      method: "POST",
+      body: JSON.stringify({
+        name: $("join-name").value,
+        phone: $("join-phone").value.replace(/[\s-]/g, ""),
+        language: $("join-language").value,
+        age: Number($("join-age").value),
+        contact_name: $("join-contact-name").value,
+        contact_phone: $("join-contact-phone").value.replace(/[\s-]/g, ""),
+        consent: true,
+      }),
+    });
+    registerCustomerId = result.customer_id;
+    showCodeStep(`${result.to} on WhatsApp (also in the demo SMS inbox)`);
   } catch (error) {
     $("register-error").textContent = error.message;
   }
@@ -84,7 +135,7 @@ async function verifyCode() {
   try {
     const result = await api("/api/devices/verify", {
       method: "POST",
-      body: JSON.stringify({ customer_id: $("register-customer").value, code }),
+      body: JSON.stringify({ customer_id: registerCustomerId, code }),
     });
     await enterApp(result.customer.id, result.device);
   } catch (error) {
@@ -534,6 +585,9 @@ async function init() {
   $("register-verify").addEventListener("click", verifyCode);
   $("register-resend").addEventListener("click", sendCode);
   $("register-back").addEventListener("click", showRegister);
+  $("register-join-open").addEventListener("click", openJoin);
+  $("register-step-join").addEventListener("submit", joinDemo);
+  $("join-back").addEventListener("click", showRegister);
   $("switch-customer").addEventListener("click", switchCustomer);
   $("alerts-allow").addEventListener("click", allowAlerts);
   $("send-button").addEventListener("click", sendMoney);

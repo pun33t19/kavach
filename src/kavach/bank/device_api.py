@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from kavach import push
-from kavach.bank import devices, security, store
+from kavach.bank import devices, protect, security, store
 from kavach.bank.service import BankError, get_customer
 from kavach.bank.staff_api import Staff
 from kavach.config import Settings
@@ -144,9 +144,37 @@ def push_public_key(request: Request):
     return {"key": request.app.state.vapid_public_key}
 
 
+def _whatsapp_code(request: Request, result: dict, customer_id: str) -> None:
+    """People who joined with a real number also get the code on WhatsApp (sandbox)."""
+    if not result.get("_participant"):
+        return
+    sender = request.app.state.alert_sender
+    provider_id, status, error = sender.send(result["_phone"], result["_body"])
+    _run(
+        request,
+        protect.record_alert,
+        case_id=None,
+        customer_id=customer_id,
+        kind="registration_code",
+        to=result["_phone"],
+        provider=sender.name,
+        provider_id=provider_id,
+        status=status,
+        error=error,
+        body=result["_body"],
+        sent_by="system",
+    )
+
+
+def _public(result: dict) -> dict:
+    return {k: v for k, v in result.items() if not k.startswith("_")}
+
+
 @router.post("/devices/start")
 def start(body: StartRegistration, request: Request):
-    return _run(request, devices.start_registration, body.customer_id, request.app.state.keys.otp)
+    result = _run(request, devices.start_registration, body.customer_id, request.app.state.keys.otp)
+    _whatsapp_code(request, result, body.customer_id)
+    return _public(result)
 
 
 @router.post("/devices/verify")
@@ -213,7 +241,75 @@ def delete_push(device: Device, request: Request):
 
 @router.get("/devices/me/calls")
 def my_calls(device: Device, request: Request):
+    from kavach.bank.scheduler import maybe_tick  # late import: the scheduler imports this module
+
+    maybe_tick(request)
     return _run(request, devices.ringing_calls, device["customer_id"])
+
+
+# --- Join the demo as yourself (invariant 6: consent, masked, deleted after 24 h) ---------------
+
+PHONE_PATTERN = r"^\+[1-9]\d{7,14}$"  # international format, e.g. +919876543210
+JOIN_LIMIT_PER_NUMBER, JOIN_LIMIT_PER_IP, JOIN_WINDOW = 3, 10, 3600
+
+
+class Participant(BaseModel):
+    name: str = Field(min_length=2, max_length=60)
+    phone: str = Field(pattern=PHONE_PATTERN)
+    language: Literal["hinglish", "hi", "ta", "te", "mr"]
+    age: int = Field(ge=18, le=110)
+    contact_name: str = Field(min_length=2, max_length=60)
+    contact_phone: str = Field(pattern=PHONE_PATTERN)
+    consent: bool
+
+
+def _rate_limited(request: Request, key: str, limit: int) -> bool:
+    log_ = request.app.state.join_attempts
+    cutoff = time.time() - JOIN_WINDOW
+    log_[key] = [t for t in log_.get(key, []) if t > cutoff]
+    if len(log_[key]) >= limit:
+        return True
+    log_[key].append(time.time())
+    return False
+
+
+@router.get("/participants/info")
+def participant_info(request: Request):
+    settings = _settings(request)
+    return {
+        "join_phrase": settings.twilio_join_phrase,
+        "sandbox_number": settings.twilio_whatsapp_from.removeprefix("whatsapp:"),
+        "live_whatsapp": request.app.state.alert_sender.name == "twilio",
+        "hours": settings.participant_hours,
+    }
+
+
+@router.post("/participants", status_code=201)
+def join(body: Participant, request: Request):
+    if not body.consent:
+        raise HTTPException(status_code=422, detail="Please tick the consent box to join")
+    if body.phone == body.contact_phone:
+        raise HTTPException(status_code=422, detail="The trusted contact needs a different number")
+    client = request.client.host if request.client else "unknown"
+    if _rate_limited(request, f"ip:{client}", JOIN_LIMIT_PER_IP) or _rate_limited(
+        request, f"n:{body.phone}", JOIN_LIMIT_PER_NUMBER
+    ):
+        raise HTTPException(status_code=429, detail="Too many attempts. Try again later.")
+    settings = _settings(request)
+    customer_id = _run(
+        request,
+        protect.create_participant,
+        name=body.name.strip(),
+        phone=body.phone,
+        language=body.language,
+        age=body.age,
+        contact_name=body.contact_name.strip(),
+        contact_phone=body.contact_phone,
+        hours=settings.participant_hours,
+    )
+    result = _run(request, devices.start_registration, customer_id, request.app.state.keys.otp)
+    _whatsapp_code(request, result, customer_id)
+    return {"customer_id": customer_id} | _public(result)
 
 
 @router.post("/calls/{call_id}/answer")
@@ -240,6 +336,13 @@ def call_now(body: RingRequest, staff: Staff, request: Request):
     _demo_only(request)
     transfer_id = _run(request, devices.latest_paused_transfer, body.customer_id)
     return ring_customer(request, body.customer_id, transfer_id)
+
+
+@router.get("/demo/alerts")
+def demo_alerts(staff: Staff, request: Request):
+    _demo_only(request)
+    sender = request.app.state.alert_sender
+    return {"provider": sender.name, "alerts": _run(request, protect.recent_alerts)}
 
 
 @router.delete("/demo/devices")

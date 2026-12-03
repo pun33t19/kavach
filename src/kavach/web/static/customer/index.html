@@ -34,7 +34,33 @@
       <div id="register-step-customer" class="card stack">
         <label>Demo customer <select id="register-customer"></select></label>
         <button class="primary" id="register-send" type="button">Send code</button>
+        <button id="register-join-open" class="link" type="button">Or join the demo as yourself</button>
       </div>
+      <form id="register-step-join" class="card stack hidden">
+        <h2>Join the demo as yourself</h2>
+        <p id="join-sandbox" class="notice small"></p>
+        <label>Your name <input id="join-name" maxlength="60" required></label>
+        <label>Your WhatsApp number <input id="join-phone" inputmode="tel" placeholder="+919812345678"
+          required></label>
+        <label>Language
+          <select id="join-language">
+            <option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option>
+            <option value="ta">தமிழ்</option><option value="te">తెలుగు</option>
+            <option value="mr">मराठी</option>
+          </select>
+        </label>
+        <label>Age <input id="join-age" type="number" min="18" max="110" value="65" inputmode="numeric"
+          required></label>
+        <label>Trusted contact's name <input id="join-contact-name" maxlength="60" required></label>
+        <label>Trusted contact's WhatsApp number <input id="join-contact-phone" inputmode="tel"
+          placeholder="+919876543210" required></label>
+        <label class="consent"><input id="join-consent" type="checkbox"><span>I agree to the bank using
+          these details for this demo, I have my trusted contact's permission to use their number,
+          and I understand everything is deleted after <span id="join-hours">24</span> hours.</span>
+        </label>
+        <button class="primary" id="join-submit" type="submit">Join and send my code</button>
+        <button id="join-back" class="link" type="button">Back to demo customers</button>
+      </form>
       <div id="register-step-code" class="card stack hidden">
         <p>Code sent by SMS to <strong id="register-to"></strong>. It works for 5 minutes.</p>
         <label>6-digit code
