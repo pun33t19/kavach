@@ -81,5 +81,9 @@ if grep -qE "^KAVACH_META_ACCESS_TOKEN=.+" .env 2>/dev/null; then
   secret_from_env kavach-meta-app-secret KAVACH_META_APP_SECRET
   secret_from_env kavach-meta-verify-token KAVACH_META_VERIFY_TOKEN
 fi
+# Optional: live email over SMTP (Gmail app password).
+if grep -qE "^KAVACH_EMAIL_APP_PASSWORD=.+" .env 2>/dev/null; then
+  secret_from_env kavach-email-app-password KAVACH_EMAIL_APP_PASSWORD
+fi
 
 echo "Done. Next: scripts/deploy.sh"

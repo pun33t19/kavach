@@ -71,7 +71,7 @@ def list_customers(request: Request):
 def get_customer(customer_id: str, request: Request):
     """Phone numbers are masked: this demo endpoint has no customer login (known gap)."""
     customer = run(request, service.get_customer, customer_id)
-    for key in ("phone", "trusted_contact_phone"):
+    for key in ("phone", "trusted_contact_phone", "email", "trusted_contact_email"):
         if customer.get(key):
             customer[key] = mask(customer[key])
     customer.pop("expires_at", None)

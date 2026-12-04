@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from kavach import alerts, risk_client
 from kavach.bank import holds, protect, security, store
+from kavach.bank.delivery import deliver, sender_named
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, Turn
@@ -153,12 +154,14 @@ FINAL_ALERT_STATES = ("delivered", "read", "failed", "undelivered")
 
 
 def _alerts_with_fresh_status(request: Request, case_id: str) -> list[dict]:
-    """Twilio's delivery status is polled here; Meta pushes it to /api/whatsapp/webhook."""
-    sender = request.app.state.alert_sender
+    """Twilio's delivery status (WhatsApp and SMS) is polled here; Meta pushes it to
+    /api/whatsapp/webhook; email has none."""
     rows = _run(request, protect.alerts_for_case, case_id)
     for alert in rows:
+        sender = sender_named(request, alert["provider"])
         if (
-            alert["provider"] == "twilio"
+            alert["provider"] in ("twilio", "twilio_sms")
+            and sender
             and alert["provider_id"]
             and (alert["status"] not in FINAL_ALERT_STATES)
         ):
@@ -179,32 +182,25 @@ def _send(
     request: Request,
     *,
     staff: dict,
-    to: str,
+    phone: str | None,
+    email: str | None,
     body: str,
     kind: str,
     case_id: str,
     customer_id: str,
     live: bool,
 ) -> dict:
-    """Send one WhatsApp and record it, naming the staff member. Only staff routes call this.
-
-    Real messages go only to people who joined the demo themselves. The synthetic customers'
-    numbers are made up and could belong to a stranger, so they always go to the demo outbox.
-    """
-    sender = request.app.state.alert_sender if live else alerts.Outbox()
-    provider_id, status, error = sender.send(to, body, kind=kind)
-    alert = _run(
+    """Send on every live channel and record it, naming the staff member. Only staff routes call
+    this; real messages go only to people who joined the demo themselves (see `deliver`)."""
+    sent = deliver(
         request,
-        protect.record_alert,
-        case_id=case_id,
-        customer_id=customer_id,
         kind=kind,
-        to=to,
-        provider=sender.name,
-        provider_id=provider_id,
-        status=status,
-        error=error,
         body=body,
+        phone=phone,
+        email=email,
+        live=live,
+        customer_id=customer_id,
+        case_id=case_id,
         sent_by=staff["id"],
     )
     _run(
@@ -213,9 +209,19 @@ def _send(
         actor=staff | {"type": "staff"},
         action=f"{kind}_sent",
         case_id=case_id,
-        detail={"alert_id": alert["id"], "to": alert["to_masked"], "status": status},
+        detail={
+            "sent": [
+                {
+                    "alert_id": a["id"],
+                    "via": a["provider"],
+                    "to": a["to_masked"],
+                    "status": a["status"],
+                }
+                for a in sent
+            ]
+        },
     )
-    return alert
+    return {"alerts": sent}
 
 
 @router.post("/cases/{case_id}/alert-contact", status_code=201)
@@ -231,7 +237,8 @@ def alert_contact(case_id: str, staff: Staff, request: Request):
     return _send(
         request,
         staff=staff,
-        to=facts["to"],
+        phone=facts["to"],
+        email=facts["email"],
         body=body,
         kind="trusted_contact",
         case_id=case_id,
@@ -241,7 +248,7 @@ def alert_contact(case_id: str, staff: Staff, request: Request):
 
 
 def _public_packet(packet: dict) -> dict:
-    hidden = ("contact_phone", "customer_phone", "participant")
+    hidden = ("contact_phone", "customer_phone", "contact_email", "customer_email", "participant")
     return {k: v for k, v in packet.items() if k not in hidden}
 
 
@@ -257,14 +264,18 @@ class PacketSend(BaseModel):
 @router.post("/cases/{case_id}/packet/send", status_code=201)
 def send_packet(case_id: str, body: PacketSend, staff: Staff, request: Request):
     packet = _run(request, protect.packet, case_id)
-    phone = packet["contact_phone"] if body.to == "contact" else packet["customer_phone"]
-    if not phone:
-        raise HTTPException(status_code=409, detail="No phone number on file for that person")
+    who = "contact" if body.to == "contact" else "customer"
+    phone, email = packet[f"{who}_phone"], packet[f"{who}_email"]
+    if not phone and not email:
+        raise HTTPException(
+            status_code=409, detail="No phone number or email on file for that person"
+        )
     text = alerts.PACKET_SUMMARY.format(**packet["packet_summary"])
     return _send(
         request,
         staff=staff,
-        to=phone,
+        phone=phone,
+        email=email,
         body=text,
         kind="packet",
         case_id=case_id,

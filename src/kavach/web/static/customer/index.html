@@ -40,8 +40,10 @@
         <h2>Join the demo as yourself</h2>
         <p id="join-sandbox" class="notice small"></p>
         <label>Your name <input id="join-name" maxlength="60" required></label>
-        <label>Your WhatsApp number <input id="join-phone" inputmode="tel" placeholder="+919812345678"
+        <label>Your mobile number <input id="join-phone" inputmode="tel" placeholder="+919812345678"
           required></label>
+        <label><span>Your email <span class="muted">(optional)</span></span> <input id="join-email" type="email"
+          inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com"></label>
         <label>Language
           <select id="join-language">
             <option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option>
@@ -52,12 +54,15 @@
         <label>Age <input id="join-age" type="number" min="18" max="110" value="65" inputmode="numeric"
           required></label>
         <label>Trusted contact's name <input id="join-contact-name" maxlength="60" required></label>
-        <label>Trusted contact's WhatsApp number <input id="join-contact-phone" inputmode="tel"
+        <label>Trusted contact's mobile number <input id="join-contact-phone" inputmode="tel"
           placeholder="+919876543210" required></label>
+        <label><span>Trusted contact's email <span class="muted">(optional)</span></span> <input
+          id="join-contact-email" type="email" inputmode="email" maxlength="254"
+          placeholder="name@example.com"></label>
         <p class="muted small">Only one phone? Use your own number here too: you'll get the family
           alert yourself.</p>
         <label class="consent"><input id="join-consent" type="checkbox"><span>I agree to the bank using
-          these details for this demo, I have my trusted contact's permission to use their number,
+          these details for this demo, I have my trusted contact's permission to use their details,
           and I understand everything is deleted after <span id="join-hours">24</span> hours.</span>
         </label>
         <button class="primary" id="join-submit" type="submit">Join and send my code</button>

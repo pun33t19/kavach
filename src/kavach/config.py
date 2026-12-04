@@ -65,7 +65,8 @@ class Settings(BaseSettings):
     # Twilio WhatsApp sandbox (ticket 08). Without a SID and token, alerts go to the demo outbox.
     twilio_account_sid: str = ""
     twilio_auth_token: str = Field(default="", repr=False)
-    twilio_whatsapp_from: str = "whatsapp:+14155238886"
+    twilio_whatsapp_from: str = ""  # e.g. "whatsapp:+14155238886"; empty = no Twilio WhatsApp
+    twilio_sms_from: str = ""  # the Twilio phone number that sends SMS, e.g. "+15551234567"
     twilio_join_phrase: str = ""  # e.g. "join quiet-river": shown on the join form
     # Some WhatsApp senders (newer Twilio test numbers, any business-initiated message) accept only
     # Content Templates. Set a template SID (HX...) per message type to send through it; without
@@ -83,6 +84,13 @@ class Settings(BaseSettings):
     meta_graph_version: str = "v27.0"
     meta_app_secret: str = Field(default="", repr=False)  # checks the webhook's signature
     meta_verify_token: str = Field(default="", repr=False)  # pasted into Meta's webhook setup
+
+    # Live email over SMTP (Gmail: an app password, which needs 2-step verification on the account).
+    email_user: str = ""  # the sending address, e.g. "kavach.demo@gmail.com"
+    email_app_password: str = Field(default="", repr=False)
+    email_smtp_host: str = "smtp.gmail.com"
+    email_smtp_port: int = 465
+    email_from_name: str = "Demo Bank (Kavach demo)"
 
     # Bank-call retries when the customer does not answer (ticket 08). Demo mode is compressed.
     call_retries: int = 3

@@ -21,8 +21,9 @@ function show(name) {
 }
 
 const FIELD_NAMES = {
-  phone: "Your WhatsApp number", contact_phone: "The trusted contact's number", name: "Your name",
+  phone: "Your mobile number", contact_phone: "The trusted contact's number", name: "Your name",
   contact_name: "The trusted contact's name", age: "Age", code: "The code",
+  email: "Your email", contact_email: "The trusted contact's email",
 };
 
 function fieldProblem(error) {
@@ -31,6 +32,7 @@ function fieldProblem(error) {
   const label = FIELD_NAMES[field];
   if (!label) return "Please check what you entered.";
   if (field.includes("phone")) return `${label} should look like +91 98765 43210.`;
+  if (field.includes("email")) return `${label} should look like name@example.com, or leave it empty.`;
   return `${label}: ${error.msg}`;
 }
 
@@ -104,16 +106,31 @@ async function openJoin() {
   try {
     const info = await api("/api/participants/info");
     $("join-hours").textContent = info.hours;
+    joinChannels = info.channels;
     const number = (info.whatsapp_number || "").replaceAll(" ", "\u00a0"); // keep it on one line
-    const steps = {
-      meta: `First, send "${info.join_phrase}" on WhatsApp to ${number} from your phone and from your trusted contact's phone (again if 24 hours pass). Both numbers must be on the demo's test list; your code is always in the demo SMS inbox too.`,
-      twilio: `First, send "${info.join_phrase}" on WhatsApp to ${number} from the phone that should receive messages. On a Twilio trial only one verified phone receives at a time; your code is always in the demo SMS inbox too.`,
+    const whatsapp = {
+      meta: `For WhatsApp, first send "${info.join_phrase}" to ${number} from your phone and your trusted contact's phone (again if 24 hours pass); both numbers must be on the demo's test list.`,
+      twilio: `For WhatsApp, first send "${info.join_phrase}" to ${number} from the phone that should receive messages (on a Twilio trial, one verified phone at a time).`,
     };
-    $("join-sandbox").textContent = (info.live_whatsapp && info.join_phrase && steps[info.provider])
-      || "WhatsApp is not connected on this server: your code will appear in the demo panel's SMS inbox instead.";
+    const lines = [];
+    if (info.channels.length) lines.push(`Your code and the bank's alerts are sent by ${channelList(info.channels)}.`);
+    if (info.channels.includes("sms")) lines.push("SMS reaches only numbers verified in the demo's Twilio trial.");
+    if (info.join_phrase && whatsapp[info.whatsapp_provider]) lines.push(whatsapp[info.whatsapp_provider]);
+    lines.push(info.channels.length
+      ? "Your code is always in the demo SMS inbox too."
+      : "No live messaging on this server: your code will appear in the demo panel's SMS inbox.");
+    $("join-sandbox").textContent = lines.join(" ");
   } catch {
     $("join-sandbox").textContent = "";
   }
+}
+
+let joinChannels = [];
+const CHANNEL_NAMES = { whatsapp: "WhatsApp", sms: "SMS", email: "email (if you add one)" };
+
+function channelList(channels) {
+  const names = channels.map((c) => CHANNEL_NAMES[c] || c);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
 }
 
 async function joinDemo(event) {
@@ -133,11 +150,14 @@ async function joinDemo(event) {
         age: Number($("join-age").value),
         contact_name: $("join-contact-name").value,
         contact_phone: $("join-contact-phone").value.replace(/[\s-]/g, ""),
+        email: $("join-email").value.trim() || null,
+        contact_email: $("join-contact-email").value.trim() || null,
         consent: true,
       }),
     });
     registerCustomerId = result.customer_id;
-    showCodeStep(`${result.to} on WhatsApp (also in the demo SMS inbox)`);
+    const via = joinChannels.length ? ` by ${channelList(joinChannels).replace(" (if you add one)", "")}` : "";
+    showCodeStep(`${result.to}${via} (also in the demo SMS inbox)`);
   } catch (error) {
     $("register-error").textContent = error.message;
   }

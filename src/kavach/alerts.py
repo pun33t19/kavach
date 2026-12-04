@@ -1,16 +1,23 @@
-"""WhatsApp alerts: the senders and the message text.
+"""Alerts: the senders (WhatsApp, SMS, email) and the message text.
 
-Three senders with one interface:
-- MetaWhatsApp: Meta's WhatsApp Cloud API (live messages; status arrives on a webhook);
-- TwilioWhatsApp: the Twilio WhatsApp sandbox (live messages to phones that joined the sandbox);
-- Outbox: no network; messages show on the demo panel. Used when neither is configured, and in
-  tests.
+Senders share one interface, and each says which channel it uses:
+- MetaWhatsApp: Meta's WhatsApp Cloud API (live; status arrives on a webhook);
+- TwilioWhatsApp: the Twilio WhatsApp sandbox (live to phones that joined the sandbox);
+- TwilioSMS: SMS through Twilio (a trial reaches verified numbers only);
+- Email: email over SMTP (e.g. Gmail with an app password);
+- Outbox: no network; messages show on the demo panel. Used when nothing live is configured, and
+  for the synthetic customers.
 
-Phone numbers are never logged. Texts never contain links: real fake-bank WhatsApps usually do.
+Phone numbers and email addresses are never logged. Texts never contain links: real fake-bank
+messages usually do.
 """
 
 import json
 import logging
+import re
+import smtplib
+from email.message import EmailMessage
+from email.utils import formataddr
 from typing import Protocol
 
 import httpx
@@ -65,9 +72,20 @@ def trusted_contact_text(language: str, **fields) -> str:
     return TRUSTED_CONTACT.get(language, TRUSTED_CONTACT["en"]).format(**fields)
 
 
-def mask(phone: str) -> str:
-    digits = [c for c in phone if c.isdigit()]
+def mask(address: str) -> str:
+    """+919812345678 -> •••••78; priya@gmail.com -> p•••@gmail.com."""
+    if "@" in address:
+        user, _, domain = address.partition("@")
+        return f"{user[:1]}•••@{domain}"
+    digits = [c for c in address if c.isdigit()]
     return "•••••" + "".join(digits[-2:]) if digits else "•••••"
+
+
+EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+
+
+def valid_email(address: str) -> bool:
+    return len(address) <= 254 and EMAIL_PATTERN.fullmatch(address) is not None
 
 
 def rupees(amount: int) -> str:
@@ -108,6 +126,7 @@ TEMPLATE_VARIABLES = {
 
 class Sender(Protocol):
     name: str
+    channel: str  # "whatsapp", "sms" or "email": decides whether `to` is a phone or an email
 
     def send(
         self, to: str, body: str, *, kind: str = "", fields: dict | None = None
@@ -124,6 +143,7 @@ class Outbox:
     """No network: the message is only recorded (and shown on the demo panel)."""
 
     name = "outbox"
+    channel = "outbox"
 
     def send(
         self, to: str, body: str, *, kind: str = "", fields: dict | None = None
@@ -150,6 +170,7 @@ TRIAL_HINT = (
 
 class TwilioWhatsApp:
     name = "twilio"
+    channel = "whatsapp"
 
     def __init__(
         self, account_sid: str, auth_token: str, from_: str, templates: dict | None = None
@@ -157,8 +178,12 @@ class TwilioWhatsApp:
         from twilio.rest import Client
 
         self._client = Client(account_sid, auth_token)
-        self._from = whatsapp_address(from_.removeprefix("whatsapp:"))  # "+1 415 …" -> E.164
+        self._from = self._address(from_)
         self._templates = {k: v for k, v in (templates or {}).items() if v}
+        self._hints = HINTS
+
+    def _address(self, phone: str) -> str:
+        return whatsapp_address(phone.removeprefix("whatsapp:"))  # "+1 415 …" -> whatsapp:+1415…
 
     def _content(self, kind: str, body: str, fields: dict | None) -> dict:
         """Plain text, or a Content Template with its variables when one is configured."""
@@ -179,23 +204,88 @@ class TwilioWhatsApp:
 
         try:
             message = self._client.messages.create(
-                from_=self._from, to=whatsapp_address(to), **self._content(kind, body, fields)
+                from_=self._from, to=self._address(to), **self._content(kind, body, fields)
             )
             return message.sid, message.status or "queued", None
         except TwilioRestException as exc:
             log.warning("Twilio send failed with code %s", exc.code)  # never log the number
-            return None, "failed", explain(exc.code)
+            return None, "failed", explain(exc.code, hints=self._hints)
 
     def status(self, provider_id: str) -> tuple[str, str | None]:
         from twilio.base.exceptions import TwilioRestException
 
         try:
             message = self._client.messages(provider_id).fetch()
-            error = explain(message.error_code) if message.error_code else None
+            error = explain(message.error_code, hints=self._hints) if message.error_code else None
             return message.status, error
         except TwilioRestException as exc:
             log.warning("Twilio status check failed with code %s", exc.code)
             return "unknown", None
+
+
+class TwilioSMS(TwilioWhatsApp):
+    """Plain SMS through Twilio. Same client and status polling as WhatsApp, no templates."""
+
+    name = "twilio_sms"
+    channel = "sms"
+
+    def __init__(self, account_sid: str, auth_token: str, from_: str):
+        super().__init__(account_sid, auth_token, from_)
+        self._hints = SMS_HINTS
+
+    def _address(self, phone: str) -> str:
+        return whatsapp_address(phone).removeprefix("whatsapp:")  # E.164
+
+
+EMAIL_SUBJECTS = {
+    "registration_code": "Demo Bank verification code",
+    "trusted_contact": "Demo Bank: a transfer was stopped for a safety check",
+    "packet": "Demo Bank: details for a cybercrime complaint",
+}
+EMAIL_FOOTER = (
+    "\n\n--\nSent by the Kavach hackathon demo. Demo Bank is not a real bank; this message was sent "
+    "because this address was entered when joining the demo."
+)
+
+
+class Email:
+    """Email over SMTP with TLS (Gmail: smtp.gmail.com:465 and an app password). There is no
+    delivery tracking: "sent" means the mail server accepted the message."""
+
+    name = "email"
+    channel = "email"
+
+    def __init__(self, host: str, port: int, user: str, password: str, from_name: str):
+        self._host, self._port = host, port
+        self._user, self._password = user, password
+        self._from = formataddr((from_name, user))
+
+    def send(
+        self, to: str, body: str, *, kind: str = "", fields: dict | None = None
+    ) -> tuple[str | None, str, str | None]:
+        if not valid_email(to):
+            return None, "failed", "This email address is not valid."
+        message = EmailMessage()
+        message["From"] = self._from
+        message["To"] = to
+        message["Subject"] = EMAIL_SUBJECTS.get(kind, "Demo Bank")
+        message.set_content(body + EMAIL_FOOTER)
+        try:
+            with smtplib.SMTP_SSL(self._host, self._port, timeout=15) as smtp:
+                smtp.login(self._user, self._password)
+                smtp.send_message(message)
+        except smtplib.SMTPAuthenticationError:
+            log.warning("Email sign-in failed")  # never log addresses or the password
+            return None, "failed", "Email sign-in failed: check KAVACH_EMAIL_APP_PASSWORD."
+        except smtplib.SMTPRecipientsRefused:
+            return None, "failed", "The mail server refused this email address."
+        except (smtplib.SMTPException, OSError) as exc:
+            log.warning("Email send failed: %s", type(exc).__name__)
+            return None, "failed", "The email could not be sent. Try again."
+        return None, "sent", None
+
+    def status(self, provider_id: str) -> tuple[str, str | None]:
+        raise NotImplementedError("Email has no delivery tracking")
 
 
 class MetaWhatsApp:
@@ -204,6 +294,7 @@ class MetaWhatsApp:
     poll, so a message stays "queued" here until the webhook says otherwise."""
 
     name = "meta"
+    channel = "whatsapp"
 
     def __init__(self, token: str, phone_number_id: str, version: str, client=None):
         self._url = f"https://graph.facebook.com/{version}/{phone_number_id}/messages"
@@ -253,27 +344,67 @@ HINTS = {
 }
 
 
-def explain(code, provider: str = "Twilio") -> str:
+# Twilio's SMS errors (some codes mean something else on WhatsApp, e.g. 21608).
+SMS_HINTS = {
+    21608: "Twilio trial: this number is not verified. Add it in Twilio under Phone Numbers > "
+    "Verified Caller IDs, then send again.",
+    21408: "SMS to this country is switched off: enable it in Twilio under Messaging > Settings > "
+    "Geo permissions.",
+    21211: "This is not a valid mobile number for SMS.",
+    21610: "This number replied STOP to the bank's SMS; it must send START to receive them again.",
+    30003: "The phone could not be reached by SMS (switched off or out of coverage).",
+    30005: "The mobile network does not know this number.",
+    30006: "This number cannot receive SMS (a landline, or the network refused it).",
+    30007: "The mobile network filtered this SMS (common for international senders in India).",
+}
+
+
+def explain(code, provider: str = "Twilio", hints: dict | None = None) -> str:
     try:
-        return HINTS[int(code)]
+        return (HINTS if hints is None else hints)[int(code)]
     except (KeyError, TypeError, ValueError):
-        return f"WhatsApp delivery failed ({provider} error {code})"
+        return f"Delivery failed ({provider} error {code})"
 
 
-def sender_from_settings(settings) -> Sender:
+def senders_from_settings(settings) -> list[Sender]:
+    """Every live channel that is configured. Empty means the demo outbox only."""
+    senders: list[Sender] = []
+    twilio = settings.twilio_account_sid and settings.twilio_auth_token
     if settings.meta_access_token and settings.meta_phone_number_id:
-        return MetaWhatsApp(
-            settings.meta_access_token, settings.meta_phone_number_id, settings.meta_graph_version
+        senders.append(
+            MetaWhatsApp(
+                settings.meta_access_token,
+                settings.meta_phone_number_id,
+                settings.meta_graph_version,
+            )
         )
-    if settings.twilio_account_sid and settings.twilio_auth_token:
-        return TwilioWhatsApp(
-            settings.twilio_account_sid,
-            settings.twilio_auth_token,
-            settings.twilio_whatsapp_from,
-            templates={
-                "registration_code": settings.twilio_template_code,
-                "trusted_contact": settings.twilio_template_alert,
-                "packet": settings.twilio_template_packet,
-            },
+    elif twilio and settings.twilio_whatsapp_from:
+        senders.append(
+            TwilioWhatsApp(
+                settings.twilio_account_sid,
+                settings.twilio_auth_token,
+                settings.twilio_whatsapp_from,
+                templates={
+                    "registration_code": settings.twilio_template_code,
+                    "trusted_contact": settings.twilio_template_alert,
+                    "packet": settings.twilio_template_packet,
+                },
+            )
         )
-    return Outbox()
+    if twilio and settings.twilio_sms_from:
+        senders.append(
+            TwilioSMS(
+                settings.twilio_account_sid, settings.twilio_auth_token, settings.twilio_sms_from
+            )
+        )
+    if settings.email_user and settings.email_app_password:
+        senders.append(
+            Email(
+                settings.email_smtp_host,
+                settings.email_smtp_port,
+                settings.email_user,
+                settings.email_app_password,
+                settings.email_from_name,
+            )
+        )
+    return senders

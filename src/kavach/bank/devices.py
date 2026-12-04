@@ -79,6 +79,7 @@ def start_registration(conn: sqlite3.Connection, customer_id: str, key: bytes) -
         "code.",
         "_code": code,  # for a WhatsApp Content Template ({{2}})
         "_phone": customer["phone"],
+        "_email": customer.get("email"),
         "_participant": bool(customer.get("participant")),
     }
 

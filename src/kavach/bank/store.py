@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS customers (
     trusted_contact_relation TEXT,
     trusted_contact_phone TEXT,
     trusted_contact_language TEXT,
+    email TEXT,                          -- participants only, optional
+    trusted_contact_email TEXT,          -- participants only, optional
     participant INTEGER NOT NULL DEFAULT 0, -- 1 = a real person who joined the demo (invariant 6)
     expires_at TEXT                      -- participants are deleted after this time
 );
@@ -187,6 +189,11 @@ def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
     with connect(db_path) as conn:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
+        # Databases made before the email columns existed (CREATE TABLE IF NOT EXISTS skips them).
+        columns = {r[1] for r in conn.execute("PRAGMA table_info(customers)")}
+        for column in ("email", "trusted_contact_email"):
+            if column not in columns:
+                conn.execute(f"ALTER TABLE customers ADD COLUMN {column} TEXT")
         if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:
             _seed(conn)
         if conn.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:

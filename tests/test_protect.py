@@ -24,8 +24,9 @@ FAMILY = "+919876543210"
 
 
 class FakeWhatsApp:
-    def __init__(self, name="outbox", status="queued"):
+    def __init__(self, name="twilio", status="queued", channel="whatsapp"):
         self.name = name
+        self.channel = channel
         self.sent = []
         self.calls = []
         self.next_status = status
@@ -42,7 +43,7 @@ class FakeWhatsApp:
 @pytest.fixture
 def whatsapp(app):
     fake = FakeWhatsApp()
-    app.state.alert_sender = fake
+    app.state.senders = [fake]
     return fake
 
 
@@ -149,7 +150,7 @@ def test_contact_alert_only_after_a_hold_and_only_by_staff(app, client, whatsapp
     hold(teller, case_id)
     response = teller.post(f"/api/staff/cases/{case_id}/alert-contact")
     assert response.status_code == 201
-    alert = response.json()
+    [alert] = response.json()["alerts"]
     assert alert["to_masked"] == "•••••01"  # Rohit, Mr. Sharma's son (demo outbox: synthetic)
     assert alert["body"] == alerts.trusted_contact_text(
         "hinglish", customer="Mr. S. Sharma", amount="₹8 lakh", number="1600-XXX-XXXX", case=case_id
@@ -167,29 +168,29 @@ def join_and_flag(client):
 
 def test_synthetic_customers_never_get_real_messages(app, client, staff_client):
     live = FakeWhatsApp(name="twilio")
-    app.state.alert_sender = live
+    app.state.senders = [live]
     teller = staff_client("teller")
     case_id = case_of(app, flagged(client)["id"])
     hold(teller, case_id)
-    alert = teller.post(f"/api/staff/cases/{case_id}/alert-contact").json()
+    [alert] = teller.post(f"/api/staff/cases/{case_id}/alert-contact").json()["alerts"]
     assert alert["provider"] == "outbox" and live.sent == []
 
 
 def test_participants_trusted_contact_gets_the_real_message(app, client, staff_client):
     live = FakeWhatsApp(name="twilio")
-    app.state.alert_sender = live
+    app.state.senders = [live]
     teller = staff_client("teller")
     _, transfer = join_and_flag(client)
     case_id = case_of(app, transfer["id"])
     hold(teller, case_id)
-    alert = teller.post(f"/api/staff/cases/{case_id}/alert-contact").json()
+    [alert] = teller.post(f"/api/staff/cases/{case_id}/alert-contact").json()["alerts"]
     assert alert["provider"] == "twilio" and live.sent[-1][0] == FAMILY
     assert "₹6 lakh" in live.sent[-1][1]
 
 
 def test_delivery_status_is_polled_while_the_case_is_open(app, client, staff_client):
     fake = FakeWhatsApp(name="twilio", status="delivered")
-    app.state.alert_sender = fake
+    app.state.senders = [fake]
     teller = staff_client("teller")
     case_id = case_of(app, join_and_flag(client)[1]["id"])
     hold(teller, case_id)
@@ -229,8 +230,9 @@ def test_packet_summary_goes_to_the_chosen_person(app, client, whatsapp, staff_c
     hold(manager, case_id)
     sent = manager.post(f"/api/staff/cases/{case_id}/packet/send", json={"to": "customer"})
     assert sent.status_code == 201
-    assert sent.json()["to_masked"] == "•••••01"  # Mr. Sharma himself
-    body = sent.json()["body"]
+    [alert] = sent.json()["alerts"]
+    assert alert["to_masked"] == "•••••01"  # Mr. Sharma himself
+    body = alert["body"]
     assert "1930" in body and "does not file" in body and "http" not in body
 
 
@@ -252,7 +254,7 @@ def test_unanswered_calls_are_retried_then_routed_to_fraud_ops(
     monkeypatch.setattr(scheduler, "MIN_GAP_SECONDS", 0)
     client = client_factory(demo_call_retry_seconds=0, call_retries=3)
     app = client.app
-    app.state.alert_sender = whatsapp
+    app.state.senders = [whatsapp]
     staff = sign_in(TestClient(app), "fraudops")
     t = flagged(client)
     for _ in range(3):
@@ -371,8 +373,18 @@ def test_participants_are_deleted_after_24_hours(app, client, whatsapp, staff_cl
 
 
 def test_join_info_tells_people_how_to_join_the_sandbox(client_factory):
-    client = client_factory(twilio_join_phrase="join quiet-river")
+    client = client_factory(
+        twilio_account_sid="AC" + "0" * 32,
+        twilio_auth_token="token",
+        twilio_whatsapp_from="whatsapp:+14155238886",
+        twilio_join_phrase="join quiet-river",
+    )
     info = client.get("/api/participants/info").json()
+    assert info["channels"] == ["whatsapp"] and info["whatsapp_provider"] == "twilio"
     assert info["join_phrase"] == "join quiet-river"
     assert info["whatsapp_number"] == "+14155238886"
-    assert info["live_whatsapp"] is False
+
+
+def test_join_info_without_live_channels(client):
+    info = client.get("/api/participants/info").json()
+    assert info["channels"] == [] and info["whatsapp_provider"] is None

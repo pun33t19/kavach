@@ -77,8 +77,8 @@ def test_meta_is_chosen_when_configured(tmp_path):
     settings = make_settings(
         tmp_path, meta_access_token="t", meta_phone_number_id=PHONE_ID, twilio_account_sid="AC1"
     )
-    assert alerts.sender_from_settings(settings).name == "meta"
-    assert alerts.sender_from_settings(make_settings(tmp_path)).name == "outbox"
+    assert [s.name for s in alerts.senders_from_settings(settings)] == ["meta"]
+    assert alerts.senders_from_settings(make_settings(tmp_path)) == []
 
 
 # --- Webhook ----------------------------------------------------------------------------------
@@ -221,9 +221,9 @@ def test_other_numbers_messages_and_unknown_ids_change_nothing(app, client, capl
 def test_join_info_for_meta_says_to_send_hi_to_the_test_number(client):
     info = client.get("/api/participants/info").json()
     assert info == {
-        "provider": "meta",
+        "channels": ["whatsapp"],
+        "whatsapp_provider": "meta",
         "join_phrase": "Hi",
         "whatsapp_number": "+1 555 010 0000",
-        "live_whatsapp": True,
         "hours": 24,
     }

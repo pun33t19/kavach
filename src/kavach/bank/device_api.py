@@ -12,8 +12,9 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
-from kavach import push
+from kavach import alerts, push
 from kavach.bank import devices, protect, security, store
+from kavach.bank.delivery import deliver
 from kavach.bank.service import BankError, get_customer
 from kavach.bank.staff_api import Staff
 from kavach.config import Settings
@@ -144,30 +145,22 @@ def push_public_key(request: Request):
     return {"key": request.app.state.vapid_public_key}
 
 
-def _whatsapp_code(request: Request, result: dict, customer_id: str) -> None:
-    """People who joined with a real number also get the code on WhatsApp (sandbox)."""
+def _send_code(request: Request, result: dict, customer_id: str) -> None:
+    """People who joined as themselves also get the code on every live channel (WhatsApp, SMS,
+    email). The synthetic customers' code stays in the simulated SMS inbox only."""
     if not result.get("_participant"):
         return
-    sender = request.app.state.alert_sender
-    provider_id, status, error = sender.send(
-        result["_phone"],
-        result["_body"],
-        kind="registration_code",
-        fields={"code": result["_code"]},
-    )
-    _run(
+    deliver(
         request,
-        protect.record_alert,
-        case_id=None,
-        customer_id=customer_id,
         kind="registration_code",
-        to=result["_phone"],
-        provider=sender.name,
-        provider_id=provider_id,
-        status=status,
-        error=error,
         body=result["_body"],
+        phone=result["_phone"],
+        email=result["_email"],
+        live=True,
+        customer_id=customer_id,
+        case_id=None,
         sent_by="system",
+        fields={"code": result["_code"]},
     )
 
 
@@ -178,7 +171,7 @@ def _public(result: dict) -> dict:
 @router.post("/devices/start")
 def start(body: StartRegistration, request: Request):
     result = _run(request, devices.start_registration, body.customer_id, request.app.state.keys.otp)
-    _whatsapp_code(request, result, body.customer_id)
+    _send_code(request, result, body.customer_id)
     return _public(result)
 
 
@@ -281,12 +274,23 @@ class Participant(BaseModel):
     age: int = Field(ge=18, le=110)
     contact_name: str = Field(min_length=2, max_length=60)
     contact_phone: str = Field(pattern=PHONE_PATTERN)
+    email: str | None = None  # optional: the code and alerts also go by email
+    contact_email: str | None = None
     consent: bool
 
     @field_validator("phone", "contact_phone", mode="before")
     @classmethod
     def international(cls, value):
         return normalize_phone(value) if isinstance(value, str) else value
+
+    @field_validator("email", "contact_email", mode="before")
+    @classmethod
+    def email_or_none(cls, value):
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        if not isinstance(value, str) or not alerts.valid_email(value.strip()):
+            raise ValueError("Enter an email address like name@example.com, or leave it empty")
+        return value.strip()
 
 
 def _rate_limited(request: Request, key: str, limit: int) -> bool:
@@ -302,17 +306,20 @@ def _rate_limited(request: Request, key: str, limit: int) -> bool:
 @router.get("/participants/info")
 def participant_info(request: Request):
     settings = _settings(request)
-    provider = request.app.state.alert_sender.name
-    if provider == "meta":  # any message opens the 24-hour window
+    senders = request.app.state.senders
+    whatsapp = next((s.name for s in senders if s.channel == "whatsapp"), None)
+    if whatsapp == "meta":  # any message opens the 24-hour window
         phrase, number = "Hi", settings.meta_whatsapp_number
-    else:
+    elif whatsapp == "twilio":
         phrase = settings.twilio_join_phrase
         number = settings.twilio_whatsapp_from.removeprefix("whatsapp:")
+    else:
+        phrase, number = "", ""
     return {
-        "provider": provider,
+        "channels": [s.channel for s in senders],
+        "whatsapp_provider": whatsapp,
         "join_phrase": phrase,
         "whatsapp_number": number,
-        "live_whatsapp": provider != "outbox",
         "hours": settings.participant_hours,
     }
 
@@ -340,9 +347,11 @@ def join(body: Participant, request: Request):
         contact_name=body.contact_name.strip(),
         contact_phone=body.contact_phone,
         hours=settings.participant_hours,
+        email=body.email,
+        contact_email=body.contact_email,
     )
     result = _run(request, devices.start_registration, customer_id, request.app.state.keys.otp)
-    _whatsapp_code(request, result, customer_id)
+    _send_code(request, result, customer_id)
     return {"customer_id": customer_id} | _public(result)
 
 
@@ -375,8 +384,8 @@ def call_now(body: RingRequest, staff: Staff, request: Request):
 @router.get("/demo/alerts")
 def demo_alerts(staff: Staff, request: Request):
     _demo_only(request)
-    sender = request.app.state.alert_sender
-    return {"provider": sender.name, "alerts": _run(request, protect.recent_alerts)}
+    providers = [s.name for s in request.app.state.senders]
+    return {"providers": providers, "alerts": _run(request, protect.recent_alerts)}
 
 
 @router.delete("/demo/devices")

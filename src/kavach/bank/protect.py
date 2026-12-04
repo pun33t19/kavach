@@ -127,6 +127,7 @@ def contact_alert_facts(conn: sqlite3.Connection, case_id: str) -> dict:
         raise BankError("This customer has no trusted contact on file", 409)
     return {
         "to": customer["trusted_contact_phone"],
+        "email": customer.get("trusted_contact_email"),
         "language": customer["trusted_contact_language"] or customer["language"],
         "customer": customer["name"],
         "customer_id": customer["id"],
@@ -201,6 +202,8 @@ def packet(conn: sqlite3.Connection, case_id: str) -> dict:
         "participant": bool(customer["participant"]),
         "contact_phone": customer["trusted_contact_phone"],
         "customer_phone": customer["phone"],
+        "contact_email": customer.get("trusted_contact_email"),
+        "customer_email": customer.get("email"),
     }
 
 
@@ -267,13 +270,16 @@ def create_participant(
     contact_name: str,
     contact_phone: str,
     hours: int,
+    email: str | None = None,
+    contact_email: str | None = None,
 ) -> str:
     customer_id = f"J-{uuid.uuid4().hex[:6]}"
     at = now()
     conn.execute(
         "INSERT INTO customers (id, name, age, language, phone, usual_max_transfer,"
         " trusted_contact_name, trusted_contact_relation, trusted_contact_phone,"
-        " trusted_contact_language, participant, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,1,?)",
+        " trusted_contact_language, email, trusted_contact_email, participant, expires_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
         (
             customer_id,
             name,
@@ -285,6 +291,8 @@ def create_participant(
             "trusted contact",
             contact_phone,
             language,
+            email,
+            contact_email,
             iso(at + timedelta(hours=hours)),
         ),
     )

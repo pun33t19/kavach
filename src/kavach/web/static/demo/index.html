@@ -42,11 +42,11 @@
     </div>
 
     <div class="card stack">
-      <h2>WhatsApp messages</h2>
+      <h2>Messages (WhatsApp, SMS, email)</h2>
       <p id="whatsapp-mode" class="muted"></p>
       <ul id="alerts" class="sms"></ul>
-      <p id="alerts-empty" class="muted">No WhatsApp messages yet. Staff send them from a case after
-        a hold (trusted-contact alert, 1930 packet summary).</p>
+      <p id="alerts-empty" class="muted">No messages yet. Staff send them from a case after a hold
+        (trusted-contact alert, 1930 packet summary); people who join as themselves get their code.</p>
     </div>
 
     <div class="card stack">
@@ -127,10 +127,13 @@
       } catch {
         return;
       }
-      $("whatsapp-mode").textContent = {
-        meta: "Live: sent with Meta's WhatsApp Cloud API to phones on the test number's list.",
-        twilio: "Live: sent through the Twilio WhatsApp sandbox to phones that joined it.",
-      }[data.provider] || "Demo outbox: WhatsApp is not configured, so messages are shown here instead of sent.";
+      const live = {
+        meta: "WhatsApp (Meta test number)", twilio: "WhatsApp (Twilio sandbox)",
+        twilio_sms: "SMS (Twilio)", email: "email",
+      };
+      $("whatsapp-mode").textContent = data.providers.length
+        ? `Live for people who joined as themselves: ${data.providers.map((p) => live[p] || p).join(", ")}. Synthetic customers' messages stay in the demo outbox.`
+        : "Demo outbox: no live channel is configured, so messages are shown here instead of sent.";
       const list = $("alerts");
       list.replaceChildren();
       $("alerts-empty").classList.toggle("hidden", data.alerts.length > 0);
@@ -139,7 +142,8 @@
         const meta = document.createElement("div");
         meta.className = "meta";
         const when = new Date(a.created_at).toLocaleTimeString("en-IN", { timeStyle: "short" });
-        meta.textContent = `${a.kind.replaceAll("_", " ")} to ${a.to_masked} · ${a.status} · ${when}`;
+        const via = live[a.provider] || "demo outbox";
+        meta.textContent = `${a.kind.replaceAll("_", " ")} to ${a.to_masked} · ${via} · ${a.status} · ${when}`;
         const body = document.createElement("div");
         body.textContent = a.body;
         li.append(meta, body);

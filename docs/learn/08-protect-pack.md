@@ -36,7 +36,37 @@ reset and 24 hours after joining; rate limits (3 codes per number per hour, 10 j
 
 ## How it works
 
-### Three senders, one interface (`alerts.py`)
+### Live channels: WhatsApp, SMS and email
+
+Live WhatsApp was blocked on both free routes (Twilio's trial sender refuses plain text; Meta
+refused to register the developer account on an "unrecognised device"). SMS and email need no
+templates, so every message now goes out on **every configured channel** (ADR 0004):
+
+| Channel | Sender | Address | Status |
+|---|---|---|---|
+| WhatsApp | `MetaWhatsApp` or `TwilioWhatsApp` | mobile number | webhook (Meta) or polled (Twilio) |
+| SMS | `TwilioSMS` | mobile number | polled from Twilio |
+| Email | `Email` (Gmail SMTP, app password) | email, if given | "sent" = accepted by Gmail |
+
+`bank/delivery.deliver` sends one message on each channel and records one alert row per channel,
+so the case card shows, for example, "trusted-contact alert to •••••10 via SMS: delivered" and
+"… to r•••@gmail.com via email: sent". Synthetic customers still get only the demo outbox.
+
+Joining the demo asks for an optional email for you and your trusted contact (masked, never logged,
+deleted after 24 hours, like the numbers).
+
+**Setting up SMS (Twilio trial).** Console → Phone Numbers → get a trial number → put it in
+`KAVACH_TWILIO_SMS_FROM`. Verify every receiving phone under **Phone Numbers → Verified Caller IDs**
+(error 21608 otherwise). Turn on **India** under **Messaging → Settings → Geo permissions** (error
+21408 otherwise). Trial messages start with Twilio's "Sent from your Twilio trial account" prefix.
+Clear `KAVACH_TWILIO_WHATSAPP_FROM` to switch off the Twilio WhatsApp sender that refuses plain text.
+
+**Setting up email (Gmail).** Use a separate Gmail account for the demo. Turn on 2-Step
+Verification, then create an app password at myaccount.google.com/apppasswords. Put the address in
+`KAVACH_EMAIL_USER` and the app password in `KAVACH_EMAIL_APP_PASSWORD`; `scripts/gcp-setup.sh` stores
+the password in Secret Manager.
+
+### The senders (`alerts.py`)
 
 - `MetaWhatsApp` sends through **Meta's WhatsApp Cloud API** (free test number). Meta pushes the
   delivery status to our webhook (see below). Used when its token and phone number ID are set.
@@ -106,6 +136,15 @@ cybercrime.gov.in: filing is always a person's decision.
 | Participants | Consent and valid, distinct numbers required; code sent on WhatsApp; never listed publicly; numbers masked everywhere; rate limited; everything deleted after 24 hours |
 | Twilio errors | 63015/63016 explained as the 24-hour sandbox rule; 21608 as the trial tester rule; 21654 as "templates only" |
 | Templates | Plain text without a template; with one, the template ID and its numbered values (the code on its own for the code template) |
+
+### `tests/test_sms_email.py` (12 tests, fake Twilio client and fake SMTP server)
+
+| Area | What is proven |
+|---|---|
+| SMS | Plain text between E.164 numbers; SMS-specific hints (21608 verified caller IDs, 21408 geo permissions); numbers not logged |
+| Email | TLS login, From/To/Subject, demo footer; invalid or header-injecting addresses refused before connecting; sign-in failure explained; no address or password in logs |
+| Channels | Every configured channel is used; Meta preferred over Twilio WhatsApp; SMS and email alongside |
+| Delivery | Code by SMS and email on joining; no email given means phone channels only; bad email refused; family alert and packet go to every channel of the right person; synthetic customers get nothing real; SMS status polled with the SMS sender |
 
 ### `tests/test_whatsapp_meta.py` (14 tests, fake Meta API)
 
