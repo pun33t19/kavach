@@ -270,6 +270,23 @@ def test_join_needs_consent_and_a_valid_number(client, whatsapp):
     assert whatsapp.sent == []
 
 
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "98123 45678",
+        "9812345678",
+        "919812345678",
+        "+91-98123-45678",
+        "0091 98123 45678",
+        "098123 45678",
+    ],
+)
+def test_common_ways_of_typing_a_mobile_are_accepted(client, whatsapp, typed):
+    response = client.post("/api/participants", json=join_body(phone=typed))
+    assert response.status_code == 201, response.text
+    assert whatsapp.sent[-1][0] == REAL
+
+
 def test_one_phone_can_play_both_roles_in_demo_mode(client_factory):
     same = join_body(contact_phone=REAL)
     assert client_factory().post("/api/participants", json=same).status_code == 201

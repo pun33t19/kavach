@@ -253,6 +253,22 @@ PHONE_PATTERN = r"^\+[1-9]\d{7,14}$"  # international format, e.g. +919876543210
 JOIN_LIMIT_PER_NUMBER, JOIN_LIMIT_PER_IP, JOIN_WINDOW = 3, 10, 3600
 
 
+def normalize_phone(value: str) -> str:
+    """Accept the ways people type Indian mobiles: 98765 43210, 919876543210, 0091…, +91-…"""
+    digits = "".join(c for c in str(value) if c.isdigit())
+    if str(value).strip().startswith("+"):
+        return "+" + digits
+    if digits.startswith("00"):
+        return "+" + digits[2:]
+    if len(digits) == 10:
+        return "+91" + digits
+    if len(digits) == 11 and digits.startswith("0"):
+        return "+91" + digits[1:]
+    if len(digits) == 12 and digits.startswith("91"):
+        return "+" + digits
+    return "+" + digits
+
+
 class Participant(BaseModel):
     name: str = Field(min_length=2, max_length=60)
     phone: str = Field(pattern=PHONE_PATTERN)
@@ -261,6 +277,11 @@ class Participant(BaseModel):
     contact_name: str = Field(min_length=2, max_length=60)
     contact_phone: str = Field(pattern=PHONE_PATTERN)
     consent: bool
+
+    @field_validator("phone", "contact_phone", mode="before")
+    @classmethod
+    def international(cls, value):
+        return normalize_phone(value) if isinstance(value, str) else value
 
 
 def _rate_limited(request: Request, key: str, limit: int) -> bool:

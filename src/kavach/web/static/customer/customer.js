@@ -20,6 +20,20 @@ function show(name) {
   window.scrollTo(0, 0);
 }
 
+const FIELD_NAMES = {
+  phone: "Your WhatsApp number", contact_phone: "The trusted contact's number", name: "Your name",
+  contact_name: "The trusted contact's name", age: "Age", code: "The code",
+};
+
+function fieldProblem(error) {
+  // Turns the server's validation error into a sentence that names the field.
+  const field = (error?.loc || []).slice(-1)[0];
+  const label = FIELD_NAMES[field];
+  if (!label) return "Please check what you entered.";
+  if (field.includes("phone")) return `${label} should look like +91 98765 43210.`;
+  return `${label}: ${error.msg}`;
+}
+
 async function api(path, options = {}) {
   const response = await fetch(path, {
     headers: { "Content-Type": "application/json" },
@@ -28,7 +42,7 @@ async function api(path, options = {}) {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const detail = Array.isArray(body.detail) ? "Please check what you entered." : body.detail;
+    const detail = Array.isArray(body.detail) ? fieldProblem(body.detail[0]) : body.detail;
     throw new Error(detail || `Request failed (${response.status})`);
   }
   return body;
