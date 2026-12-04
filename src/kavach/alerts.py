@@ -1,8 +1,9 @@
 """WhatsApp alerts: the senders and the message text.
 
-Two senders with one interface:
+Three senders with one interface:
+- MetaWhatsApp: Meta's WhatsApp Cloud API (live messages; status arrives on a webhook);
 - TwilioWhatsApp: the Twilio WhatsApp sandbox (live messages to phones that joined the sandbox);
-- Outbox: no network; messages show on the demo panel. Used when Twilio is not configured, and in
+- Outbox: no network; messages show on the demo panel. Used when neither is configured, and in
   tests.
 
 Phone numbers are never logged. Texts never contain links: real fake-bank WhatsApps usually do.
@@ -11,6 +12,8 @@ Phone numbers are never logged. Texts never contain links: real fake-bank WhatsA
 import json
 import logging
 from typing import Protocol
+
+import httpx
 
 log = logging.getLogger("kavach.alerts")
 
@@ -181,32 +184,87 @@ class TwilioWhatsApp:
             return message.sid, message.status or "queued", None
         except TwilioRestException as exc:
             log.warning("Twilio send failed with code %s", exc.code)  # never log the number
-            return None, "failed", _explain(exc.code)
+            return None, "failed", explain(exc.code)
 
     def status(self, provider_id: str) -> tuple[str, str | None]:
         from twilio.base.exceptions import TwilioRestException
 
         try:
             message = self._client.messages(provider_id).fetch()
-            error = _explain(message.error_code) if message.error_code else None
+            error = explain(message.error_code) if message.error_code else None
             return message.status, error
         except TwilioRestException as exc:
             log.warning("Twilio status check failed with code %s", exc.code)
             return "unknown", None
 
 
-def _explain(code) -> str:
-    # 63016: outside the 24 h session window; 63015: the number never joined the sandbox.
-    if code in (63015, 63016, "63015", "63016"):
-        return SANDBOX_HINT
-    if code in (21608, "21608"):
-        return TRIAL_HINT
-    if code in (21654, "21654"):
-        return TEMPLATE_HINT
-    return f"WhatsApp delivery failed (Twilio error {code})"
+class MetaWhatsApp:
+    """Meta's WhatsApp Cloud API. Plain text is allowed for 24 hours after the phone last messaged
+    the business number. Meta pushes delivery status to /api/whatsapp/webhook; there is nothing to
+    poll, so a message stays "queued" here until the webhook says otherwise."""
+
+    name = "meta"
+
+    def __init__(self, token: str, phone_number_id: str, version: str, client=None):
+        self._url = f"https://graph.facebook.com/{version}/{phone_number_id}/messages"
+        self._headers = {"Authorization": f"Bearer {token}"}
+        self._client = client or httpx.Client(timeout=10)
+
+    def send(
+        self, to: str, body: str, *, kind: str = "", fields: dict | None = None
+    ) -> tuple[str | None, str, str | None]:
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": whatsapp_address(to).removeprefix("whatsapp:"),  # E.164 with the "+"
+            "type": "text",
+            "text": {"preview_url": False, "body": body},
+        }
+        try:
+            response = self._client.post(self._url, headers=self._headers, json=payload)
+            data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            log.warning("Meta send failed: %s", type(exc).__name__)  # never log the number
+            return None, "failed", "WhatsApp could not be reached. Try again."
+        messages = data.get("messages") if isinstance(data, dict) else None
+        if response.is_error or not messages:
+            code = (data.get("error") or {}).get("code") if isinstance(data, dict) else None
+            log.warning("Meta send failed with code %s", code)
+            return None, "failed", explain(code, "Meta")
+        return messages[0]["id"], "queued", None
+
+    def status(self, provider_id: str) -> tuple[str, str | None]:
+        raise NotImplementedError("Meta pushes delivery status to the webhook")
+
+
+# Errors with a fix someone at the demo can act on. Twilio's and Meta's codes don't overlap.
+HINTS = {
+    63015: SANDBOX_HINT,  # the number never joined the sandbox
+    63016: SANDBOX_HINT,  # outside the 24-hour session window
+    21608: TRIAL_HINT,
+    21654: TEMPLATE_HINT,
+    131030: "This number is not on the Meta test number's recipient list: add it under WhatsApp > "
+    "API Setup in Meta's dashboard (up to 5 numbers).",
+    131047: "More than 24 hours since this phone last messaged the bank's WhatsApp number: ask "
+    'them to send "Hi" to it again.',
+    131026: "WhatsApp could not deliver to this number (not on WhatsApp, or an old app version).",
+    190: "The WhatsApp access token has expired: create a new one (a System User token does not "
+    "expire) and redeploy.",
+}
+
+
+def explain(code, provider: str = "Twilio") -> str:
+    try:
+        return HINTS[int(code)]
+    except (KeyError, TypeError, ValueError):
+        return f"WhatsApp delivery failed ({provider} error {code})"
 
 
 def sender_from_settings(settings) -> Sender:
+    if settings.meta_access_token and settings.meta_phone_number_id:
+        return MetaWhatsApp(
+            settings.meta_access_token, settings.meta_phone_number_id, settings.meta_graph_version
+        )
     if settings.twilio_account_sid and settings.twilio_auth_token:
         return TwilioWhatsApp(
             settings.twilio_account_sid,

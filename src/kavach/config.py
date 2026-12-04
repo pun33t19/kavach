@@ -74,6 +74,16 @@ class Settings(BaseSettings):
     twilio_template_alert: str = ""
     twilio_template_packet: str = ""
 
+    # Live WhatsApp through Meta's WhatsApp Cloud API (used instead of Twilio when set). The test
+    # number reaches up to 5 recipients added in Meta's dashboard; plain text works for 24 hours
+    # after a phone messages the number. Delivery status arrives on /api/whatsapp/webhook.
+    meta_access_token: str = Field(default="", repr=False)
+    meta_phone_number_id: str = ""
+    meta_whatsapp_number: str = ""  # the test number as people dial it, e.g. "+1 555 …"
+    meta_graph_version: str = "v27.0"
+    meta_app_secret: str = Field(default="", repr=False)  # checks the webhook's signature
+    meta_verify_token: str = Field(default="", repr=False)  # pasted into Meta's webhook setup
+
     # Bank-call retries when the customer does not answer (ticket 08). Demo mode is compressed.
     call_retries: int = 3
     call_retry_seconds: int = 600

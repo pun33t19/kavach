@@ -153,7 +153,7 @@ FINAL_ALERT_STATES = ("delivered", "read", "failed", "undelivered")
 
 
 def _alerts_with_fresh_status(request: Request, case_id: str) -> list[dict]:
-    """Delivery status is polled from Twilio, so no public webhook is needed."""
+    """Twilio's delivery status is polled here; Meta pushes it to /api/whatsapp/webhook."""
     sender = request.app.state.alert_sender
     rows = _run(request, protect.alerts_for_case, case_id)
     for alert in rows:

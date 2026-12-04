@@ -302,10 +302,17 @@ def _rate_limited(request: Request, key: str, limit: int) -> bool:
 @router.get("/participants/info")
 def participant_info(request: Request):
     settings = _settings(request)
+    provider = request.app.state.alert_sender.name
+    if provider == "meta":  # any message opens the 24-hour window
+        phrase, number = "Hi", settings.meta_whatsapp_number
+    else:
+        phrase = settings.twilio_join_phrase
+        number = settings.twilio_whatsapp_from.removeprefix("whatsapp:")
     return {
-        "join_phrase": settings.twilio_join_phrase,
-        "sandbox_number": settings.twilio_whatsapp_from.removeprefix("whatsapp:"),
-        "live_whatsapp": request.app.state.alert_sender.name == "twilio",
+        "provider": provider,
+        "join_phrase": phrase,
+        "whatsapp_number": number,
+        "live_whatsapp": provider != "outbox",
         "hours": settings.participant_hours,
     }
 
@@ -315,7 +322,7 @@ def join(body: Participant, request: Request):
     if not body.consent:
         raise HTTPException(status_code=422, detail="Please tick the consent box to join")
     if body.phone == body.contact_phone and not _settings(request).demo_mode:
-        # Demo mode lets one phone play both roles (a Twilio trial reaches one phone at a time).
+        # Demo mode lets one phone play both roles (test WhatsApp senders reach few phones).
         raise HTTPException(status_code=422, detail="The trusted contact needs a different number")
     client = request.client.host if request.client else "unknown"
     if _rate_limited(request, f"ip:{client}", JOIN_LIMIT_PER_IP) or _rate_limited(

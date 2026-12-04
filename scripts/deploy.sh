@@ -47,6 +47,19 @@ if [ -n "$(env_value KAVACH_TWILIO_ACCOUNT_SID)" ]; then
   SECRETS="$SECRETS,KAVACH_TWILIO_AUTH_TOKEN=kavach-twilio-auth-token:latest"
 fi
 
+# Optional Meta WhatsApp Cloud API (used instead of Twilio when set). Token, app secret and verify
+# token are secrets; the phone number ID and display number are plain settings.
+META_ENV=""
+if [ -n "$(env_value KAVACH_META_ACCESS_TOKEN)" ]; then
+  META_ENV="@KAVACH_META_PHONE_NUMBER_ID=$(env_value KAVACH_META_PHONE_NUMBER_ID)"
+  META_ENV="$META_ENV@KAVACH_META_WHATSAPP_NUMBER=$(env_value KAVACH_META_WHATSAPP_NUMBER)"
+  version="$(env_value KAVACH_META_GRAPH_VERSION)"
+  if [ -n "$version" ]; then META_ENV="$META_ENV@KAVACH_META_GRAPH_VERSION=$version"; fi
+  SECRETS="$SECRETS,KAVACH_META_ACCESS_TOKEN=kavach-meta-access-token:latest"
+  SECRETS="$SECRETS,KAVACH_META_APP_SECRET=kavach-meta-app-secret:latest"
+  SECRETS="$SECRETS,KAVACH_META_VERIFY_TOKEN=kavach-meta-verify-token:latest"
+fi
+
 echo "1/4 Building $IMAGE with Cloud Build"
 gcloud builds submit --project "$PROJECT" --region "$REGION" \
   --config cloudbuild.yaml --substitutions "_IMAGE=$IMAGE" .
@@ -64,7 +77,7 @@ gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$I
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
   --timeout 3600 \
-  --set-env-vars "^@^${VERTEX_ENV//,/@}@KAVACH_COOKIE_SECURE=true@KAVACH_DEMO_MODE=true@KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV" \
+  --set-env-vars "^@^${VERTEX_ENV//,/@}@KAVACH_COOKIE_SECURE=true@KAVACH_DEMO_MODE=true@KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV" \
   --set-secrets "$SECRETS" \
   --quiet
 

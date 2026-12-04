@@ -75,5 +75,11 @@ secret_from_env kavach-vapid-private-key KAVACH_VAPID_PRIVATE_KEY
 if grep -qE "^KAVACH_TWILIO_AUTH_TOKEN=.+" .env 2>/dev/null; then
   secret_from_env kavach-twilio-auth-token KAVACH_TWILIO_AUTH_TOKEN
 fi
+# Optional: live WhatsApp through Meta's WhatsApp Cloud API (preferred over Twilio when set).
+if grep -qE "^KAVACH_META_ACCESS_TOKEN=.+" .env 2>/dev/null; then
+  secret_from_env kavach-meta-access-token KAVACH_META_ACCESS_TOKEN
+  secret_from_env kavach-meta-app-secret KAVACH_META_APP_SECRET
+  secret_from_env kavach-meta-verify-token KAVACH_META_VERIFY_TOKEN
+fi
 
 echo "Done. Next: scripts/deploy.sh"

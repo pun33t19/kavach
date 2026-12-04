@@ -104,9 +104,13 @@ async function openJoin() {
   try {
     const info = await api("/api/participants/info");
     $("join-hours").textContent = info.hours;
-    $("join-sandbox").textContent = info.live_whatsapp && info.join_phrase
-      ? `First, send "${info.join_phrase}" on WhatsApp to ${info.sandbox_number} from the phone that should receive messages. On a Twilio trial only one verified phone receives at a time; your code is always in the demo SMS inbox too.`
-      : "WhatsApp is not connected on this server: your code will appear in the demo panel's SMS inbox instead.";
+    const number = (info.whatsapp_number || "").replaceAll(" ", "\u00a0"); // keep it on one line
+    const steps = {
+      meta: `First, send "${info.join_phrase}" on WhatsApp to ${number} from your phone and from your trusted contact's phone (again if 24 hours pass). Both numbers must be on the demo's test list; your code is always in the demo SMS inbox too.`,
+      twilio: `First, send "${info.join_phrase}" on WhatsApp to ${number} from the phone that should receive messages. On a Twilio trial only one verified phone receives at a time; your code is always in the demo SMS inbox too.`,
+    };
+    $("join-sandbox").textContent = (info.live_whatsapp && info.join_phrase && steps[info.provider])
+      || "WhatsApp is not connected on this server: your code will appear in the demo panel's SMS inbox instead.";
   } catch {
     $("join-sandbox").textContent = "";
   }

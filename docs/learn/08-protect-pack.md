@@ -36,23 +36,47 @@ reset and 24 hours after joining; rate limits (3 codes per number per hour, 10 j
 
 ## How it works
 
-### Two senders, one interface (`alerts.py`)
+### Three senders, one interface (`alerts.py`)
 
+- `MetaWhatsApp` sends through **Meta's WhatsApp Cloud API** (free test number). Meta pushes the
+  delivery status to our webhook (see below). Used when its token and phone number ID are set.
 - `TwilioWhatsApp` sends through the **Twilio WhatsApp sandbox** and polls delivery status
-  (`queued → sent → delivered/read`, or `failed/undelivered`) when the case card refreshes, so no
-  public webhook is needed.
-- `Outbox` sends nothing; messages appear on the demo panel. Used when Twilio isn't configured.
+  (`queued → sent → delivered/read`, or `failed/undelivered`) when the case card refreshes.
+- `Outbox` sends nothing; messages appear on the demo panel. Used when neither is configured.
+
+Why Meta (ADR 0003): the Twilio trial's test sender refuses plain text (see "Templates only" below),
+while Meta's free test number sends our own wording to up to 5 phones.
+
+### The delivery-status webhook (`bank/webhook_api.py`)
+
+A **webhook** is a URL on our server that another service calls when something happens, here when
+a WhatsApp message is sent, delivered, read or fails. Because anyone on the internet can call a
+public URL, the webhook must prove each call really comes from Meta:
+
+1. **Setup (GET).** When you save the URL in Meta's dashboard, Meta calls it with
+   `hub.mode=subscribe`, your **verify token** and a random `hub.challenge`. We echo the challenge only
+   if the token matches.
+2. **Every update (POST).** Meta signs the exact body with your **app secret** (HMAC-SHA256) and sends
+   it as `X-Hub-Signature-256: sha256=…`. We compute the same signature and compare in constant time
+   (`hmac.compare_digest`); a missing or wrong signature gets 403 before the body is parsed as JSON.
+3. **Forward only.** Meta may resend an update or deliver them out of order, so a status only moves
+   forward: `queued → sent → delivered → read`; `failed` is final (`protect.apply_delivery_status`).
+4. **Privacy.** Updates also carry incoming messages (people sending "Hi"), with numbers and text. We
+   ignore them: nothing is stored or logged.
+
+A signed update we can't read is still answered with 200; otherwise Meta retries it for 7 days.
 
 **Only people who joined the demo get real messages.** The five synthetic customers have made-up
 numbers that could belong to a stranger, so their alerts always go to the outbox, even when Twilio is
 configured.
 
-### The sandbox's 24-hour rule
+### The 24-hour rule (both providers)
 
-The sandbox only delivers free-form messages to a phone that messaged it in the last 24 hours (the
-join phrase counts). Otherwise Twilio fails the message with error 63016 (or 63015 if the phone never
-joined), and the case card says: *ask them to send the join phrase again*. Before a demo, send the join
-phrase again from every phone.
+WhatsApp only lets a business send plain text to a phone that messaged it in the last 24 hours. With
+Meta, the phone sends "Hi" to the test number; with Twilio, the join phrase. Otherwise the message
+fails (Meta 131047; Twilio 63016, or 63015 if the phone never joined), and the case card says to send
+it again. With Meta the phone must also be on the test number's recipient list (else 131030). Before
+a demo, send "Hi" again from every phone.
 
 ### Retries without a timer (`bank/scheduler.py`)
 
@@ -82,6 +106,16 @@ cybercrime.gov.in: filing is always a person's decision.
 | Participants | Consent and valid, distinct numbers required; code sent on WhatsApp; never listed publicly; numbers masked everywhere; rate limited; everything deleted after 24 hours |
 | Twilio errors | 63015/63016 explained as the 24-hour sandbox rule; 21608 as the trial tester rule; 21654 as "templates only" |
 | Templates | Plain text without a template; with one, the template ID and its numbered values (the code on its own for the code template) |
+
+### `tests/test_whatsapp_meta.py` (14 tests, fake Meta API)
+
+| Area | What is proven |
+|---|---|
+| Sender | Plain text to the right URL with the token and the number in E.164; refused sends explained (131030, 131047, 190); network errors fail cleanly; numbers never logged; Meta preferred when configured |
+| Webhook setup | The challenge is echoed only for our verify token; the webhook is off without Meta settings |
+| Signatures | Missing, wrong-key and fake signatures are refused and change nothing |
+| Statuses | Only move forward (late or duplicate updates ignored); `failed` is explained and final |
+| Ignored | Incoming messages, other phone numbers' updates and unknown message ids change nothing and are not logged; signed but malformed bodies are acknowledged |
 
 ### Twilio trial limits (from the Try WhatsApp page)
 
@@ -116,12 +150,28 @@ Why this matters for a real bank: WhatsApp only lets a business start a conversa
 approved template, so a bank would register the alert wording as a template anyway (and get it
 approved in each language).
 
+## Setting up Meta's WhatsApp Cloud API (one time, about 15 minutes)
+
+1. Sign in at developers.facebook.com → **My Apps → Create app** (Business) and add the **WhatsApp**
+   product. Meta creates a test business account and a **test number**.
+2. **WhatsApp → API Setup**: copy the **Phone number ID** and the test number. Under **To**, add your
+   phone and the family phone (up to 5); each gets a confirmation code on WhatsApp.
+3. Make a permanent token: **Business settings → System users → Add** (admin) → assign the app and the
+   WhatsApp account with full control → **Generate token** with `whatsapp_business_messaging` and
+   `whatsapp_business_management`. (The token on API Setup expires within a day.)
+4. **App settings → Basic**: copy the **App secret**.
+5. In `.env`: `KAVACH_META_ACCESS_TOKEN`, `KAVACH_META_PHONE_NUMBER_ID`, `KAVACH_META_WHATSAPP_NUMBER`,
+   `KAVACH_META_APP_SECRET`, and a random `KAVACH_META_VERIFY_TOKEN`
+   (`openssl rand -hex 16`). Then `scripts/gcp-setup.sh` (stores the secrets) and `scripts/deploy.sh`.
+6. **WhatsApp → Configuration → Webhook**: callback URL
+   `https://<kavach-app URL>/api/whatsapp/webhook`, verify token from `.env` → **Verify and save**.
+   Then subscribe to the **messages** field.
+7. From each phone, send "Hi" to the test number.
+
 ## Live test with two phones
 
-1. Because only one tester is active at a time: make **phone B (your "family")** the active tester
-   on Twilio's Try WhatsApp page and send the join code from phone B. Phone A gets its code from the
-   demo panel's SMS inbox (or make phone A the tester first to see the code arrive on WhatsApp, then
-   switch to phone B before step 4).
+1. With Meta: send "Hi" to the test number from phone A (you) and phone B (your "family"). (With
+   the Twilio trial instead, only one phone receives at a time: make phone B the active tester.)
 2. On phone A, open Demo Bank → **Or join the demo as yourself**: your name and number, age 60+,
    phone B as the trusted contact, tick consent → the code arrives **on WhatsApp**.
 3. Verify, close the FD, answer the bank call (or tap "Yes" on the pause screen).
@@ -133,7 +183,8 @@ approved in each language).
 
 ## Known gaps
 
-- The sandbox shows Twilio's number and needs the join step; a bank would use its own verified
-  WhatsApp Business sender (green tick) with approved templates.
+- The test number shows Meta's test business name, reaches only listed phones, and needs the "Hi"
+  step; a bank would use its own verified WhatsApp Business sender with approved templates, and pay
+  per message.
 - Translations need native-speaker review.
 - The packet summary on WhatsApp is English only.

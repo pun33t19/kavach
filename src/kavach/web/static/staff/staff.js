@@ -248,7 +248,7 @@ function renderProtect(c) {
     const status = document.createElement("span");
     status.className = `status ${a.status}`;
     status.textContent = a.status;
-    const via = a.provider === "twilio" ? "WhatsApp" : "demo outbox";
+    const via = a.provider === "outbox" ? "demo outbox" : "WhatsApp";
     li.append(`${ALERT_KINDS[a.kind]} to ${a.to_masked} via ${via}: `, status);
     if (a.error) li.append(` · ${a.error}`);
     list.append(li);

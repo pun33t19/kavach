@@ -106,10 +106,10 @@ def test_indian_rupee_grouping_and_masking():
 
 
 def test_sandbox_errors_explain_the_24_hour_rule():
-    assert alerts._explain(63016) == alerts.SANDBOX_HINT
-    assert alerts._explain(63015) == alerts.SANDBOX_HINT
-    assert alerts._explain(21608) == alerts.TRIAL_HINT
-    assert alerts._explain(21654) == alerts.TEMPLATE_HINT
+    assert alerts.explain(63016) == alerts.SANDBOX_HINT
+    assert alerts.explain(63015) == alerts.SANDBOX_HINT
+    assert alerts.explain(21608) == alerts.TRIAL_HINT
+    assert alerts.explain(21654) == alerts.TEMPLATE_HINT
 
 
 def test_twilio_sends_plain_text_without_a_template_and_the_template_when_set():
@@ -374,5 +374,5 @@ def test_join_info_tells_people_how_to_join_the_sandbox(client_factory):
     client = client_factory(twilio_join_phrase="join quiet-river")
     info = client.get("/api/participants/info").json()
     assert info["join_phrase"] == "join quiet-river"
-    assert info["sandbox_number"] == "+14155238886"
+    assert info["whatsapp_number"] == "+14155238886"
     assert info["live_whatsapp"] is False

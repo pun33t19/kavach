@@ -85,6 +85,25 @@ def set_alert_status(conn: sqlite3.Connection, alert_id: str, status: str, error
     )
 
 
+# Webhooks can arrive late, twice or out of order: a status only ever moves forward.
+STATUS_RANK = {"queued": 0, "sent": 1, "delivered": 2, "read": 3}
+
+
+def apply_delivery_status(
+    conn: sqlite3.Connection, provider: str, provider_id: str, status: str, error: str | None
+) -> bool:
+    """Record a delivery status pushed by the provider. Returns whether anything changed."""
+    row = conn.execute(
+        "SELECT id, status FROM alerts WHERE provider=? AND provider_id=?", (provider, provider_id)
+    ).fetchone()
+    if row is None or row["status"] == "failed":
+        return False
+    if status == "failed" or STATUS_RANK.get(status, -1) > STATUS_RANK.get(row["status"], 0):
+        set_alert_status(conn, row["id"], status, error)
+        return True
+    return False
+
+
 # --- Case facts for alerts and the 1930 packet -------------------------------------------------
 
 

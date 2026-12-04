@@ -127,9 +127,10 @@
       } catch {
         return;
       }
-      $("whatsapp-mode").textContent = data.provider === "twilio"
-        ? "Live: sent through the Twilio WhatsApp sandbox to phones that joined it."
-        : "Demo outbox: Twilio is not configured, so messages are shown here instead of sent.";
+      $("whatsapp-mode").textContent = {
+        meta: "Live: sent with Meta's WhatsApp Cloud API to phones on the test number's list.",
+        twilio: "Live: sent through the Twilio WhatsApp sandbox to phones that joined it.",
+      }[data.provider] || "Demo outbox: WhatsApp is not configured, so messages are shown here instead of sent.";
       const list = $("alerts");
       list.replaceChildren();
       $("alerts-empty").classList.toggle("hidden", data.alerts.length > 0);
