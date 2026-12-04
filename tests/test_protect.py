@@ -264,11 +264,17 @@ def join_body(**overrides):
     } | overrides
 
 
-def test_join_needs_consent_and_valid_distinct_numbers(client, whatsapp):
+def test_join_needs_consent_and_a_valid_number(client, whatsapp):
     assert client.post("/api/participants", json=join_body(consent=False)).status_code == 422
     assert client.post("/api/participants", json=join_body(phone="98123")).status_code == 422
-    assert client.post("/api/participants", json=join_body(contact_phone=REAL)).status_code == 422
     assert whatsapp.sent == []
+
+
+def test_one_phone_can_play_both_roles_in_demo_mode(client_factory):
+    same = join_body(contact_phone=REAL)
+    assert client_factory().post("/api/participants", json=same).status_code == 201
+    strict = client_factory(demo_mode=False)
+    assert strict.post("/api/participants", json=same).status_code == 422
 
 
 def test_joining_sends_the_code_by_whatsapp_and_keeps_the_number_private(

@@ -288,7 +288,8 @@ def participant_info(request: Request):
 def join(body: Participant, request: Request):
     if not body.consent:
         raise HTTPException(status_code=422, detail="Please tick the consent box to join")
-    if body.phone == body.contact_phone:
+    if body.phone == body.contact_phone and not _settings(request).demo_mode:
+        # Demo mode lets one phone play both roles (a Twilio trial reaches one phone at a time).
         raise HTTPException(status_code=422, detail="The trusted contact needs a different number")
     client = request.client.host if request.client else "unknown"
     if _rate_limited(request, f"ip:{client}", JOIN_LIMIT_PER_IP) or _rate_limited(
