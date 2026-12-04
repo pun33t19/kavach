@@ -145,12 +145,14 @@ def push_public_key(request: Request):
     return {"key": request.app.state.vapid_public_key}
 
 
-def _send_code(request: Request, result: dict, customer_id: str) -> None:
+def _send_code(request: Request, result: dict, customer_id: str) -> list[dict]:
     """People who joined as themselves also get the code on every live channel (WhatsApp, SMS,
-    email). The synthetic customers' code stays in the simulated SMS inbox only."""
+    email). The synthetic customers' code stays in the simulated SMS inbox only.
+
+    Returns where the code really went (masked) so the code screen can say so."""
     if not result.get("_participant"):
-        return
-    deliver(
+        return []
+    sent = deliver(
         request,
         kind="registration_code",
         body=result["_body"],
@@ -162,6 +164,8 @@ def _send_code(request: Request, result: dict, customer_id: str) -> None:
         sent_by="system",
         fields={"code": result["_code"]},
     )
+    live = [a for a in sent if a["provider"] != "outbox" and a["status"] != "failed"]
+    return [{"via": a["provider"], "to": a["to_masked"]} for a in live]
 
 
 def _public(result: dict) -> dict:
@@ -171,8 +175,8 @@ def _public(result: dict) -> dict:
 @router.post("/devices/start")
 def start(body: StartRegistration, request: Request):
     result = _run(request, devices.start_registration, body.customer_id, request.app.state.keys.otp)
-    _send_code(request, result, body.customer_id)
-    return _public(result)
+    sent = _send_code(request, result, body.customer_id)
+    return _public(result) | {"sent": sent}
 
 
 @router.post("/devices/verify")
@@ -351,8 +355,8 @@ def join(body: Participant, request: Request):
         contact_email=body.contact_email,
     )
     result = _run(request, devices.start_registration, customer_id, request.app.state.keys.otp)
-    _send_code(request, result, customer_id)
-    return {"customer_id": customer_id} | _public(result)
+    sent = _send_code(request, result, customer_id)
+    return {"customer_id": customer_id} | _public(result) | {"sent": sent}
 
 
 @router.post("/calls/{call_id}/answer")

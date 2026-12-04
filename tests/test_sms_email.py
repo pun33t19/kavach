@@ -157,6 +157,10 @@ def test_joining_sends_the_code_by_sms_and_email(app, client, channels):
     sms_, mail = channels
     joined = client.post("/api/participants", json=join_body(email=ME, contact_email=FAMILY_EMAIL))
     assert joined.status_code == 201
+    assert joined.json()["sent"] == [
+        {"via": "twilio_sms", "to": "•••••78"},
+        {"via": "email", "to": "a•••@example.com"},
+    ]
     assert sms_.sent[0][0] == REAL and mail.sent[0][0] == ME
     assert sms_.calls[0]["kind"] == mail.calls[0]["kind"] == "registration_code"
     rows = db(app, "SELECT provider, to_masked FROM alerts WHERE kind='registration_code'")
@@ -173,6 +177,31 @@ def test_without_an_email_only_the_phone_channels_are_used(app, client, channels
     sms_, mail = channels
     assert client.post("/api/participants", json=join_body(email="  ")).status_code == 201
     assert len(sms_.sent) == 1 and mail.sent == []
+
+
+def test_email_only_says_where_the_code_went(app, client):
+    """With email as the only live channel, the code screen names the masked address; without an
+    address the code is only in the demo inbox and nothing real is sent."""
+    mail = FakeWhatsApp(name="email", channel="email")
+    app.state.senders = [mail]
+    joined = client.post("/api/participants", json=join_body(email=ME)).json()
+    assert joined["sent"] == [{"via": "email", "to": "a•••@example.com"}]
+    resent = client.post("/api/devices/start", json={"customer_id": joined["customer_id"]}).json()
+    assert resent["sent"] == [{"via": "email", "to": "a•••@example.com"}]
+    assert len(mail.sent) == 2
+
+    other = client.post("/api/participants", json=join_body(phone="+919800000011")).json()
+    assert other["sent"] == [] and len(mail.sent) == 2
+    inbox = db(app, f"SELECT 1 FROM sms_outbox WHERE customer_id='{other['customer_id']}'")
+    assert inbox
+
+
+def test_a_failed_send_is_not_reported_as_sent(app, client):
+    failing = SimpleNamespace(
+        name="email", channel="email", send=lambda *a, **k: (None, "failed", "sign-in failed")
+    )
+    app.state.senders = [failing]
+    assert client.post("/api/participants", json=join_body(email=ME)).json()["sent"] == []
 
 
 def test_a_bad_email_is_refused_with_a_clear_message(client, channels):

@@ -84,14 +84,20 @@ async function sendCode() {
       method: "POST",
       body: JSON.stringify({ customer_id: registerCustomerId }),
     });
-    showCodeStep(result.to);
+    showCodeStep(result);
   } catch (error) {
     $("register-error").textContent = error.message;
   }
 }
 
-function showCodeStep(to) {
-  $("register-to").textContent = to;
+const SENT_VIA = { meta: "WhatsApp", twilio: "WhatsApp", twilio_sms: "SMS", email: "email" };
+
+// `sent` lists the live channels the code really went to (masked); the demo SMS inbox always has it.
+function showCodeStep(result) {
+  const live = (result.sent || []).map((s) => `by ${SENT_VIA[s.via] || s.via} to ${s.to}`);
+  $("register-sent").textContent = live.length
+    ? `Code sent ${live.join(" and ")} (also in the demo SMS inbox).`
+    : `Code sent by SMS to ${result.to}.`;
   $("register-code").value = "";
   $("register-step-customer").classList.add("hidden");
   $("register-step-join").classList.add("hidden");
@@ -106,7 +112,6 @@ async function openJoin() {
   try {
     const info = await api("/api/participants/info");
     $("join-hours").textContent = info.hours;
-    joinChannels = info.channels;
     const number = (info.whatsapp_number || "").replaceAll(" ", "\u00a0"); // keep it on one line
     const whatsapp = {
       meta: `For WhatsApp, first send "${info.join_phrase}" to ${number} from your phone and your trusted contact's phone (again if 24 hours pass); both numbers must be on the demo's test list.`,
@@ -125,7 +130,6 @@ async function openJoin() {
   }
 }
 
-let joinChannels = [];
 const CHANNEL_NAMES = { whatsapp: "WhatsApp", sms: "SMS", email: "email (if you add one)" };
 
 function channelList(channels) {
@@ -156,8 +160,7 @@ async function joinDemo(event) {
       }),
     });
     registerCustomerId = result.customer_id;
-    const via = joinChannels.length ? ` by ${channelList(joinChannels).replace(" (if you add one)", "")}` : "";
-    showCodeStep(`${result.to}${via} (also in the demo SMS inbox)`);
+    showCodeStep(result);
   } catch (error) {
     $("register-error").textContent = error.message;
   }
@@ -167,7 +170,7 @@ async function verifyCode() {
   $("register-error").textContent = "";
   const code = $("register-code").value.trim();
   if (!/^\d{6}$/.test(code)) {
-    $("register-error").textContent = "Enter the 6-digit code from the SMS.";
+    $("register-error").textContent = "Enter the 6-digit code you were sent.";
     return;
   }
   try {

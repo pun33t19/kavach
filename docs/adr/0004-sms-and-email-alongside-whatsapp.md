@@ -39,3 +39,9 @@ after 24 hours or on reset.
   SMS into India can be filtered by networks. A real bank would use its registered SMS header and its
   own mail domain (with SPF/DKIM).
 - Emails come from the demo's Gmail address, with a footer saying Demo Bank is not a real bank.
+
+## Update (5 Dec 2026)
+
+The Twilio trial turned out to allow only predefined SMS templates (error 572006) and no number of
+its own, so SMS is off and **email is the only live channel** for the demo. The SMS sender stays in
+the code, ready for an upgraded Twilio account or an Android-phone gateway later.

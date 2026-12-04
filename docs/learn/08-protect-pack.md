@@ -55,7 +55,18 @@ so the case card shows, for example, "trusted-contact alert to •••••10
 Joining the demo asks for an optional email for you and your trusted contact (masked, never logged,
 deleted after 24 hours, like the numbers).
 
-**Setting up SMS (Twilio trial).** Console → Phone Numbers → get a trial number → put it in
+**Status (5 Dec 2026): email is the only live channel.** New Twilio trials (the "One Console")
+cannot buy a number ("This feature is not available on a trial account") and reject free text from
+the shared trial number with error 572006 ("Trial accounts can only use predefined SMS templates").
+`KAVACH_TWILIO_SMS_FROM` stays empty, so the SMS sender is off. A free route for later: an Android
+phone as the SMS gateway (httpSMS or SMS Gateway for Android), which sends from its own SIM.
+
+The code screen names where the code really went, masked: "Code sent by email to a•••@gmail.com
+(also in the demo SMS inbox)". Without an email, or if the send failed, the code is only in the demo
+SMS inbox. `POST /api/participants` and `POST /api/devices/start` return this as `sent`
+(`[{"via": "email", "to": "a•••@gmail.com"}]`); failed sends are left out.
+
+**Setting up SMS (older Twilio trials only).** Console → Phone Numbers → get a trial number → put it in
 `KAVACH_TWILIO_SMS_FROM`. Verify every receiving phone under **Phone Numbers → Verified Caller IDs**
 (error 21608 otherwise). Turn on **India** under **Messaging → Settings → Geo permissions** (error
 21408 otherwise). Trial messages start with Twilio's "Sent from your Twilio trial account" prefix.
@@ -207,18 +218,21 @@ approved in each language).
    Then subscribe to the **messages** field.
 7. From each phone, send "Hi" to the test number.
 
-## Live test with two phones
+## Live test (email)
 
-1. With Meta: send "Hi" to the test number from phone A (you) and phone B (your "family"). (With
-   the Twilio trial instead, only one phone receives at a time: make phone B the active tester.)
-2. On phone A, open Demo Bank → **Or join the demo as yourself**: your name and number, age 60+,
-   phone B as the trusted contact, tick consent → the code arrives **on WhatsApp**.
+1. Put the demo Gmail address and its app password in `.env` (`KAVACH_EMAIL_USER`,
+   `KAVACH_EMAIL_APP_PASSWORD`), then restart the app (or redeploy).
+2. Open Demo Bank → **Or join the demo as yourself**: your name, number and email, age 60+, a
+   trusted contact with their email (your second inbox is fine), tick consent. The code screen says
+   "Code sent by email to y•••@…"; the email arrives with subject and demo footer.
 3. Verify, close the FD, answer the bank call (or tap "Yes" on the pause screen).
-4. On the laptop, open the case → **Confirm hold** → **Alert trusted contact on WhatsApp**.
-   Phone B gets the alert; the card shows queued → sent → delivered.
-5. **Open 1930 packet**, then **Send packet summary to contact**.
+4. On the laptop, open the case → **Confirm hold** → **Alert trusted contact**. The contact's inbox
+   gets the alert; the card shows "… via email: sent" ("sent" = Gmail accepted it).
+5. **Open 1930 packet**, then **Send packet summary to contact**: a second email to the contact.
 6. No-answer: start a new transfer and ignore the bank call for ~4 minutes; the case turns
    **No answer** with the recommendation.
+7. Failure check: a wrong app password shows "Email sign-in failed: check
+   KAVACH_EMAIL_APP_PASSWORD." on the card, and the code screen falls back to the demo SMS inbox.
 
 ## Known gaps
 

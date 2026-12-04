@@ -86,7 +86,7 @@ def test_registration_with_sms_code_binds_the_phone(app, staff):
     phone = TestClient(app, headers=ANDROID)
     assert phone.get("/api/devices/me").json() == {"device": None, "customer": None}
     started = phone.post("/api/devices/start", json={"customer_id": "C001"}).json()
-    assert started == {"status": "code_sent", "to": "•••••01"}
+    assert started == {"status": "code_sent", "to": "•••••01", "sent": []}
     code = latest_code(staff, "C001")
     response = phone.post("/api/devices/verify", json={"customer_id": "C001", "code": code})
     assert response.status_code == 200
