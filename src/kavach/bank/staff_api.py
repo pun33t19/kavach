@@ -192,7 +192,7 @@ def _send(
     numbers are made up and could belong to a stranger, so they always go to the demo outbox.
     """
     sender = request.app.state.alert_sender if live else alerts.Outbox()
-    provider_id, status, error = sender.send(to, body)
+    provider_id, status, error = sender.send(to, body, kind=kind)
     alert = _run(
         request,
         protect.record_alert,

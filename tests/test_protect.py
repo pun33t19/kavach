@@ -4,6 +4,7 @@ demo participants.
 A fake WhatsApp sender stands in for Twilio: nothing leaves the machine.
 """
 
+import json
 import re
 import sqlite3
 from datetime import timedelta
@@ -26,10 +27,12 @@ class FakeWhatsApp:
     def __init__(self, name="outbox", status="queued"):
         self.name = name
         self.sent = []
+        self.calls = []
         self.next_status = status
 
-    def send(self, to, body):
+    def send(self, to, body, *, kind="", fields=None):
         self.sent.append((to, body))
+        self.calls.append({"kind": kind, "fields": fields or {}})
         return f"SM{len(self.sent)}", "queued", None
 
     def status(self, provider_id):
@@ -106,6 +109,32 @@ def test_sandbox_errors_explain_the_24_hour_rule():
     assert alerts._explain(63016) == alerts.SANDBOX_HINT
     assert alerts._explain(63015) == alerts.SANDBOX_HINT
     assert alerts._explain(21608) == alerts.TRIAL_HINT
+    assert alerts._explain(21654) == alerts.TEMPLATE_HINT
+
+
+def test_twilio_sends_plain_text_without_a_template_and_the_template_when_set():
+    plain = alerts.TwilioWhatsApp("AC" + "0" * 32, "token", "+1 737 250 8034")
+    assert plain._content("registration_code", "Your code is 123456.", {"code": "123456"}) == {
+        "body": "Your code is 123456."
+    }
+
+    templated = alerts.TwilioWhatsApp(
+        "AC" + "0" * 32,
+        "token",
+        "+1 737 250 8034",
+        templates={"registration_code": "HXcode", "trusted_contact": "HXalert", "packet": ""},
+    )
+    code = templated._content("registration_code", "Your code is 123456.", {"code": "123456"})
+    assert code["content_sid"] == "HXcode"
+    assert json.loads(code["content_variables"]) == {"1": "Demo Bank", "2": "123456"}
+    assert "body" not in code
+
+    alert = templated._content("trusted_contact", "Demo Bank: A large transfer…", None)
+    assert alert["content_sid"] == "HXalert"
+    assert json.loads(alert["content_variables"]) == {"1": "Demo Bank: A large transfer…"}
+
+    # An empty template setting means plain text for that message type.
+    assert templated._content("packet", "Summary", None) == {"body": "Summary"}
 
 
 # --- the trusted-contact alert -----------------------------------------------------------------
@@ -301,6 +330,10 @@ def test_joining_sends_the_code_by_whatsapp_and_keeps_the_number_private(
     assert joined["to"] == "•••••78" and "_body" not in joined
     to, body = whatsapp.sent[0]
     assert to == REAL and re.search(r"\b\d{6}\b", body)
+    # The code is also passed on its own, for a Content Template's {{2}}, and matches the text.
+    call = whatsapp.calls[0]
+    assert call["kind"] == "registration_code" and call["fields"]["code"] in body
+    assert "_code" not in joined
     assert joined["customer_id"] not in {c["id"] for c in client.get("/api/customers").json()}
     profile = client.get(f"/api/customers/{joined['customer_id']}").json()
     assert profile["phone"] == "•••••78" and profile["trusted_contact_phone"] == "•••••10"

@@ -8,6 +8,7 @@ Two senders with one interface:
 Phone numbers are never logged. Texts never contain links: real fake-bank WhatsApps usually do.
 """
 
+import json
 import logging
 from typing import Protocol
 
@@ -94,10 +95,20 @@ def whatsapp_address(phone: str) -> str:
     return f"whatsapp:{digits}"
 
 
+# What each template's {{1}}, {{2}}… receive. Templates must be written with these placeholders.
+TEMPLATE_VARIABLES = {
+    "registration_code": ["Demo Bank", "code"],  # e.g. "Your {{1}} verification code is {{2}}."
+    "trusted_contact": ["body"],  # e.g. "{{1}}" (session template carrying the full alert text)
+    "packet": ["body"],
+}
+
+
 class Sender(Protocol):
     name: str
 
-    def send(self, to: str, body: str) -> tuple[str | None, str, str | None]:
+    def send(
+        self, to: str, body: str, *, kind: str = "", fields: dict | None = None
+    ) -> tuple[str | None, str, str | None]:
         """Send one message. Returns (provider_id, status, error)."""
         ...
 
@@ -111,7 +122,9 @@ class Outbox:
 
     name = "outbox"
 
-    def send(self, to: str, body: str) -> tuple[str | None, str, str | None]:
+    def send(
+        self, to: str, body: str, *, kind: str = "", fields: dict | None = None
+    ) -> tuple[str | None, str, str | None]:
         return None, "delivered", None
 
     def status(self, provider_id: str) -> tuple[str, str | None]:
@@ -122,6 +135,10 @@ SANDBOX_HINT = (
     "This phone has not messaged the WhatsApp sandbox in the last 24 hours: ask them to send the "
     "join phrase again."
 )
+TEMPLATE_HINT = (
+    "This WhatsApp sender accepts only Content Templates: set a template SID (HX…) for this message "
+    "type in KAVACH_TWILIO_TEMPLATE_* and redeploy."
+)
 TRIAL_HINT = (
     "Twilio trial: this number is not the active tester. On Twilio's Try WhatsApp page, select it as "
     "the tester (it must be a verified number) and send the join code from that phone."
@@ -131,18 +148,35 @@ TRIAL_HINT = (
 class TwilioWhatsApp:
     name = "twilio"
 
-    def __init__(self, account_sid: str, auth_token: str, from_: str):
+    def __init__(
+        self, account_sid: str, auth_token: str, from_: str, templates: dict | None = None
+    ):
         from twilio.rest import Client
 
         self._client = Client(account_sid, auth_token)
         self._from = whatsapp_address(from_.removeprefix("whatsapp:"))  # "+1 415 …" -> E.164
+        self._templates = {k: v for k, v in (templates or {}).items() if v}
 
-    def send(self, to: str, body: str) -> tuple[str | None, str, str | None]:
+    def _content(self, kind: str, body: str, fields: dict | None) -> dict:
+        """Plain text, or a Content Template with its variables when one is configured."""
+        sid = self._templates.get(kind)
+        if not sid:
+            return {"body": body}
+        values = (fields or {}) | {"body": body}
+        variables = {
+            str(i + 1): str(values.get(name, name))
+            for i, name in enumerate(TEMPLATE_VARIABLES.get(kind, ["body"]))
+        }
+        return {"content_sid": sid, "content_variables": json.dumps(variables)}
+
+    def send(
+        self, to: str, body: str, *, kind: str = "", fields: dict | None = None
+    ) -> tuple[str | None, str, str | None]:
         from twilio.base.exceptions import TwilioRestException
 
         try:
             message = self._client.messages.create(
-                from_=self._from, to=whatsapp_address(to), body=body
+                from_=self._from, to=whatsapp_address(to), **self._content(kind, body, fields)
             )
             return message.sid, message.status or "queued", None
         except TwilioRestException as exc:
@@ -167,12 +201,21 @@ def _explain(code) -> str:
         return SANDBOX_HINT
     if code in (21608, "21608"):
         return TRIAL_HINT
+    if code in (21654, "21654"):
+        return TEMPLATE_HINT
     return f"WhatsApp delivery failed (Twilio error {code})"
 
 
 def sender_from_settings(settings) -> Sender:
     if settings.twilio_account_sid and settings.twilio_auth_token:
         return TwilioWhatsApp(
-            settings.twilio_account_sid, settings.twilio_auth_token, settings.twilio_whatsapp_from
+            settings.twilio_account_sid,
+            settings.twilio_auth_token,
+            settings.twilio_whatsapp_from,
+            templates={
+                "registration_code": settings.twilio_template_code,
+                "trusted_contact": settings.twilio_template_alert,
+                "packet": settings.twilio_template_packet,
+            },
         )
     return Outbox()

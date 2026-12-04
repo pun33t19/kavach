@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     twilio_auth_token: str = Field(default="", repr=False)
     twilio_whatsapp_from: str = "whatsapp:+14155238886"
     twilio_join_phrase: str = ""  # e.g. "join quiet-river": shown on the join form
+    # Some WhatsApp senders (newer Twilio test numbers, any business-initiated message) accept only
+    # Content Templates. Set a template SID (HX...) per message type to send through it; without
+    # one, the message is sent as plain text. Variables: see alerts.TEMPLATE_VARIABLES.
+    twilio_template_code: str = ""
+    twilio_template_alert: str = ""
+    twilio_template_packet: str = ""
 
     # Bank-call retries when the customer does not answer (ticket 08). Demo mode is compressed.
     call_retries: int = 3

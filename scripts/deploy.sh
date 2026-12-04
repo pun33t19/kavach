@@ -39,6 +39,11 @@ if [ -n "$(env_value KAVACH_TWILIO_ACCOUNT_SID)" ]; then
   TWILIO_ENV="@KAVACH_TWILIO_ACCOUNT_SID=$(env_value KAVACH_TWILIO_ACCOUNT_SID)"
   TWILIO_ENV="$TWILIO_ENV@KAVACH_TWILIO_WHATSAPP_FROM=$(env_value KAVACH_TWILIO_WHATSAPP_FROM)"
   TWILIO_ENV="$TWILIO_ENV@KAVACH_TWILIO_JOIN_PHRASE=$(env_value KAVACH_TWILIO_JOIN_PHRASE)"
+  # Optional Content Template SIDs (HX...); senders that refuse plain text need them.
+  for name in CODE ALERT PACKET; do
+    value="$(env_value "KAVACH_TWILIO_TEMPLATE_$name")"
+    if [ -n "$value" ]; then TWILIO_ENV="$TWILIO_ENV@KAVACH_TWILIO_TEMPLATE_$name=$value"; fi
+  done
   SECRETS="$SECRETS,KAVACH_TWILIO_AUTH_TOKEN=kavach-twilio-auth-token:latest"
 fi
 

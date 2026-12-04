@@ -149,7 +149,12 @@ def _whatsapp_code(request: Request, result: dict, customer_id: str) -> None:
     if not result.get("_participant"):
         return
     sender = request.app.state.alert_sender
-    provider_id, status, error = sender.send(result["_phone"], result["_body"])
+    provider_id, status, error = sender.send(
+        result["_phone"],
+        result["_body"],
+        kind="registration_code",
+        fields={"code": result["_code"]},
+    )
     _run(
         request,
         protect.record_alert,

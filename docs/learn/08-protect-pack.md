@@ -69,7 +69,7 @@ the cited public advisories) and a timeline from the audit log. Buttons: **Call 
 cybercrime.gov.in**, **Print or save as PDF**. A test fails if any code ever sends a request to
 cybercrime.gov.in: filing is always a person's decision.
 
-## Tests (`tests/test_protect.py`, 27 tests, fake WhatsApp sender)
+## Tests (`tests/test_protect.py`, 28 tests, fake WhatsApp sender)
 
 | Area | What is proven |
 |---|---|
@@ -80,7 +80,8 @@ cybercrime.gov.in: filing is always a person's decision.
 | 1930 packet | Complaint fields present, no phone numbers in the API; summary goes to the chosen person; no code ever submits to cybercrime.gov.in |
 | No answer | Retries, then no-answer with priority and the recommendation; the contact can then be alerted without a hold; finished checks are never retried |
 | Participants | Consent and valid, distinct numbers required; code sent on WhatsApp; never listed publicly; numbers masked everywhere; rate limited; everything deleted after 24 hours |
-| Twilio errors | 63015/63016 explained as the 24-hour sandbox rule |
+| Twilio errors | 63015/63016 explained as the 24-hour sandbox rule; 21608 as the trial tester rule; 21654 as "templates only" |
+| Templates | Plain text without a template; with one, the template ID and its numbered values (the code on its own for the code template) |
 
 ### Twilio trial limits (from the Try WhatsApp page)
 
@@ -90,6 +91,30 @@ cybercrime.gov.in: filing is always a person's decision.
   switch recipients, select the other number on the Try WhatsApp page and send the join code from
   that phone. Twilio error 21608 (not a verified, active tester) is explained on the case card.
 - The free allowance is limited (98 messages at the time of writing).
+
+### Templates only (Twilio error 21654)
+
+The newer test sender **refuses plain text**: every message we sent failed with error 21654
+("ContentSid required"). It only sends **Content Templates**, pre-written messages with numbered
+blanks (`{{1}}`, `{{2}}`) that Twilio fills in. A trial account can't create its own templates (the
+Content API answers error 20003), so it can only use the samples Twilio provides on the Try WhatsApp
+page. Custom wording such as the family alert needs a paid (upgraded) account.
+
+How Kavach handles it (`alerts.TwilioWhatsApp._content`):
+
+| Setting | Message | Blanks filled with |
+|---|---|---|
+| `KAVACH_TWILIO_TEMPLATE_CODE` | registration code | `{{1}}` = "Demo Bank", `{{2}}` = the code |
+| `KAVACH_TWILIO_TEMPLATE_ALERT` | trusted-contact alert | `{{1}}` = the full alert text |
+| `KAVACH_TWILIO_TEMPLATE_PACKET` | 1930 packet summary | `{{1}}` = the full summary |
+
+If a setting is empty, that message goes as plain text (which works on the old shared sandbox and on
+a real business sender inside the 24-hour window). If Twilio still answers 21654, the case card says
+which setting to fill. Put the `HX…` IDs in `.env`; `scripts/deploy.sh` passes them to Cloud Run.
+
+Why this matters for a real bank: WhatsApp only lets a business start a conversation with an
+approved template, so a bank would register the alert wording as a template anyway (and get it
+approved in each language).
 
 ## Live test with two phones
 

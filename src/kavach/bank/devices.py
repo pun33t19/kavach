@@ -77,6 +77,7 @@ def start_registration(conn: sqlite3.Connection, customer_id: str, key: bytes) -
         # Internal: the route also sends this by WhatsApp to people who joined with a real number.
         "_body": f"Your Demo Bank verification code is {code}. Bank staff will never ask for this "
         "code.",
+        "_code": code,  # for a WhatsApp Content Template ({{2}})
         "_phone": customer["phone"],
         "_participant": bool(customer.get("participant")),
     }
