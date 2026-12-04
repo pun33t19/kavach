@@ -122,6 +122,10 @@ SANDBOX_HINT = (
     "This phone has not messaged the WhatsApp sandbox in the last 24 hours: ask them to send the "
     "join phrase again."
 )
+TRIAL_HINT = (
+    "Twilio trial: this number is not the active tester. On Twilio's Try WhatsApp page, select it as "
+    "the tester (it must be a verified number) and send the join code from that phone."
+)
 
 
 class TwilioWhatsApp:
@@ -161,6 +165,8 @@ def _explain(code) -> str:
     # 63016: outside the 24 h session window; 63015: the number never joined the sandbox.
     if code in (63015, 63016, "63015", "63016"):
         return SANDBOX_HINT
+    if code in (21608, "21608"):
+        return TRIAL_HINT
     return f"WhatsApp delivery failed (Twilio error {code})"
 
 

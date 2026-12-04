@@ -82,10 +82,21 @@ cybercrime.gov.in: filing is always a person's decision.
 | Participants | Consent and valid, distinct numbers required; code sent on WhatsApp; never listed publicly; numbers masked everywhere; rate limited; everything deleted after 24 hours |
 | Twilio errors | 63015/63016 explained as the 24-hour sandbox rule |
 
+### Twilio trial limits (from the Try WhatsApp page)
+
+- The sandbox sender on this account is **+1 737 250 8034** and the join code is
+  **join twilio-trial** (newer Twilio accounts no longer use the shared +1 415 523 8886).
+- A trial can only message **verified** numbers, and **only one tester is active at a time**. To
+  switch recipients, select the other number on the Try WhatsApp page and send the join code from
+  that phone. Twilio error 21608 (not a verified, active tester) is explained on the case card.
+- The free allowance is limited (98 messages at the time of writing).
+
 ## Live test with two phones
 
-1. Phone A (you) and phone B (your "family"): each sends the join phrase to the sandbox number on
-   WhatsApp.
+1. Because only one tester is active at a time: make **phone B (your "family")** the active tester
+   on Twilio's Try WhatsApp page and send the join code from phone B. Phone A gets its code from the
+   demo panel's SMS inbox (or make phone A the tester first to see the code arrive on WhatsApp, then
+   switch to phone B before step 4).
 2. On phone A, open Demo Bank → **Or join the demo as yourself**: your name and number, age 60+,
    phone B as the trusted contact, tick consent → the code arrives **on WhatsApp**.
 3. Verify, close the FD, answer the bank call (or tap "Yes" on the pause screen).

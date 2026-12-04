@@ -105,6 +105,7 @@ def test_indian_rupee_grouping_and_masking():
 def test_sandbox_errors_explain_the_24_hour_rule():
     assert alerts._explain(63016) == alerts.SANDBOX_HINT
     assert alerts._explain(63015) == alerts.SANDBOX_HINT
+    assert alerts._explain(21608) == alerts.TRIAL_HINT
 
 
 # --- the trusted-contact alert -----------------------------------------------------------------

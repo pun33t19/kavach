@@ -91,7 +91,7 @@ async function openJoin() {
     const info = await api("/api/participants/info");
     $("join-hours").textContent = info.hours;
     $("join-sandbox").textContent = info.live_whatsapp && info.join_phrase
-      ? `First, from your phone and your trusted contact's phone, send "${info.join_phrase}" on WhatsApp to ${info.sandbox_number}. That lets this demo message you.`
+      ? `First, send "${info.join_phrase}" on WhatsApp to ${info.sandbox_number} from the phone that should receive messages. On a Twilio trial only one verified phone receives at a time; your code is always in the demo SMS inbox too.`
       : "WhatsApp is not connected on this server: your code will appear in the demo panel's SMS inbox instead.";
   } catch {
     $("join-sandbox").textContent = "";
