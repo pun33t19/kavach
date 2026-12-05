@@ -7,7 +7,7 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 SCHEMA = """
@@ -166,7 +166,18 @@ CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never 
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS statement_history (  -- synthetic past entries for the statement only
+    id TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    at TEXT NOT NULL,
+    title TEXT NOT NULL,
+    channel TEXT NOT NULL,               -- UPI | Bank transfer | Credit | Interest
+    amount INTEGER NOT NULL              -- paise-free rupees: + money in, - money out
+);
 """
+
+
+INDIA = timezone(timedelta(hours=5, minutes=30), "IST")  # no daylight saving; no tz data needed
 
 
 def now() -> datetime:
@@ -275,6 +286,37 @@ SEED_UPI_IDS = {
 }
 
 
+# A few weeks of everyday account life, so a fresh customer's statement reads like a real one.
+# Display only: kept apart from `transfers`, so no rule ever counts these, and balances stay as
+# seeded. Each row: days ago, hour, title, channel, amount (+ in, - out).
+def _history_rows(shop: str, family: str, income: tuple[str, int]) -> list[tuple]:
+    return [
+        (1, 18, f"To {shop}", "UPI", -640),
+        (3, 11, "Electricity board", "Bank transfer", -2_340),
+        (5, 9, f"From {family}", "UPI", 3_000),
+        (8, 10, income[0], "Credit", income[1]),
+        (12, 17, f"To {shop}", "UPI", -1_180),
+        (16, 13, "Mobile recharge", "UPI", -299),
+        (21, 12, "FD interest", "Interest", 4_800),
+        (27, 19, f"To {shop}", "UPI", -920),
+    ]
+
+
+def seed_statement_history(
+    conn: sqlite3.Connection, customer_id: str, *, shop: str, family: str, age: int
+) -> None:
+    income = ("Pension credit", 38_000) if age >= 60 else ("Salary credit", 1_10_000)
+    today = now().astimezone(INDIA).replace(minute=5, second=0, microsecond=0)
+    for i, (days, hour, title, channel, amount) in enumerate(
+        _history_rows(shop, family, income), start=1
+    ):
+        at = (today - timedelta(days=days)).replace(hour=hour).astimezone(UTC)  # hour in IST
+        conn.execute(
+            "INSERT INTO statement_history VALUES (?,?,?,?,?,?)",
+            (f"H-{customer_id}-{i}", customer_id, iso(at), title, channel, amount),
+        )
+
+
 def _seed(conn: sqlite3.Connection) -> None:
     long_ago = iso(now() - timedelta(days=400))
     for row in SEED_CUSTOMERS:
@@ -303,6 +345,8 @@ def _seed(conn: sqlite3.Connection) -> None:
                 "INSERT INTO payees VALUES (?,?,?,?,?,?)",
                 (f"P{cid[1:]}-{i}", cid, name, "upi", upi_id, long_ago),
             )
+        (family, _), (shop, _) = SEED_UPI_IDS[cid]
+        seed_statement_history(conn, cid, shop=shop, family=family, age=row[2])
 
 
 def row_dict(row: sqlite3.Row | None) -> dict | None:

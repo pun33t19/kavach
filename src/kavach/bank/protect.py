@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from kavach.alerts import mask, rounded_amount, rupees
 from kavach.bank import checks as checks_module
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
-from kavach.bank.store import iso, now, row_dict
+from kavach.bank.store import iso, now, row_dict, seed_statement_history
 
 FINAL_CHECK_STATES = ("cleared", "clear_pending_ack", "escalated", "declined_consent")
 UNANSWERED_CALL_STATES = ("ringing", "declined", "busy", "missed")
@@ -322,6 +322,8 @@ def create_participant(
         "INSERT INTO payees VALUES (?,?,?,?,?,?)",
         (f"P-{short}-2", customer_id, "Local grocery", "upi", f"grocer{short}@okdemo", long_ago),
     )
+    # Synthetic history only: no real name (not even the trusted contact's) goes in the statement.
+    seed_statement_history(conn, customer_id, shop="Local grocery", family="Family", age=age)
     return customer_id
 
 
@@ -362,6 +364,7 @@ def purge_participants(conn: sqlite3.Connection, *, at: datetime | None = None) 
             "device_codes",
             "sms_outbox",
             "upi_ids",
+            "statement_history",
         ):
             conn.execute(f"DELETE FROM {table} WHERE customer_id=?", (cid,))  # noqa: S608 - fixed names
         conn.execute("DELETE FROM customers WHERE id=?", (cid,))

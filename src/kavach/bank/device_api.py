@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, field_validator
 from kavach import alerts, push
 from kavach.bank import devices, protect, security, store
 from kavach.bank.delivery import deliver
-from kavach.bank.service import BankError, get_customer
+from kavach.bank.service import BankError, get_customer, statement
 from kavach.bank.staff_api import Staff
 from kavach.config import Settings
 
@@ -247,6 +247,12 @@ def my_calls(device: Device, request: Request):
 
     maybe_tick(request)
     return _run(request, devices.ringing_calls, device["customer_id"])
+
+
+@router.get("/devices/me/statement")
+def my_statement(device: Device, request: Request):
+    """The account statement of the customer this phone is registered to, and nobody else's."""
+    return _run(request, statement, device["customer_id"])
 
 
 # --- Join the demo as yourself (invariant 6: consent, masked, deleted after 24 h) ---------------

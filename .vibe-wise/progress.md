@@ -26,6 +26,16 @@
   buttons keep their label and use aria-pressed. Concepts to quiz later: why vibration needs a
   prior tap; how a shared `view-transition-name` morphs two different elements.
 
+## Tab bar and account statement (follow-up to #13, 6 Dec 2026)
+- Learner asked for an account statement and a cleaner app split into sections, suggesting a
+  hamburger "or what iOS uses". AI gave feedback (tab bar keeps sections visible for older
+  customers) and asked; learner chose: bottom tab bar, 4 tabs (Home, Send, UPI, Statement), seeded
+  past history, and option A for genuine cases (staff hint line, no new money path).
+- AI explained: past entries in their own table so the UPI rules never count them; statement read
+  by device cookie, not customer id; participant history purged with them (invariant 6).
+- Concepts to quiz later: why display-only data must not share a table with data rules read; why
+  the endpoint takes the customer from the cookie; why tab switches don't animate.
+
 ## Branch entry point (ticket #7, 5 Dec 2026)
 - AI explained: one brain, several entry points; staff-side socket vs device cookie; teller's
   observation as evidence vs invariant 7. Learner asked for suggestions; AI proposed and learner

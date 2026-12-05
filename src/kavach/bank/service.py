@@ -39,6 +39,71 @@ def get_customer(conn: sqlite3.Connection, customer_id: str) -> dict:
     return customer
 
 
+# What a transfer's state means on the customer's statement. Executed needs no note; every other
+# state moved no money (yet), so the app shows the note and greys the amount.
+STATEMENT_STATUS = {
+    "cooling_off": "Paused for a safety check",
+    "declined_pending_verify": "Stopped for a safety check",
+    "declined_under_review": "Stopped: UPI ID under safety review",
+    "held": "Held by your bank",
+    "declined_verified": "Not paid: you can pay again",
+}
+
+
+def statement(conn: sqlite3.Connection, customer_id: str, *, limit: int = 100) -> dict:
+    """The savings statement: the customer's own transfers in every state, plus the synthetic past
+    entries, newest first. Amounts are + for money in and - for money out."""
+    customer = get_customer(conn, customer_id)
+    payees = {p["id"]: p for p in customer["payees"]}
+    entries = []
+    rows = conn.execute(
+        "SELECT * FROM transfers WHERE customer_id=? ORDER BY created_at DESC LIMIT ?",
+        (customer_id, limit),
+    )
+    for t in rows:
+        payee = payees.get(t["payee_id"])
+        if t["kind"] == "fd_closure":
+            # Proceeds go to savings (money in), or straight on to a payee (money out).
+            title = f"FD closure, to {payee['name']}" if payee else "FD closure"
+            amount = -t["amount"] if payee else t["amount"]
+            channel = "At the branch" if t["entry_point"] == "branch" else "Fixed deposit"
+        else:
+            title = f"To {payee['name']}" if payee else "Payment"
+            amount = -t["amount"]
+            channel = "UPI" if t["kind"] == "upi" else "Bank transfer"
+        entries.append(
+            {
+                "id": t["id"],
+                "at": t["created_at"],
+                "title": title,
+                "channel": channel,
+                "amount": amount,
+                "state": t["state"],
+                "done": t["state"] == "executed",
+                "status": STATEMENT_STATUS.get(t["state"]),
+            }
+        )
+    rows = conn.execute(
+        "SELECT * FROM statement_history WHERE customer_id=? ORDER BY at DESC LIMIT ?",
+        (customer_id, limit),
+    )
+    for h in rows:
+        entries.append(
+            {
+                "id": h["id"],
+                "at": h["at"],
+                "title": h["title"],
+                "channel": h["channel"],
+                "amount": h["amount"],
+                "state": "executed",
+                "done": True,
+                "status": None,
+            }
+        )
+    entries.sort(key=lambda e: e["at"], reverse=True)
+    return {"balance": customer["accounts"][0]["balance"], "entries": entries[:limit]}
+
+
 def list_customers(conn: sqlite3.Connection) -> list[dict]:
     """The synthetic demo customers. People who joined as themselves are never listed publicly."""
     rows = conn.execute("SELECT id, name, age, language FROM customers WHERE participant=0")

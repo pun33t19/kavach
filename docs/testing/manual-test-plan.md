@@ -130,22 +130,24 @@ Do the fresh start (0.5) first.
   - Expect on the home screen:
     - the savings balance ₹3,00,000 on a teal card;
     - one FD of ₹2,00,000 with **Close FD early**;
-    - **Send money** (To, Amount, Send);
-    - **Pay by UPI** with chips for his known IDs plus "New: cbi.verify@okdemo";
-    - **Add a payee**.
+    - **Recent activity**: the three latest entries, with a **Statement** link;
+    - a tab bar at the bottom edge: **Home**, **Send**, **UPI**, **Statement**, with Home marked.
+  - Expect: **Send** holds Send money (To, Amount, Send) and Add a payee; **UPI** holds Pay by UPI
+    with chips for his known IDs plus "New: cbi.verify@okdemo". Switching tabs is instant, and the
+    tapped tab gets a mint pill behind its icon.
 - [ ] 2. On the laptop the app sits in a phone frame. On the phone it fills the screen, with no
   sideways scrolling.
 
 **An ordinary transfer goes through**
 
-- [ ] 3. Send money → To **Electricity board** → ₹10,000 → **Send**.
+- [ ] 3. **Send** tab → To **Electricity board** → ₹10,000 → **Send**.
   - Expect: a done screen; back on home the balance reads ₹2,90,000.
 - [ ] 4. Staff console.
   - Expect: no new case.
 
 **Add a payee**
 
-- [ ] 5. Add a payee → Name "Test Shop", Account number / IFSC "XXXX9999 / HDFC0000001" → **Add payee**.
+- [ ] 5. **Send** tab → Add a payee → Name "Test Shop", Account number / IFSC "XXXX9999 / HDFC0000001" → **Add payee**.
   - Expect: it appears in Send money → To, marked "added today".
 
 **Rule: ₹50,000 or more to a payee added in the last 24 hours**
@@ -729,6 +731,44 @@ Tracing from this ticket is not built yet.
 
 - [ ] 22. Tab through the staff sign-in, case buttons and the customer app.
   - Expect: every control shows a clear focus ring at once.
+
+### Ticket 12b: tab bar and account statement (14-statement-and-tabs)
+
+**Statement (laptop and phone)**
+
+- [ ] 1. Fresh start. Register as **C001** → **Statement** tab.
+  - Expect: "Savings account, balance ₹1,20,000", then about four weeks of entries grouped by day
+    (Yesterday, then dates), newest first: UPI payments to Raju milk, the Electricity board bill,
+    "From Rohit Sharma (son)" and "Pension credit" in green with a plus sign, FD interest.
+  - The balance is still ₹1,20,000: the past entries are display only.
+- [ ] 2. Demo panel → Seed UPI history → C001 → **Two ₹95,000 payments yesterday**. Customer app →
+  Statement (or Home, then Statement again).
+  - Expect: two "To Rohit Sharma (son)" UPI entries of −₹95,000 under Yesterday.
+- [ ] 3. Home → **Close FD early**.
+  - Expect: the pause screen fills the phone and the **tab bar is gone**; it is also gone on the
+    call, live call, tap check and outcome screens.
+- [ ] 4. Answer the pause question → **Back to home**.
+  - Expect: the tab bar is back; Recent activity shows the FD closure first.
+- [ ] 5. **Statement**.
+  - Expect: under Today, "FD closure, to Electricity board", −₹8,00,000 in grey, with a peach note
+    "Paused for a safety check".
+- [ ] 6. Staff → Confirm hold on that case → customer app → Statement.
+  - Expect: the note now reads "Held by your bank". After a release it has no note and the amount
+    is no longer grey.
+- [ ] 7. UPI tab → New: cbi.verify@okdemo → ₹95,000 → Pay, then Statement.
+  - Expect: the UPI payment in grey with a peach note that starts "Stopped" (for a safety check, or
+    UPI ID under safety review).
+- [ ] 8. Second phone or private window registered as **C002**.
+  - Expect: only C002's own entries; nothing of C001's.
+- [ ] 9. Long statement: scroll to the bottom.
+  - Expect: the tab bar stays fixed at the bottom edge; on an iPhone it sits above the home
+    indicator.
+
+**Staff hint for genuine cases**
+
+- [ ] 10. Staff console → an open case.
+  - Expect under Confirm hold: "Think it's genuine? Confirm the hold; a branch manager or fraud-ops
+    officer can then release it with a reason."
 
 ### Ticket 13: simplification pass, security audit, docs and demo kit
 

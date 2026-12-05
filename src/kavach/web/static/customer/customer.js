@@ -6,8 +6,9 @@ import { createVoiceVisual } from "/customer/voice-visual.js";
 import { startRinging, stopRinging } from "/customer/ringer.js";
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ["register", "home", "paused", "waiting", "done", "call", "call-declined", "live",
-  "tap", "outcome"];
+const SCREENS = ["register", "home", "send", "upi", "statement", "paused", "waiting", "done", "call",
+  "call-declined", "live", "tap", "outcome"];
+const TABS = ["home", "send", "upi", "statement"]; // the tab bar's sections
 let customer = null;
 let currentTransfer = null;
 let currentCallId = null;
@@ -18,9 +19,18 @@ const seenCalls = new Set();
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-function show(name) {
+function show(name, { fromTab = false } = {}) {
   $("loading").classList.add("hidden");
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle("hidden", s !== name);
+  // The tab bar shows only on the four sections; the safety check and the call take the screen.
+  $("tabbar").classList.toggle("hidden", !TABS.includes(name));
+  for (const tab of $("tabbar").querySelectorAll("button")) {
+    if (tab.dataset.tab === name) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
+  // Switching tabs is instant, like a phone app's tab bar; other screen changes rise in.
+  document.querySelector(".phone").classList.toggle("tab-switch", fromTab);
+  if (name === "statement") loadStatement();
   window.scrollTo(0, 0);
   document.querySelector(".phone").scrollTop = 0; // the desktop phone frame scrolls inside itself
   // The phone's status bar turns dark with the full-screen call, like a real incoming call.
@@ -659,10 +669,12 @@ async function loadCustomer(id) {
     payeeSelect.append(option);
   }
   $("home-error").textContent = "";
+  $("send-error").textContent = "";
+  loadStatement(); // keeps the home screen's recent activity current
 }
 
-async function submitTransfer(body) {
-  $("home-error").textContent = "";
+async function submitTransfer(body, errorId) {
+  $(errorId).textContent = "";
   try {
     const transfer = await api("/api/transfers", {
       method: "POST",
@@ -677,7 +689,7 @@ async function submitTransfer(body) {
       showPaused(transfer);
     }
   } catch (error) {
-    $("home-error").textContent = error.message;
+    $(errorId).textContent = error.message;
   }
 }
 
@@ -690,7 +702,7 @@ function closeFd(fdId) {
     kind: "fd_closure",
     fd_id: fdId,
     payee_id: kind === "bank" ? $("send-payee").value : null,
-  });
+  }, "home-error");
 }
 
 function sendMoney() {
@@ -701,7 +713,7 @@ function sendMoney() {
     kind: isUpi ? "upi" : "bank_transfer",
     payee_id: option?.value,
     amount: Number($("send-amount").value),
-  });
+  }, "send-error");
 }
 
 // --- Pay by UPI (stands in for any UPI app) -----------------------------------------------------
@@ -754,7 +766,7 @@ async function payUpi(payment) {
       $("done-text").textContent = `${rupees(transfer.amount)} paid to ${body.upi_id}.`;
       show("done");
     } else if (transfer.state === "declined_under_review") {
-      show("home");
+      show("upi");
       $("upi-error").textContent =
         "Your bank has stopped payments to this UPI ID until a safety review is done. " +
         "Your money is safe in your account.";
@@ -805,7 +817,92 @@ async function addPayee() {
     $("payee-identifier").value = "";
     await loadCustomer(customer.id);
   } catch (error) {
-    $("home-error").textContent = error.message;
+    $("send-error").textContent = error.message;
+  }
+}
+
+// --- Account statement -------------------------------------------------------------------------
+
+// A transfer that is paused, held or stopped moved no money: its note gets the case's colour.
+const STATUS_TONE = {
+  cooling_off: "cooling_off",
+  declined_pending_verify: "cooling_off",
+  declined_under_review: "cooling_off",
+  held: "hold_confirmed",
+};
+
+const dayKey = (iso) => new Date(iso).toDateString();
+const timeOf = (iso) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+
+function dayLabel(iso) {
+  const day = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 24 * 3600 * 1000);
+  if (day.toDateString() === today.toDateString()) return "Today";
+  if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return day.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+function statementRow(entry, when) {
+  const li = document.createElement("li");
+  if (!entry.done) li.className = "not-done";
+  const main = document.createElement("span");
+  main.className = "st-main";
+  const title = document.createElement("span");
+  title.className = "st-title";
+  title.textContent = entry.title;
+  const meta = document.createElement("span");
+  meta.className = "st-meta";
+  meta.textContent = `${when}, ${entry.channel}`;
+  main.append(title, meta);
+  const side = document.createElement("span");
+  side.className = "st-side";
+  const amount = document.createElement("span");
+  amount.className = `money st-amount ${entry.amount > 0 ? "in" : "out"}`;
+  amount.textContent = `${entry.amount > 0 ? "+" : "−"}${rupees(Math.abs(entry.amount))}`;
+  side.append(amount);
+  if (entry.status) {
+    const note = document.createElement("span");
+    note.className = `badge ${STATUS_TONE[entry.state] || ""}`;
+    note.textContent = entry.status;
+    side.append(note);
+  }
+  li.append(main, side);
+  return li;
+}
+
+function renderStatement(data) {
+  $("statement-balance").textContent = rupees(data.balance);
+  const days = $("statement-days");
+  days.replaceChildren();
+  let list = null;
+  let current = "";
+  for (const entry of data.entries) {
+    if (dayKey(entry.at) !== current) {
+      current = dayKey(entry.at);
+      const group = document.createElement("section");
+      group.className = "statement-day";
+      const heading = document.createElement("h2");
+      heading.textContent = dayLabel(entry.at);
+      list = document.createElement("ul");
+      list.className = "list statement-list";
+      group.append(heading, list);
+      days.append(group);
+    }
+    list.append(statementRow(entry, timeOf(entry.at)));
+  }
+  $("statement-empty").classList.toggle("hidden", data.entries.length > 0);
+  $("recent-list").replaceChildren(
+    ...data.entries.slice(0, 3).map((entry) => statementRow(entry, dayLabel(entry.at))),
+  );
+}
+
+async function loadStatement() {
+  $("statement-error").textContent = "";
+  try {
+    renderStatement(await api("/api/devices/me/statement"));
+  } catch (error) {
+    $("statement-error").textContent = error.message;
   }
 }
 
@@ -856,6 +953,10 @@ async function init() {
     liveAttempt.cancelled = true;
     startTap(currentCallId);
   });
+  for (const tab of $("tabbar").querySelectorAll("button")) {
+    tab.addEventListener("click", () => show(tab.dataset.tab, { fromTab: true }));
+  }
+  $("recent-all").addEventListener("click", () => show("statement", { fromTab: true }));
   for (const button of document.querySelectorAll(".back-home")) {
     button.addEventListener("click", async () => {
       await loadCustomer(customer.id);

@@ -144,13 +144,37 @@
         <ul id="fd-list" class="list"></ul>
       </div>
       <div class="card stack">
-        <h2>Send money</h2>
+        <div class="row spread">
+          <h2>Recent activity</h2>
+          <button id="recent-all" class="link" type="button">Statement</button>
+        </div>
+        <ul id="recent-list" class="list statement-list"></ul>
+      </div>
+      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Send money: a bank transfer to a saved payee, and adding a payee -->
+    <section id="screen-send" class="screen stack hidden" aria-labelledby="send-title">
+      <h1 id="send-title">Send money</h1>
+      <div class="card stack">
         <label>To <select id="send-payee"></select></label>
         <label>Amount (₹) <input id="send-amount" type="number" min="1" inputmode="numeric"></label>
         <button class="primary" id="send-button" type="button">Send</button>
       </div>
+      <div class="well stack">
+        <h2>Add a payee</h2>
+        <label>Name <input id="payee-name" maxlength="80"></label>
+        <input id="payee-kind" type="hidden" value="bank">
+        <label>Account number / IFSC <input id="payee-identifier" maxlength="80"></label>
+        <button id="payee-button" type="button">Add payee</button>
+      </div>
+      <p id="send-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Pay by UPI (stands in for any UPI app) -->
+    <section id="screen-upi" class="screen stack hidden" aria-labelledby="upi-title">
+      <h1 id="upi-title">Pay by UPI</h1>
       <div class="card stack">
-        <h2>Pay by UPI</h2>
         <p class="muted small">Stands in for any UPI app: the payment request goes to your bank.</p>
         <div id="upi-picks" class="chips"></div>
         <label>UPI ID <input id="upi-id" maxlength="100" placeholder="name@bank" autocapitalize="none"
@@ -160,14 +184,17 @@
         <button class="primary" id="upi-button" type="button">Pay</button>
         <p id="upi-error" class="error" role="alert"></p>
       </div>
-      <div class="well stack">
-        <h2>Add a payee</h2>
-        <label>Name <input id="payee-name" maxlength="80"></label>
-        <input id="payee-kind" type="hidden" value="bank">
-        <label>Account number / IFSC <input id="payee-identifier" maxlength="80"></label>
-        <button id="payee-button" type="button">Add payee</button>
-      </div>
-      <p id="home-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Account statement: every payment, including those paused or stopped for a safety check -->
+    <section id="screen-statement" class="screen stack hidden" aria-labelledby="statement-title">
+      <header class="statement-head">
+        <h1 id="statement-title">Statement</h1>
+        <p class="muted">Savings account, balance <span class="money" id="statement-balance"></span></p>
+      </header>
+      <div id="statement-days" class="statement"></div>
+      <p id="statement-empty" class="muted hidden">No payments yet.</p>
+      <p id="statement-error" class="error" role="alert"></p>
     </section>
 
     <!-- Paused for a safety check -->
@@ -294,6 +321,15 @@
       <p class="muted center">Real officers never ask for money.</p>
       <button class="back-home" type="button">Back to home</button>
     </section>
+
+    <!-- The app's four sections, like a phone app's tab bar. Hidden on the safety-check and call
+         screens, which take the whole screen. -->
+    <nav id="tabbar" class="tabbar hidden" aria-label="Sections">
+      <button type="button" data-tab="home"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 3 2.5 11l1.3 1.5L5 11.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1v-8.5l1.2 1L21.5 11z"/></svg><span>Home</span></button>
+      <button type="button" data-tab="send"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3.4 20.4 21 12 3.4 3.6V10l12.6 2-12.6 2z"/></svg><span>Send</span></button>
+      <button type="button" data-tab="upi"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"/></svg><span>UPI</span></button>
+      <button type="button" data-tab="statement"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5zM8 12v2h8v-2zm0 4v2h8v-2z"/></svg><span>Statement</span></button>
+    </nav>
   </div>
 
   <script type="module" src="/customer/customer.js"></script>

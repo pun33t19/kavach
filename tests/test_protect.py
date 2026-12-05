@@ -356,6 +356,7 @@ def test_participants_are_deleted_after_24_hours(app, client, whatsapp, staff_cl
     monkeypatch.setattr(scheduler, "MIN_GAP_SECONDS", 0)
     cid = client.post("/api/participants", json=join_body()).json()["customer_id"]
     transfer = flagged(client, customer=cid, fd=f"FD-{cid[2:]}-1")
+    assert db(app, "SELECT 1 FROM statement_history WHERE customer_id=?", cid)  # seeded on join
     with sqlite3.connect(app.state.settings.db_path) as conn:
         conn.execute(
             "UPDATE customers SET expires_at=? WHERE id=?", (iso(now() - timedelta(minutes=1)), cid)
@@ -368,6 +369,7 @@ def test_participants_are_deleted_after_24_hours(app, client, whatsapp, staff_cl
         ("sms_outbox", "customer_id"),
         ("alerts", "customer_id"),
         ("upi_ids", "customer_id"),
+        ("statement_history", "customer_id"),
     ):
         assert db(app, f"SELECT 1 FROM {table} WHERE {column}=?", cid) == [], table
     assert db(app, "SELECT 1 FROM cases WHERE transfer_id=?", transfer["id"]) == []
