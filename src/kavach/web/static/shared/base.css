@@ -99,21 +99,27 @@ button, .button-link {
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
-button:hover, .button-link:hover { background: var(--color-paper-2); border-color: var(--color-ink-2); color: var(--color-ink); text-decoration: none; }
-button:active, .button-link:active { transform: translateY(1px); }
+@media (hover: hover) and (pointer: fine) {
+  button:hover, .button-link:hover { background: var(--color-paper-2); border-color: var(--color-ink-2); color: var(--color-ink); text-decoration: none; }
+}
+button:active, .button-link:active { transform: scale(0.97); }
 button:disabled, button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
 button.primary, .button-link.primary {
   background: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-accent-ink);
 }
-button.primary:hover, .button-link.primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); color: var(--color-accent-ink); }
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover, .button-link.primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); color: var(--color-accent-ink); }
+}
 button.danger {
   background: var(--color-danger);
   border-color: var(--color-danger);
   color: var(--color-accent-ink);
 }
-button.danger:hover { background: var(--color-danger-hover); border-color: var(--color-danger-hover); color: var(--color-accent-ink); }
+@media (hover: hover) and (pointer: fine) {
+  button.danger:hover { background: var(--color-danger-hover); border-color: var(--color-danger-hover); color: var(--color-accent-ink); }
+}
 button.link {
   min-height: var(--control-height);
   padding: 0 var(--space-xs);
@@ -239,11 +245,41 @@ input[type="checkbox"] {
 .tabs a:hover { background: var(--color-paper-3); color: var(--color-ink); }
 .tabs a[aria-current="page"] { background: var(--color-paper); color: var(--color-ink); box-shadow: var(--shadow-card); }
 
+/* Motion. Entrances only, 180 to 320ms, ease-out; nothing loops except a ringing call and the
+   voice visual while a call is live. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes arrive { from { background-color: var(--color-mint); } }
+.badge { transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+
+/* Voice visual: an orb for Kavach's voice, bars for the customer's. voice-visual.js drives the
+   transforms each frame while a call is live. */
+.voice-visual { display: grid; justify-items: center; gap: var(--space-sm); padding: var(--space-md) 0 var(--space-xs); }
+.vv-stage { position: relative; display: grid; place-items: center; width: 144px; height: 144px; }
+.vv-orb, .vv-ring { grid-area: 1 / 1; border-radius: 50%; }
+.vv-orb {
+  width: 92px; height: 92px;
+  background: radial-gradient(circle at 34% 30%, var(--color-field-2), var(--color-field) 72%);
+  box-shadow: var(--shadow-card);
+}
+.vv-ring { width: 92px; height: 92px; background: var(--color-mint); opacity: 0.18; }
+.vv-ring-outer { background: transparent; border: 2px solid var(--color-mint); opacity: 0; }
+.vv-bars { display: flex; align-items: center; gap: var(--space-xs); height: 32px; transition: opacity var(--dur-short) var(--ease-out); }
+.vv-bar { width: 6px; height: 32px; border-radius: 3px; background: var(--color-accent); transform: scaleY(0.14); opacity: 0.45; transition: opacity var(--dur-short) var(--ease-out); }
+.voice-visual[data-state="listening"] .vv-bar { opacity: 1; }
+.voice-visual[data-state="connecting"] .vv-orb { animation: vv-breathe 2.4s var(--ease-in-out) infinite; }
+.voice-visual[data-state="ended"] .vv-orb { opacity: 0.55; }
+@keyframes vv-breathe { 50% { transform: scale(0.93); opacity: 0.8; } }
+.voice-visual-s .vv-stage { width: 112px; height: 112px; }
+.voice-visual-s .vv-orb, .voice-visual-s .vv-ring { width: 68px; height: 68px; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  /* Fewer, gentler: entrances keep their fade and drop the movement; loops stop. */
+  @keyframes rise-in { from { opacity: 0; } }
+  @keyframes drop-in { from { opacity: 0; } }
+  @keyframes pop-in { from { opacity: 0; } }
+  .voice-visual[data-state="connecting"] .vv-orb { animation: none; }
+  button:active, .button-link:active { transform: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
 }

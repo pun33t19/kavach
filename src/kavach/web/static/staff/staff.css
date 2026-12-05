@@ -157,5 +157,13 @@
 /* Action log: a quiet timeline. */
 .actions { margin: 0; padding: 0; list-style: none; display: grid; font-size: var(--text-sm); color: var(--color-ink-2); }
 .actions li { padding: var(--space-xs) 0 var(--space-xs) var(--space-md); border-left: 2px solid var(--color-rule); }
+.actions time { display: block; font-size: var(--text-xs); color: var(--color-muted); }
 #case > .error:empty, #case > p.hidden + .error:empty { margin-top: 0; }
 .topbar button { min-height: var(--control-height-s); }
+
+/* Motion: a new case slides into the queue with a mint wash that fades, so a teller sees it arrive;
+   the sign-in card and live transcript lines rise in. */
+.queue li.is-new button { animation: rise-in 320ms var(--ease-out) backwards, arrive 1.6s var(--ease-out) backwards; }
+.login:not(.hidden) form { animation: pop-in 320ms var(--ease-out) backwards; }
+.counter-transcript li { animation: rise-in 180ms var(--ease-out) backwards; }
+.queue button { transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }

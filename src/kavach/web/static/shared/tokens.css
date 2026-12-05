@@ -9,6 +9,7 @@
   --text-title: 1.125rem; --text-section: 1.375rem; --text-display-s: 1.75rem;
   --text-display: 2.25rem; --text-figure: 2.5rem;
   --text-hero: clamp(3.5rem, 8vw, 6.5rem);
+  --text-section: clamp(2rem, 3.6vw, 3.25rem);
   --weight-regular: 400; --weight-medium: 500; --weight-bold: 700;
   --tracking-display: -0.03em; --tracking-title: -0.015em;
 

@@ -74,6 +74,9 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
     throw new MicUnavailable("cancelled");
   }
 
+  // Load the microphone module before opening the socket: no await may sit between opening the
+  // socket and attaching its handlers, or the first messages ("started", Kavach's first words) are lost.
+  await ctx.audioWorklet.addModule("/customer/mic-worklet.js");
   const scheme = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${scheme}://${location.host}${path}`);
   ws.binaryType = "arraybuffer";
@@ -81,6 +84,11 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
   // --- playback --------------------------------------------------------------------------------
   const output = ctx.createGain(); // one volume control for Kavach's voice, used for the fades
   output.connect(ctx.destination);
+  // Reads how loud Kavach is right now, for the voice visual. Listening only: it plays nothing.
+  const outLevel = ctx.createAnalyser();
+  outLevel.fftSize = 1024;
+  output.connect(outLevel);
+  const outSamples = new Float32Array(outLevel.fftSize);
   let playHead = 0;
   const playing = new Set();
   const isSpeaking = () => ctx.currentTime < playHead;
@@ -129,7 +137,6 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
   }
 
   // --- capture, silence detection and latency --------------------------------------------------
-  await ctx.audioWorklet.addModule("/customer/mic-worklet.js");
   const source = ctx.createMediaStreamSource(stream);
   const capture = new AudioWorkletNode(ctx, "mic-capture");
   const mute = ctx.createGain();
@@ -141,6 +148,7 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
   let speaking = false;
   let endOfSpeechAt = 0;
   let measured = true;
+  let micLevel = 0; // the customer's loudness, after the echo gate, for the voice visual
   capture.port.onmessage = (event) => {
     let samples = event.data;
     let energy = 0;
@@ -148,6 +156,7 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
     const rms = Math.sqrt(energy / samples.length);
     const now = performance.now();
     const kavachSpeaking = isSpeaking();
+    micLevel = kavachSpeaking && rms < BARGE_IN_RMS ? 0 : rms;
     // Echo gate: while Kavach speaks, send silence unless the customer is clearly talking over it.
     if (kavachSpeaking && rms < BARGE_IN_RMS) samples = new Float32Array(samples.length);
     if (rms > (kavachSpeaking ? BARGE_IN_RMS : VOICE_RMS)) {
@@ -192,6 +201,7 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
     finished = true;
     stream.getTracks().forEach((t) => t.stop());
     capture.port.onmessage = null;
+    micLevel = 0;
     // Let Kavach's last words finish playing before closing the audio output.
     const remaining = Math.max(0, playHead - ctx.currentTime);
     setTimeout(() => ctx.close().catch(() => {}), remaining * 1000 + 200);
@@ -203,6 +213,14 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
   ws.onerror = () => on.error?.("The call could not connect.");
 
   return {
+    // Loudness (RMS, 0 to about 0.5) of Kavach's voice and the customer's microphone, for the visual.
+    levels() {
+      if (ctx.state === "closed") return { kavach: 0, customer: 0 };
+      outLevel.getFloatTimeDomainData(outSamples);
+      let energy = 0;
+      for (const s of outSamples) energy += s * s;
+      return { kavach: Math.sqrt(energy / outSamples.length), customer: micLevel };
+    },
     hangUp() {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "hangup" }));
       stopPlayback();

@@ -2,6 +2,7 @@
 // code (simulated device binding); then it can allow alerts so the bank's call arrives as a push.
 import { PAUSE_COPY, rupees } from "/shared/i18n.js";
 import { createAudio, MicUnavailable, startVoiceCall } from "/customer/voice.js";
+import { createVoiceVisual } from "/customer/voice-visual.js";
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ["register", "home", "paused", "waiting", "done", "call", "call-declined", "live",
@@ -312,6 +313,7 @@ const OUTCOMES = {
     "No problem. The transfer stays paused and a bank officer will contact you."],
 };
 let liveCall = null;
+let liveVisual = null;
 let liveOutcome = null;
 let liveAttempt = { cancelled: false };
 const latencies = [];
@@ -336,6 +338,12 @@ function showOutcome(outcome, message) {
   show("outcome");
 }
 
+// Live transcription chunks often drop the space between words: put it back (as the server does).
+function joinChunks(before, chunk) {
+  if (before && chunk && !/\s$/.test(before) && !/^[\s.,!?;:)\u0964]/.test(chunk)) return `${before} ${chunk}`;
+  return before + chunk;
+}
+
 function addTranscript(speaker, text, final) {
   const list = $("live-transcript");
   let item = list.querySelector(`li.partial.${speaker}`);
@@ -349,7 +357,7 @@ function addTranscript(speaker, text, final) {
     item.textContent = text;
     item.classList.remove("partial");
   } else {
-    item.dataset.text += text;
+    item.dataset.text = joinChunks(item.dataset.text, text);
     item.textContent = item.dataset.text;
   }
   list.scrollTop = list.scrollHeight;
@@ -363,7 +371,7 @@ function onLiveMessage(data) {
   }
   else if (data.type === "transcript") addTranscript(data.speaker, data.text, data.final);
   else if (data.type === "assessment") {
-    const signals = data.signals?.length ? ` · ${data.signals.join(", ")}` : "";
+    const signals = data.signals?.length ? `; ${data.signals.join(", ")}` : "";
     $("hud-risk").textContent =
       data.status === "ok" ? `${data.level} (verified)${signals}` : "not verified: staff review";
     $("hud-emotion").textContent = data.emotion_cue || "none";
@@ -393,6 +401,8 @@ async function startLive(callId, audio) {
   $("live-error").textContent = "";
   $("live-tap").classList.remove("hidden");
   show("live");
+  liveVisual ??= createVoiceVisual($("live-visual"));
+  liveVisual.connecting();
   const attempt = (liveAttempt = { cancelled: false });
   try {
     const call = await startVoiceCall(callId, {
@@ -402,11 +412,14 @@ async function startLive(callId, audio) {
       error: (text) => ($("live-error").textContent = text),
       closed: () => {
         liveCall = null;
+        liveVisual.stop();
         if (!attempt.cancelled) showOutcome(liveOutcome || "escalated");
       },
     }, audio);
     liveCall = call;
+    liveVisual.attach(call);
   } catch (error) {
+    liveVisual.stop();
     if (attempt.cancelled) return;
     if (!(error instanceof MicUnavailable)) throw error;
     // Often the scammer's call is holding the microphone. The money stays paused either way.
@@ -534,7 +547,7 @@ async function loadCustomer(id) {
     const option = document.createElement("option");
     option.value = p.id;
     const isNew = Date.now() - new Date(p.added_at).getTime() < 24 * 3600 * 1000;
-    option.textContent = `${p.name} · ${p.identifier}${p.kind === "upi" ? " (UPI)" : ""}${isNew ? " · added today" : ""}`;
+    option.textContent = `${p.name}, ${p.identifier}${p.kind === "upi" ? " (UPI)" : ""}${isNew ? ", added today" : ""}`;
     option.dataset.kind = p.kind;
     payeeSelect.append(option);
   }

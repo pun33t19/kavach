@@ -46,3 +46,7 @@
   .demo .card, .demo .well { padding: var(--space-md); }
   .seed-buttons button { padding-inline: var(--space-md); font-size: var(--text-sm); }
 }
+
+/* Motion: a message that just arrived rises in with a mint wash, like a notification landing. */
+.sms li.is-new { animation: rise-in 320ms var(--ease-out) backwards, arrive 1.6s var(--ease-out) backwards; }
+[role="status"]:not(:empty) { animation: rise-in var(--dur-short) var(--ease-out) backwards; }

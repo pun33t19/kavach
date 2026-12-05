@@ -113,8 +113,21 @@ header p { margin: 0; }
 /* Incoming call screen */
 .call { padding-top: var(--space-xl); }
 .call h1 { font-size: var(--text-2xl); }
-.call-avatar { display: grid; place-items: center; margin: var(--space-md) 0; }
-.call-avatar img { border-radius: 28px; box-shadow: 0 0 0 8px var(--color-paper-2), 0 0 0 16px var(--color-paper-3); }
+.call-avatar { position: relative; display: grid; place-items: center; margin: var(--space-xl) 0 var(--space-lg); }
+.call-avatar img { position: relative; border-radius: 28px; }
+/* Ringing: two ripples leave the bank's icon, half a beat apart, while the call screen is open. */
+.call-avatar::before, .call-avatar::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  border: 2px solid var(--color-ok);
+  animation: ring-out 1.8s var(--ease-out) infinite;
+}
+.call-avatar::after { animation-delay: 0.9s; }
+.call-avatar img { grid-area: 1 / 1; }
+@keyframes ring-out { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
 .call-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); margin-top: var(--space-xl); }
 .call-actions button { min-height: 56px; font-weight: var(--weight-bold); }
 button.answer { background: var(--color-ok); border-color: var(--color-ok); color: var(--color-accent-ink); }
@@ -170,3 +183,26 @@ label.consent input { margin-top: 2px; }
   background: var(--color-paper-2);
 }
 .chips button.new { background: var(--color-peach-2); border-color: var(--color-peach); color: var(--color-peach-ink); }
+
+/* Motion: each screen arrives with a short rise; the paused screen builds in order, because it is
+   the moment the customer must read. */
+.screen:not(.hidden) { animation: rise-in var(--dur-short) var(--ease-out) backwards; }
+#screen-paused:not(.hidden) { animation: none; }
+#screen-paused:not(.hidden) > * { animation: rise-in 320ms var(--ease-out) backwards; }
+#screen-paused > :nth-child(2) { animation-delay: 50ms; }
+#screen-paused > :nth-child(3) { animation-delay: 90ms; }
+#screen-paused > :nth-child(4) { animation-delay: 130ms; }
+#screen-paused > :nth-child(5) { animation-delay: 170ms; }
+#screen-paused > :nth-child(n+6) { animation-delay: 210ms; }
+.call-banner:not(.hidden) { animation: drop-in var(--dur-short) var(--ease-out) backwards; }
+#screen-outcome:not(.hidden) #outcome-banner,
+#screen-waiting:not(.hidden) .banner,
+#screen-done:not(.hidden) .banner { animation: pop-in 320ms var(--ease-out) 60ms backwards; }
+.transcript li { animation: rise-in 180ms var(--ease-out) backwards; }
+.chips button { transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .call-avatar::before, .call-avatar::after { animation: none; opacity: 0.35; }
+}
+.live-head { flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+.live-head strong { white-space: nowrap; }
+.badge-live { white-space: normal; padding-block: var(--space-2xs); line-height: 1.3; }

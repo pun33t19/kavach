@@ -111,6 +111,13 @@
   <script type="module">
     const $ = (id) => document.getElementById(id);
     let signedIn = true;
+    // Messages already shown, so only a message that just arrived rises in.
+    const seen = { sms: new Set(), alerts: new Set() };
+    const primed = { sms: false, alerts: false };
+    function markNew(li, kind, key) {
+      if (primed[kind] && !seen[kind].has(key)) li.classList.add("is-new");
+      seen[kind].add(key);
+    }
 
     async function call(path, options = {}) {
       const response = await fetch(path, {
@@ -142,12 +149,14 @@
         const meta = document.createElement("div");
         meta.className = "meta";
         const when = new Date(m.sent_at).toLocaleTimeString("en-IN", { timeStyle: "short" });
-        meta.textContent = `To ${m.customer_name} (${m.to_phone}) · ${when}`;
+        meta.textContent = `To ${m.customer_name} (${m.to_phone}), ${when}`;
         const body = document.createElement("div");
         body.textContent = m.body;
         li.append(meta, body);
+        markNew(li, "sms", `${m.sent_at}|${m.body}`);
         list.append(li);
       }
+      primed.sms = true;
     }
 
     async function refreshAlerts() {
@@ -174,7 +183,7 @@
         meta.className = "meta";
         const when = new Date(a.created_at).toLocaleTimeString("en-IN", { timeStyle: "short" });
         const via = live[a.provider] || "demo outbox";
-        meta.textContent = `${a.kind.replaceAll("_", " ")} to ${a.to_masked} · ${via} · ${a.status} · ${when}`;
+        meta.textContent = `${a.kind.replaceAll("_", " ")} to ${a.to_masked} via ${via}: ${a.status}, ${when}`;
         const body = document.createElement("div");
         body.textContent = a.body;
         li.append(meta, body);
@@ -184,8 +193,10 @@
           err.textContent = a.error;
           li.append(err);
         }
+        markNew(li, "alerts", `${a.created_at}|${a.kind}|${a.to_masked}`);
         list.append(li);
       }
+      primed.alerts = true;
     }
 
     async function loadCustomers() {

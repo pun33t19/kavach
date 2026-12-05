@@ -29,7 +29,7 @@
   <main>
     <p class="muted no-print"><a href="/staff/">Back to the staff console</a></p>
     <h1>Cybercrime complaint packet</h1>
-    <p class="muted">Case <strong id="case-id"></strong> · prepared by the bank for the customer or
+    <p class="muted">Case <strong id="case-id"></strong>, prepared by the bank for the customer or
       family to file</p>
     <p class="notice">Kavach does not file this complaint. A person files it by calling
       <strong>1930</strong> (National Cyber Crime Helpline) or on <strong>cybercrime.gov.in</strong>
@@ -113,7 +113,7 @@
       if (!p.evidence.signals.length) $("evidence").append("No voice-check signals recorded.");
       for (const e of p.timeline) {
         const li = document.createElement("li");
-        li.textContent = `${new Date(e.at).toLocaleString("en-IN")} · ${e.action.replaceAll("_", " ")} · ${e.by}`;
+        li.textContent = `${new Date(e.at).toLocaleString("en-IN")}: ${e.action.replaceAll("_", " ")} by ${e.by}`;
         $("timeline").append(li);
       }
     }

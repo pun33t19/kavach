@@ -2,9 +2,12 @@
 // single-use confirmation token for this case and action, then send it to the hold executor.
 import { rupees } from "/shared/i18n.js";
 import { createAudio, startVoiceCall } from "/customer/voice.js";
+import { createVoiceVisual } from "/customer/voice-visual.js";
 
 const $ = (id) => document.getElementById(id);
 let me = null;
+const seenCases = new Set(); // case ids already shown, so only a new case animates in
+let queuePrimed = false;
 let selectedCaseId = null;
 let pollTimer = null;
 let lastQueue = "";
@@ -58,6 +61,20 @@ const ACTION_LABELS = {
   trusted_contact_sent: "Trusted contact alerted on WhatsApp",
   packet_sent: "1930 packet summary sent on WhatsApp",
 };
+// Codes the system writes as a reason, in words. A reason a staff member typed is shown as typed.
+const REASON_LABELS = {
+  risk_high: "high risk",
+  not_verified_low: "not a verified low risk, so it cannot clear",
+  earlier_concern: "an earlier answer raised concern",
+  assessment_timeout: "the risk check took too long",
+  screening_unavailable: "screening was unavailable",
+  no_consent: "no consent",
+  teller_observed_on_call: "the teller saw the customer on a call",
+  call_ended_without_decision: "the call ended before a decision",
+  busy: "microphone busy",
+  denied: "microphone blocked",
+  unsupported: "no microphone on this device",
+};
 const ALERT_KINDS = { trusted_contact: "Trusted-contact alert", packet: "1930 packet summary" };
 
 async function api(path, options = {}) {
@@ -93,7 +110,7 @@ function signedOut(message = "") {
 
 function signedIn(staff) {
   me = staff;
-  $("me").textContent = `${staff.name} · ${ROLE_LABELS[staff.role] || staff.role} · ${staff.branch}`;
+  $("me").textContent = `${staff.name}, ${ROLE_LABELS[staff.role] || staff.role}, ${staff.branch}`;
   showScreen("console");
   refreshQueue();
   clearInterval(pollTimer);
@@ -155,6 +172,8 @@ async function refreshQueue() {
   $("queue-empty").classList.toggle("hidden", cases.length > 0);
   for (const c of cases) {
     const item = document.createElement("li");
+    if (queuePrimed && !seenCases.has(c.id)) item.classList.add("is-new"); // slides in once
+    seenCases.add(c.id);
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("aria-current", String(c.id === selectedCaseId));
@@ -175,13 +194,14 @@ async function refreshQueue() {
     detail.className = "muted";
     const atCounter = c.entry_point === "branch" && c.state === "open";
     detail.textContent =
-      `${KIND_LABELS[c.kind] || c.kind} · ${rupees(c.amount)}` +
-      (atCounter ? " · at the counter: Kavach check recommended" : "");
+      `${KIND_LABELS[c.kind] || c.kind}, ${rupees(c.amount)}` +
+      (atCounter ? ", at the counter: Kavach check recommended" : "");
     button.append(top, detail);
     button.addEventListener("click", () => openCase(c.id));
     item.append(button);
     list.append(item);
   }
+  queuePrimed = true;
 }
 
 async function openCase(caseId) {
@@ -190,16 +210,28 @@ async function openCase(caseId) {
   $("release-reason").value = "";
   try {
     renderCase(await api(`/api/staff/cases/${encodeURIComponent(caseId)}`));
+    revealCase();
   } catch (error) {
     $("case-error").textContent = error.message;
   }
   refreshQueue();
 }
 
+// Opening a case: the card settles in (180ms) so the switch from one case to another is visible.
+// Only on a teller's click, never on the 5-second refresh.
+function revealCase() {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("case").animate(
+    still ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+    { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  );
+}
+
 // --- Counter check at the branch (ticket #7) ----------------------------------------------------
 
 let queueFilter = "all";
 let counterCall = null;
+let counterVisual = null;
 let counterCaseId = null;
 const RISK_LABELS = { low: "low", medium: "medium", high: "high" };
 
@@ -264,6 +296,9 @@ async function startCounterCheck() {
   $("counter-risk").textContent = "waiting";
   $("counter-prompt").textContent = "waiting";
   $("counter-status").textContent = "Connecting…";
+  counterVisual ??= createVoiceVisual($("counter-visual"));
+  counterVisual.connecting();
+  $("counter-visual").classList.remove("hidden");
   try {
     counterCall = await startVoiceCall(
       caseId,
@@ -272,15 +307,18 @@ async function startCounterCheck() {
         error: (text) => ($("counter-status").textContent = text),
         closed: () => {
           counterCall = null;
+          counterVisual.stop();
           refreshOpenCase();
         },
       },
       ctx,
       `/api/staff/cases/${encodeURIComponent(caseId)}/voice`,
     );
+    counterVisual.attach(counterCall);
     refreshOpenCase();
   } catch (error) {
     counterCall = null;
+    counterVisual.stop();
     $("counter-status").textContent =
       error.reason === "denied" ? "Allow the microphone to run the check." : "The microphone is not available.";
   }
@@ -310,14 +348,14 @@ function renderCase(c) {
   $("case-state").className = `badge ${c.state}`;
   $("case-state").textContent = STATE_LABELS[c.state] || c.state;
   $("case-customer").textContent =
-    `${c.customer.name}, ${c.customer.age} · language: ${c.customer.language}`;
+    `${c.customer.name}, ${c.customer.age}, language: ${c.customer.language}`;
   $("case-transfer").textContent =
-    `${KIND_LABELS[t.kind] || t.kind} via ${t.entry_point} · ${t.state.replaceAll("_", " ")}`;
+    `${KIND_LABELS[t.kind] || t.kind} via ${t.entry_point}, ${t.state.replaceAll("_", " ")}`;
   $("case-amount").textContent = rupees(t.amount);
   const UPI_STATE = {
-    review: " · UPI ID under review: payments to it are stopped",
-    blocked: " · UPI ID blocked by staff",
-    verified: " · UPI ID verified: the customer can pay it again",
+    review: "; UPI ID under review: payments to it are stopped",
+    blocked: "; UPI ID blocked by staff",
+    verified: "; UPI ID verified: the customer can pay it again",
   };
   $("case-payee").textContent = c.payee
     ? `${c.payee.name} (${c.payee.identifier})${UPI_STATE[c.payee.upi_state] || ""}`
@@ -357,9 +395,14 @@ function renderCase(c) {
     const li = document.createElement("li");
     const when = new Date(a.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
     const who = a.actor_role ? `${a.actor_name} (${ROLE_LABELS[a.actor_role] || a.actor_role})` : a.actor_name;
-    let text = `${when} · ${ACTION_LABELS[a.action] || a.action} by ${who}`;
-    if (a.detail && a.detail.reason) text += ` · reason: "${a.detail.reason}"`;
-    li.textContent = text;
+    let text = `${ACTION_LABELS[a.action] || a.action} by ${who}`;
+    const reason = a.detail && a.detail.reason;
+    const coded = a.action === "check_escalated" || a.action === "bank_call_busy";
+    if (reason) text += coded && REASON_LABELS[reason] ? `: ${REASON_LABELS[reason]}` : `, reason: "${reason}"`;
+    const time = document.createElement("time");
+    time.dateTime = a.at;
+    time.textContent = when;
+    li.append(time, " ", text);
     actions.append(li);
   }
 }
@@ -380,7 +423,7 @@ function renderProtect(c) {
     status.textContent = a.status;
     const via = VIA[a.provider] || a.provider;
     li.append(`${ALERT_KINDS[a.kind]} to ${a.to_masked} via ${via}: `, status);
-    if (a.error) li.append(` · ${a.error}`);
+    if (a.error) li.append(` (${a.error})`);
     list.append(li);
   }
 }
@@ -405,6 +448,13 @@ async function protectAction(button, path, body) {
   }
 }
 
+// "2024-10-06" as "6 Oct 2024": reads the Indian way and never breaks at a hyphen.
+function citedOn(date) {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 function renderCheck(checks) {
   const panel = $("check-panel");
   const check = checks.length ? checks[checks.length - 1] : null;
@@ -414,7 +464,7 @@ function renderCheck(checks) {
   const level = a ? (a.status === "ok" ? `${a.level} risk (verified)` : "not verified") : "no assessment";
   $("check-summary").textContent =
     `${CHANNEL_LABELS[check.channel] || check.channel}: ${CHECK_LABELS[check.state] || check.state}` +
-    ` · ${level}${a && a.emotion_cue ? ` · emotion: ${a.emotion_cue}` : ""}`;
+    `, ${level}${a && a.emotion_cue ? `, emotion: ${a.emotion_cue}` : ""}`;
   $("check-prompt").textContent = a?.staff_prompt || "";
   $("check-prompt").classList.toggle("hidden", !a?.staff_prompt);
   const list = $("check-signals");
@@ -448,14 +498,14 @@ function renderCheck(checks) {
     s.advisory_ids.forEach((id, i) => {
       const adv = advisories[id];
       const link = document.createElement("a");
-      link.textContent = adv ? `${adv.issuer}, ${adv.date}` : id;
+      link.textContent = adv ? `${adv.issuer}, ${citedOn(adv.date)}` : id;
       if (adv) {
         link.href = adv.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.title = adv.title;
       }
-      if (i) cites.append(" · ");
+      if (i) cites.append("; ");
       cites.append(link);
     });
     li.append(type, " ", quote, cites);
