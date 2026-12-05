@@ -115,6 +115,11 @@ def test_email_failures_are_explained_and_nothing_private_is_logged(smtp, caplog
     assert ME not in caplog.text and "app-pass" not in caplog.text
 
 
+def test_an_app_password_pasted_with_spaces_still_works(tmp_path):
+    settings = make_settings(tmp_path, email_app_password="abcd efgh ijkl mnop")
+    assert settings.email_app_password == "abcdefghijklmnop"
+
+
 def test_masking_and_validation_of_email_addresses():
     assert alerts.mask("priya@gmail.com") == "p•••@gmail.com"
     assert alerts.valid_email("a.b+c@mail.example.co.in")

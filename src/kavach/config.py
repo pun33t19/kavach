@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -91,6 +91,12 @@ class Settings(BaseSettings):
     email_smtp_host: str = "smtp.gmail.com"
     email_smtp_port: int = 465
     email_from_name: str = "Demo Bank (Kavach demo)"
+
+    @field_validator("email_app_password")
+    @classmethod
+    def _no_spaces(cls, value: str) -> str:
+        """Google shows app passwords as "abcd efgh ijkl mnop", and people paste them so."""
+        return value.replace(" ", "")
 
     # Bank-call retries when the customer does not answer (ticket 08). Demo mode is compressed.
     call_retries: int = 3
