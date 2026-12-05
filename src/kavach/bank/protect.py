@@ -130,6 +130,7 @@ def contact_alert_facts(conn: sqlite3.Connection, case_id: str) -> dict:
         "email": customer.get("trusted_contact_email"),
         "language": customer["trusted_contact_language"] or customer["language"],
         "customer": customer["name"],
+        "relation": customer.get("relation_to_contact"),
         "customer_id": customer["id"],
         "participant": bool(customer["participant"]),
         "amount": rounded_amount(transfer["amount"]),
@@ -204,6 +205,7 @@ def packet(conn: sqlite3.Connection, case_id: str) -> dict:
         "customer_phone": customer["phone"],
         "contact_email": customer.get("trusted_contact_email"),
         "customer_email": customer.get("email"),
+        "relation_to_contact": customer.get("relation_to_contact"),
     }
 
 
@@ -272,14 +274,15 @@ def create_participant(
     hours: int,
     email: str | None = None,
     contact_email: str | None = None,
+    relation_to_contact: str | None = None,
 ) -> str:
     customer_id = f"J-{uuid.uuid4().hex[:6]}"
     at = now()
     conn.execute(
         "INSERT INTO customers (id, name, age, language, phone, usual_max_transfer,"
         " trusted_contact_name, trusted_contact_relation, trusted_contact_phone,"
-        " trusted_contact_language, email, trusted_contact_email, participant, expires_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
+        " trusted_contact_language, email, trusted_contact_email, relation_to_contact,"
+        " participant, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
         (
             customer_id,
             name,
@@ -293,6 +296,7 @@ def create_participant(
             language,
             email,
             contact_email,
+            relation_to_contact,
             iso(at + timedelta(hours=hours)),
         ),
     )

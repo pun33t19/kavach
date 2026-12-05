@@ -54,6 +54,24 @@
         <label>Age <input id="join-age" type="number" min="18" max="110" value="65" inputmode="numeric"
           required></label>
         <label>Trusted contact's name <input id="join-contact-name" maxlength="60" required></label>
+        <label><span>To your trusted contact, you are their… <span class="muted">(optional)</span></span>
+          <select id="join-relation">
+            <option value="">Prefer not to say</option>
+            <option value="father">Father</option>
+            <option value="mother">Mother</option>
+            <option value="husband">Husband</option>
+            <option value="wife">Wife</option>
+            <option value="son">Son</option>
+            <option value="daughter">Daughter</option>
+            <option value="brother">Brother</option>
+            <option value="sister">Sister</option>
+            <option value="grandfather">Grandfather</option>
+            <option value="grandmother">Grandmother</option>
+            <option value="friend_male">Friend (male)</option>
+            <option value="friend_female">Friend (female)</option>
+          </select></label>
+        <p class="muted small">Their alert then says, for example, "your father Suresh". If your son is
+          your trusted contact, choose Father.</p>
         <label>Trusted contact's mobile number <input id="join-contact-phone" inputmode="tel"
           placeholder="+919876543210" required></label>
         <label><span>Trusted contact's email <span class="muted">(optional)</span></span> <input

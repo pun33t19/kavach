@@ -30,9 +30,9 @@ code touches them.
    the check goes to staff for manual verification and the money stays paused.
 6. **Synthetic data and public advisories only**, with one exception: a person may opt in to join the
    demo as themselves (name, mobile number, optional email, language, age, trusted contact's name,
-   number and optional email). That needs an explicit consent checkbox; numbers and email addresses
-   are masked in every UI and never logged; their records are deleted on demo reset and automatically
-   after 24 hours. Only these people get real WhatsApp, SMS or email messages. No real bank-customer
+   number and optional email, and optionally what they are to that contact, from a fixed list). That
+   needs an explicit consent checkbox; numbers and email addresses are masked in every UI and never
+   logged; their records are deleted on demo reset and automatically after 24 hours. Only these people get real WhatsApp, SMS or email messages. No real bank-customer
    data, no employer data or code.
 7. **Every risk flag cites an advisory** from the advisory corpus; flags without a valid citation are
    rejected in code.

@@ -26,34 +26,34 @@ log = logging.getLogger("kavach.alerts")
 
 # The trusted-contact alert (learner's decision). Native speakers must review the translations.
 TRUSTED_CONTACT = {
-    "en": "Demo Bank: A large transfer (about {amount}) from {customer}'s account has been stopped "
+    "en": "Demo Bank: A large transfer (about {amount}) from {who}'s account has been stopped "
     "for a safety check. People pretending to be police or CBI may be pressuring {customer}. Please "
     "call or visit {customer} now; real police never ask for money on calls. We will never ask you "
     "for money, an OTP or to click a link. To confirm this message, call your bank on {number} and "
     "quote case {case}. If any money has already been sent, call 1930.",
-    "hinglish": "Demo Bank: {customer} ke account se lagbhag {amount} ka ek bada transfer suraksha "
+    "hinglish": "Demo Bank: {who} ke account se lagbhag {amount} ka ek bada transfer suraksha "
     "jaanch ke liye roka gaya hai. Ho sakta hai police ya CBI ban kar kuch log {customer} par dabav "
     "daal rahe hon. Kripya abhi unhe call karein ya milne jaayein; asli police kabhi call par paise "
     "nahi maangti. Hum kabhi aapse paise, OTP ya link click karne ko nahi kahenge. Is message ki "
     "pushti ke liye bank ko {number} par call karein aur case {case} batayein. Agar paise pehle hi "
     "bhej diye gaye hain, toh turant 1930 par call karein.",
-    "hi": "डेमो बैंक: {customer} के खाते से लगभग {amount} का एक बड़ा ट्रांसफ़र सुरक्षा जाँच के लिए रोका गया है। "
+    "hi": "डेमो बैंक: {who} के खाते से लगभग {amount} का एक बड़ा ट्रांसफ़र सुरक्षा जाँच के लिए रोका गया है। "
     "हो सकता है पुलिस या सीबीआई बनकर कुछ लोग {customer} पर दबाव डाल रहे हों। कृपया अभी उन्हें कॉल करें या "
     "मिलने जाएँ; असली पुलिस कभी कॉल पर पैसे नहीं माँगती। हम कभी आपसे पैसे, ओटीपी या लिंक पर क्लिक करने को "
     "नहीं कहेंगे। इस संदेश की पुष्टि के लिए बैंक को {number} पर कॉल करें और केस {case} बताएँ। अगर पैसे पहले "
     "ही भेजे जा चुके हैं, तो तुरंत 1930 पर कॉल करें।",
-    "ta": "டெமோ வங்கி: {customer} அவர்களின் கணக்கிலிருந்து சுமார் {amount} பெரிய பரிமாற்றம் பாதுகாப்புச் "
+    "ta": "டெமோ வங்கி: {who} அவர்களின் கணக்கிலிருந்து சுமார் {amount} பெரிய பரிமாற்றம் பாதுகாப்புச் "
     "சோதனைக்காக நிறுத்தப்பட்டுள்ளது. காவல்துறை அல்லது சிபிஐ என்று சொல்லிக்கொண்டு சிலர் {customer} "
     "அவர்களை அழுத்தலாம். தயவுசெய்து இப்போதே அவர்களை அழையுங்கள் அல்லது நேரில் செல்லுங்கள்; உண்மையான "
     "காவல்துறை அழைப்பில் பணம் கேட்பதில்லை. நாங்கள் ஒருபோதும் உங்களிடம் பணம், OTP அல்லது இணைப்பைக் "
     "கிளிக் செய்யச் சொல்ல மாட்டோம். இந்தச் செய்தியை உறுதிப்படுத்த {number} என்ற எண்ணில் வங்கியை அழைத்து "
     "வழக்கு {case} எனக் கூறுங்கள். பணம் ஏற்கனவே அனுப்பப்பட்டிருந்தால், உடனே 1930 ஐ அழையுங்கள்.",
-    "te": "డెమో బ్యాంక్: {customer} గారి ఖాతా నుండి సుమారు {amount} పెద్ద బదిలీ భద్రతా తనిఖీ కోసం ఆపబడింది. "
+    "te": "డెమో బ్యాంక్: {who} గారి ఖాతా నుండి సుమారు {amount} పెద్ద బదిలీ భద్రతా తనిఖీ కోసం ఆపబడింది. "
     "పోలీసులు లేదా సీబీఐ అని చెప్పుకునే కొందరు {customer} గారిపై ఒత్తిడి తెస్తుండవచ్చు. దయచేసి ఇప్పుడే వారికి "
     "కాల్ చేయండి లేదా కలవండి; నిజమైన పోలీసులు కాల్‌లో డబ్బు అడగరు. మేము ఎప్పుడూ మిమ్మల్ని డబ్బు, OTP లేదా "
     "లింక్ క్లిక్ చేయమని అడగము. ఈ సందేశాన్ని నిర్ధారించుకోవడానికి {number} కు బ్యాంక్‌కు కాల్ చేసి కేసు "
     "{case} చెప్పండి. డబ్బు ఇప్పటికే పంపబడి ఉంటే, వెంటనే 1930 కు కాల్ చేయండి.",
-    "mr": "डेमो बँक: {customer} यांच्या खात्यातून सुमारे {amount} चा एक मोठा व्यवहार सुरक्षा तपासणीसाठी "
+    "mr": "डेमो बँक: {who} यांच्या खात्यातून सुमारे {amount} चा एक मोठा व्यवहार सुरक्षा तपासणीसाठी "
     "थांबवला आहे. पोलीस किंवा सीबीआय असल्याचे भासवून काही लोक {customer} यांच्यावर दबाव आणत असतील. कृपया "
     "आत्ताच त्यांना फोन करा किंवा भेटायला जा; खरे पोलीस कधीही फोनवर पैसे मागत नाहीत. आम्ही कधीही तुमच्याकडे "
     "पैसे, OTP किंवा लिंकवर क्लिक करायला सांगणार नाही. या संदेशाची खात्री करण्यासाठी बँकेला {number} वर फोन "
@@ -68,8 +68,136 @@ PACKET_SUMMARY = (
 )
 
 
-def trusted_contact_text(language: str, **fields) -> str:
-    return TRUSTED_CONTACT.get(language, TRUSTED_CONTACT["en"]).format(**fields)
+# What the account holder is to their trusted contact (learner's decision), chosen from a fixed list
+# when joining: the alert then says "your father Suresh". The direction avoids flipping "son" into
+# "father", and each choice carries its own gender, which Hindi, Marathi and Telugu need. A fixed
+# list keeps typed text out of bank alerts. Native speakers must review the translations.
+RELATIONS = {
+    "father": {
+        "en": "your father",
+        "hinglish": "aapke papa",
+        "hi": "आपके पिताजी",
+        "ta": "உங்கள் அப்பா",
+        "te": "మీ నాన్న",
+        "mr": "तुमचे वडील",
+    },
+    "mother": {
+        "en": "your mother",
+        "hinglish": "aapki mummy",
+        "hi": "आपकी माँ",
+        "ta": "உங்கள் அம்மா",
+        "te": "మీ అమ్మ",
+        "mr": "तुमची आई",
+    },
+    "husband": {
+        "en": "your husband",
+        "hinglish": "aapke pati",
+        "hi": "आपके पति",
+        "ta": "உங்கள் கணவர்",
+        "te": "మీ భర్త",
+        "mr": "तुमचे पती",
+    },
+    "wife": {
+        "en": "your wife",
+        "hinglish": "aapki patni",
+        "hi": "आपकी पत्नी",
+        "ta": "உங்கள் மனைவி",
+        "te": "మీ భార్య",
+        "mr": "तुमची पत्नी",
+    },
+    "son": {
+        "en": "your son",
+        "hinglish": "aapke bete",
+        "hi": "आपके बेटे",
+        "ta": "உங்கள் மகன்",
+        "te": "మీ కుమారుడు",
+        "mr": "तुमचा मुलगा",
+    },
+    "daughter": {
+        "en": "your daughter",
+        "hinglish": "aapki beti",
+        "hi": "आपकी बेटी",
+        "ta": "உங்கள் மகள்",
+        "te": "మీ కుమార్తె",
+        "mr": "तुमची मुलगी",
+    },
+    "brother": {
+        "en": "your brother",
+        "hinglish": "aapke bhai",
+        "hi": "आपके भाई",
+        "ta": "உங்கள் சகோதரர்",
+        "te": "మీ సోదరుడు",
+        "mr": "तुमचा भाऊ",
+    },
+    "sister": {
+        "en": "your sister",
+        "hinglish": "aapki behen",
+        "hi": "आपकी बहन",
+        "ta": "உங்கள் சகோதரி",
+        "te": "మీ సోదరి",
+        "mr": "तुमची बहीण",
+    },
+    "grandfather": {
+        "en": "your grandfather",
+        "hinglish": "aapke dada/nana ji",
+        "hi": "आपके दादाजी/नानाजी",
+        "ta": "உங்கள் தாத்தா",
+        "te": "మీ తాతయ్య",
+        "mr": "तुमचे आजोबा",
+    },
+    "grandmother": {
+        "en": "your grandmother",
+        "hinglish": "aapki dadi/nani ji",
+        "hi": "आपकी दादीजी/नानीजी",
+        "ta": "உங்கள் பாட்டி",
+        "te": "మీ నానమ్మ/అమ్మమ్మ",
+        "mr": "तुमची आजी",
+    },
+    "friend_male": {
+        "en": "your friend",
+        "hinglish": "aapke dost",
+        "hi": "आपके मित्र",
+        "ta": "உங்கள் நண்பர்",
+        "te": "మీ స్నేహితుడు",
+        "mr": "तुमचा मित्र",
+    },
+    "friend_female": {
+        "en": "your friend",
+        "hinglish": "aapki dost",
+        "hi": "आपकी मित्र",
+        "ta": "உங்கள் தோழி",
+        "te": "మీ స్నేహితురాలు",
+        "mr": "तुमची मैत्रीण",
+    },
+}
+
+
+def relation_phrase(relation: str | None, language: str = "en") -> str | None:
+    """'your father' in the contact's language, or None when no relation was given."""
+    phrases = RELATIONS.get(relation or "")
+    return phrases.get(language, phrases["en"]) if phrases else None
+
+
+def trusted_contact_text(language: str, *, customer: str, relation: str | None = None, **fields):
+    """The first mention becomes "your father Suresh"; without a relation, just the name."""
+    phrase = relation_phrase(relation, language)
+    who = f"{phrase} {customer}" if phrase else customer
+    template = TRUSTED_CONTACT.get(language, TRUSTED_CONTACT["en"])
+    return template.format(who=who, customer=customer, **fields)
+
+
+def trusted_contact_subject(relation: str | None) -> str:
+    """Email subject (English, like the other subjects)."""
+    phrase = relation_phrase(relation)
+    if not phrase:
+        return EMAIL_SUBJECTS["trusted_contact"]
+    return f"Demo Bank: {phrase}'s transfer was stopped for a safety check"
+
+
+def packet_customer(name: str, relation: str | None) -> str:
+    """'Suresh (your father)' in the packet summary sent to the trusted contact."""
+    phrase = relation_phrase(relation)
+    return f"{name} ({phrase})" if phrase else name
 
 
 def mask(address: str) -> str:
@@ -268,7 +396,8 @@ class Email:
         message = EmailMessage()
         message["From"] = self._from
         message["To"] = to
-        message["Subject"] = EMAIL_SUBJECTS.get(kind, "Demo Bank")
+        subject = (fields or {}).get("subject") or EMAIL_SUBJECTS.get(kind, "Demo Bank")
+        message["Subject"] = subject
         message.set_content(body + EMAIL_FOOTER)
         try:
             with smtplib.SMTP_SSL(self._host, self._port, timeout=15) as smtp:

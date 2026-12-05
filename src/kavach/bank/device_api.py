@@ -280,12 +280,19 @@ class Participant(BaseModel):
     contact_phone: str = Field(pattern=PHONE_PATTERN)
     email: str | None = None  # optional: the code and alerts also go by email
     contact_email: str | None = None
+    # Optional: what the account holder is to the contact ("your father Suresh" in their alert).
+    relation_to_contact: Literal[tuple(alerts.RELATIONS)] | None = None
     consent: bool
 
     @field_validator("phone", "contact_phone", mode="before")
     @classmethod
     def international(cls, value):
         return normalize_phone(value) if isinstance(value, str) else value
+
+    @field_validator("relation_to_contact", mode="before")
+    @classmethod
+    def relation_or_none(cls, value):
+        return None if value == "" else value
 
     @field_validator("email", "contact_email", mode="before")
     @classmethod
@@ -353,6 +360,7 @@ def join(body: Participant, request: Request):
         hours=settings.participant_hours,
         email=body.email,
         contact_email=body.contact_email,
+        relation_to_contact=body.relation_to_contact,
     )
     result = _run(request, devices.start_registration, customer_id, request.app.state.keys.otp)
     sent = _send_code(request, result, customer_id)

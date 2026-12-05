@@ -189,6 +189,7 @@ def _send(
     case_id: str,
     customer_id: str,
     live: bool,
+    fields: dict | None = None,
 ) -> dict:
     """Send on every live channel and record it, naming the staff member. Only staff routes call
     this; real messages go only to people who joined the demo themselves (see `deliver`)."""
@@ -202,6 +203,7 @@ def _send(
         customer_id=customer_id,
         case_id=case_id,
         sent_by=staff["id"],
+        fields=fields,
     )
     _run(
         request,
@@ -230,6 +232,7 @@ def alert_contact(case_id: str, staff: Staff, request: Request):
     body = alerts.trusted_contact_text(
         facts["language"],
         customer=facts["customer"],
+        relation=facts["relation"],
         amount=facts["amount"],
         number=_settings(request).callback_number_display,
         case=case_id,
@@ -244,11 +247,19 @@ def alert_contact(case_id: str, staff: Staff, request: Request):
         case_id=case_id,
         customer_id=facts["customer_id"],
         live=facts["participant"],
+        fields={"subject": alerts.trusted_contact_subject(facts["relation"])},
     )
 
 
 def _public_packet(packet: dict) -> dict:
-    hidden = ("contact_phone", "customer_phone", "contact_email", "customer_email", "participant")
+    hidden = (
+        "contact_phone",
+        "customer_phone",
+        "contact_email",
+        "customer_email",
+        "participant",
+        "relation_to_contact",
+    )
     return {k: v for k, v in packet.items() if k not in hidden}
 
 
@@ -270,7 +281,12 @@ def send_packet(case_id: str, body: PacketSend, staff: Staff, request: Request):
         raise HTTPException(
             status_code=409, detail="No phone number or email on file for that person"
         )
-    text = alerts.PACKET_SUMMARY.format(**packet["packet_summary"])
+    summary = dict(packet["packet_summary"])
+    if who == "contact":  # "Customer: Suresh (your father)"
+        summary["customer"] = alerts.packet_customer(
+            summary["customer"], packet["relation_to_contact"]
+        )
+    text = alerts.PACKET_SUMMARY.format(**summary)
     return _send(
         request,
         staff=staff,

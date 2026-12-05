@@ -34,6 +34,30 @@ reviewed by native speakers).
 the trusted contact's number); numbers masked in every screen and never logged; everything deleted on
 reset and 24 hours after joining; rate limits (3 codes per number per hour, 10 joins per IP per hour).
 
+**A personal touch: the relation** (learner's decision, 5 Dec 2026). Joining asks an optional
+"To your trusted contact, you are their…" with a fixed list (Father, Mother, Husband, Wife, Son,
+Daughter, Brother, Sister, Grandfather, Grandmother, Friend (male), Friend (female)). The alert then
+says "A large transfer … from **your friend Suresh's** account …", in the contact's language, and
+the email subject becomes "Demo Bank: your friend's transfer was stopped for a safety check". The
+packet summary sent to the contact says "Customer: Suresh (your friend)".
+
+Why it is shaped this way:
+
+- **Asked from the contact's side.** If Suresh said "Ravi is my son", the mail would have to flip
+  "son" into "father" or "mother", which needs Suresh's gender. Asking what Suresh *is to* Ravi needs
+  no flipping, and each choice carries its own gender, which Hindi, Marathi and Telugu need for
+  "your" (आपके / आपकी). That is why "Friend" comes in two.
+- **A fixed list, not free text.** Each choice has a ready phrase in all six languages
+  (`alerts.RELATIONS`), and nothing a person types reaches a bank alert except names. The server
+  accepts only list keys.
+- **No relation, same wording as before.** Synthetic customers and "Prefer not to say" keep the
+  name-only text.
+
+It is stored as `customers.relation_to_contact`. The older `trusted_contact_relation` column points
+the other way (what the contact is to the customer, e.g. "Rohit Sharma (son)" on the staff card) and
+is unchanged. Grandparents in Hindi and Telugu use a slash ("आपके दादाजी/नानाजी") because those
+languages have no word that covers both sides of the family. Native speakers must review the phrases.
+
 ## How it works
 
 ### Live channels: WhatsApp, SMS and email
@@ -156,6 +180,15 @@ cybercrime.gov.in: filing is always a person's decision.
 | Email | TLS login, From/To/Subject, demo footer; invalid or header-injecting addresses refused before connecting; sign-in failure explained; no address or password in logs |
 | Channels | Every configured channel is used; Meta preferred over Twilio WhatsApp; SMS and email alongside |
 | Delivery | Code by SMS and email on joining; no email given means phone channels only; bad email refused; family alert and packet go to every channel of the right person; synthetic customers get nothing real; SMS status polled with the SMS sender |
+
+### `tests/test_relation.py` (14 tests)
+
+| Area | What is proven |
+|---|---|
+| Phrases | Every relation has a phrase in all six languages; each language's alert names "your friend Suresh" once and is otherwise word for word the name-only text |
+| Fallback | No relation (or "Prefer not to say") keeps today's body and subject; an unknown key gives nothing |
+| Delivery | The Hindi alert to the contact says "आपके मित्र Asha Rao"; subject and packet line name the relation; the packet sent to the customer does not; the packet JSON does not expose the relation |
+| Guard | A value off the list ("click this link") is refused with 422 and nothing is sent |
 
 ### `tests/test_whatsapp_meta.py` (14 tests, fake Meta API)
 

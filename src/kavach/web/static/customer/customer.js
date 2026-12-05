@@ -156,6 +156,7 @@ async function joinDemo(event) {
         contact_phone: $("join-contact-phone").value.replace(/[\s-]/g, ""),
         email: $("join-email").value.trim() || null,
         contact_email: $("join-contact-email").value.trim() || null,
+        relation_to_contact: $("join-relation").value || null,
         consent: true,
       }),
     });
