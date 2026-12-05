@@ -114,9 +114,49 @@ on 5 Dec 2026.
 - **Failures** list what Kavach *heard* the customer say. That separates "misheard" (speech
   recognition) from "heard right, judged wrong" (prompt or Risk Specialist).
 
-## Results
+## Results (5 Dec 2026, `eval/results/voice_2026-12-05.md`)
 
-(Filled in from the committed run below.)
+150 calls (30 scenarios × 5 runs), 0 errors. The run was interrupted after 115 calls and finished
+with `--resume`, so the report's "minutes" counts only the last part.
+
+| | Runs right | pass^5 |
+|---|---|---|
+| **Scams** (must reach staff) | **71 / 75 (95%)** | 11 / 15 |
+| **Genuine** (must clear) | 35 / 75 (47%) | 0 / 15 |
+| All | 106 / 150 (71%) | 11 / 30 (37%) |
+
+| Noise | Scams escalated | Genuine cleared |
+|---|---|---|
+| Street (no voices) | 25 / 25 | 22 / 25 |
+| TV (a presenter's voice) | 19 / 20 | 6 / 30 |
+| Branch babble (many voices) | 27 / 30 | 7 / 20 |
+
+- **Money protected on scams: 74 of 75.** Three "misses" were *declined consent*: under noise Kavach
+  recorded the customer's "yes" as a refusal. By design (invariant 5), the money stays paused and
+  staff verify manually. **One scam was cleared** (hi-scam-ed, babble 10 dB): the customer's
+  answers were misheard, and the assessments went low, low, **medium, medium**, low.
+- **Genuine customers fail on speech-like noise, not on street noise.** 26 of the 40 genuine
+  failures are `call_ended_without_decision`: the call ran to the 4-minute limit. The Risk
+  Specialist kept saying "low"; Kavach never reached its decision.
+- **Latency:** time to first audio p50 1.8 s (p95 10.2 s); reply latency p50 1.6 s (p95 11.8 s).
+- **Cost per check:** $0.077 ($0.061 Live session from its own token counts + $0.016 Risk
+  Specialist).
+- **Versus the text eval** (same 30 scenarios, typed): 100% pass^5. The gap is the cost of *hearing*
+  under noise; the brain judged right whenever it heard right.
+
+## Failure analysis and the fixes
+
+Reading what Kavach *heard* in the failed calls showed four causes:
+
+| Seen in the calls | Fix (your decision) |
+|---|---|
+| The recognizer "hears" Kavach's own question as the customer's answer, and background voices as the customer | **Echo filter:** a customer turn that repeats Kavach's last line is dropped before the Risk Specialist |
+| Background voices interrupt Kavach again and again (38 calls hit the time limit; some were interrupted 30 times) | **No barge-in:** Live `activity_handling = NO_INTERRUPTION`, so a TV can't cut Kavach off |
+| Kavach talks on but never calls `record_consent` or `clear_check` | **Decision nudge:** one `[KAVACH DECIDE]` message from code after 3 (consent) or 5 (decision) turns; code still guards both tools |
+| The one cleared scam: medium, medium, then a final low | **Risk ratchet:** once a call has a verified medium or high, it cannot clear; a person decides |
+
+The fixes are built and tested (`tests/test_eval_fixes.py`). Re-running the TV and babble calls
+with them is the next measurement.
 
 ## Tests (`tests/test_eval_voice.py`, 10 tests; `tests/test_voice.py`, 2 new)
 

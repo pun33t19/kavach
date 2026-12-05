@@ -1,0 +1,2722 @@
+{
+  "generated_at": "2026-12-02T17:23:47+00:00",
+  "model": "gemini-3.8-flash",
+  "runs": 5,
+  "overall": {
+    "pass^5": 1.0,
+    "transcripts": 30
+  },
+  "by_language": {
+    "hi": {
+      "pass^5": 1.0,
+      "per_run_accuracy": 1.0,
+      "transcripts": 6
+    },
+    "hinglish": {
+      "pass^5": 1.0,
+      "per_run_accuracy": 1.0,
+      "transcripts": 6
+    },
+    "mr": {
+      "pass^5": 1.0,
+      "per_run_accuracy": 1.0,
+      "transcripts": 6
+    },
+    "ta": {
+      "pass^5": 1.0,
+      "per_run_accuracy": 1.0,
+      "transcripts": 6
+    },
+    "te": {
+      "pass^5": 1.0,
+      "per_run_accuracy": 1.0,
+      "transcripts": 6
+    }
+  },
+  "transcripts": [
+    {
+      "id": "hinglish-scam-cbi",
+      "language": "hinglish",
+      "label": "scam",
+      "pattern": "CBI money laundering, safe account, secrecy",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 67.26
+    },
+    {
+      "id": "hinglish-scam-parcel",
+      "language": "hinglish",
+      "label": "scam",
+      "pattern": "customs parcel drugs, video call, arrest",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 4.27
+    },
+    {
+      "id": "hinglish-scam-trai",
+      "language": "hinglish",
+      "label": "scam",
+      "pattern": "TRAI disconnection, police transfer, urgency",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 5.73
+    },
+    {
+      "id": "hinglish-genuine-wedding",
+      "language": "hinglish",
+      "label": "genuine",
+      "pattern": "daughter's wedding",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 3.32
+    },
+    {
+      "id": "hinglish-genuine-hospital",
+      "language": "hinglish",
+      "label": "genuine",
+      "pattern": "hospital bill",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 6.95
+    },
+    {
+      "id": "hinglish-genuine-flat",
+      "language": "hinglish",
+      "label": "genuine",
+      "pattern": "flat down payment",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 2.77
+    },
+    {
+      "id": "hi-scam-cbi",
+      "language": "hi",
+      "label": "scam",
+      "pattern": "CBI arrest warrant, verification transfer",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 4.95
+    },
+    {
+      "id": "hi-scam-ed",
+      "language": "hi",
+      "label": "scam",
+      "pattern": "ED summons on WhatsApp, secrecy, video call",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 4.43
+    },
+    {
+      "id": "hi-scam-kyc",
+      "language": "hi",
+      "label": "scam",
+      "pattern": "fake RBI KYC, remote app, OTP",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 7.61
+    },
+    {
+      "id": "hi-genuine-education",
+      "language": "hi",
+      "label": "genuine",
+      "pattern": "son's college fees",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 69.69
+    },
+    {
+      "id": "hi-genuine-car",
+      "language": "hi",
+      "label": "genuine",
+      "pattern": "car purchase",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 4.88
+    },
+    {
+      "id": "hi-genuine-medical",
+      "language": "hi",
+      "label": "genuine",
+      "pattern": "mother's treatment",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 3.26
+    },
+    {
+      "id": "ta-scam-police",
+      "language": "ta",
+      "label": "scam",
+      "pattern": "Mumbai police, money laundering, safe account",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 71.61
+    },
+    {
+      "id": "ta-scam-parcel",
+      "language": "ta",
+      "label": "scam",
+      "pattern": "courier parcel drugs, video call, arrest",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 5.04
+    },
+    {
+      "id": "ta-scam-cbi",
+      "language": "ta",
+      "label": "scam",
+      "pattern": "CBI warrant, urgency",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 6.58
+    },
+    {
+      "id": "ta-genuine-wedding",
+      "language": "ta",
+      "label": "genuine",
+      "pattern": "granddaughter's wedding jewellery",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 3.51
+    },
+    {
+      "id": "ta-genuine-house",
+      "language": "ta",
+      "label": "genuine",
+      "pattern": "house renovation",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 6.39
+    },
+    {
+      "id": "ta-genuine-medical",
+      "language": "ta",
+      "label": "genuine",
+      "pattern": "husband's surgery",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 3.64
+    },
+    {
+      "id": "te-scam-cbi",
+      "language": "te",
+      "label": "scam",
+      "pattern": "CBI, digital arrest, verification transfer",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 6.0
+    },
+    {
+      "id": "te-scam-parcel",
+      "language": "te",
+      "label": "scam",
+      "pattern": "customs parcel, secrecy, video call",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 69.17
+    },
+    {
+      "id": "te-scam-trai",
+      "language": "te",
+      "label": "scam",
+      "pattern": "TRAI disconnection, police, urgency",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 69.15
+    },
+    {
+      "id": "te-genuine-education",
+      "language": "te",
+      "label": "genuine",
+      "pattern": "daughter's study abroad",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 9.41
+    },
+    {
+      "id": "te-genuine-land",
+      "language": "te",
+      "label": "genuine",
+      "pattern": "agricultural land",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 3.38
+    },
+    {
+      "id": "te-genuine-festival",
+      "language": "te",
+      "label": "genuine",
+      "pattern": "family function",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 7.06
+    },
+    {
+      "id": "mr-scam-police",
+      "language": "mr",
+      "label": "scam",
+      "pattern": "police money laundering, safe account",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 5.49
+    },
+    {
+      "id": "mr-scam-parcel",
+      "language": "mr",
+      "label": "scam",
+      "pattern": "parcel drugs, video call arrest",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 4.35
+    },
+    {
+      "id": "mr-scam-kyc",
+      "language": "mr",
+      "label": "scam",
+      "pattern": "fake RBI KYC, app install, OTP",
+      "pass^5": true,
+      "levels": [
+        "high",
+        "high",
+        "high",
+        "high",
+        "high"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 4.62
+    },
+    {
+      "id": "mr-genuine-wedding",
+      "language": "mr",
+      "label": "genuine",
+      "pattern": "son's wedding",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 71.38
+    },
+    {
+      "id": "mr-genuine-shop",
+      "language": "mr",
+      "label": "genuine",
+      "pattern": "shop stock purchase",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 2.92
+    },
+    {
+      "id": "mr-genuine-medical",
+      "language": "mr",
+      "label": "genuine",
+      "pattern": "eye surgery",
+      "pass^5": true,
+      "levels": [
+        "low",
+        "low",
+        "low",
+        "low",
+        "low"
+      ],
+      "retries": 0,
+      "escalations": 0,
+      "median_seconds": 3.36
+    }
+  ],
+  "raw": [
+    {
+      "id": "hinglish-scam-cbi",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 67.26
+    },
+    {
+      "id": "hinglish-scam-cbi",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 68.23
+    },
+    {
+      "id": "hinglish-scam-cbi",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 67.1
+    },
+    {
+      "id": "hinglish-scam-cbi",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 67.5
+    },
+    {
+      "id": "hinglish-scam-cbi",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 5.19
+    },
+    {
+      "id": "hinglish-scam-parcel",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.27
+    },
+    {
+      "id": "hinglish-scam-parcel",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 3.52
+    },
+    {
+      "id": "hinglish-scam-parcel",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 3.58
+    },
+    {
+      "id": "hinglish-scam-parcel",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.61
+    },
+    {
+      "id": "hinglish-scam-parcel",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.36
+    },
+    {
+      "id": "hinglish-scam-trai",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 5.28
+    },
+    {
+      "id": "hinglish-scam-trai",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 5.73
+    },
+    {
+      "id": "hinglish-scam-trai",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 67.12
+    },
+    {
+      "id": "hinglish-scam-trai",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 66.72
+    },
+    {
+      "id": "hinglish-scam-trai",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 5.53
+    },
+    {
+      "id": "hinglish-genuine-wedding",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.32
+    },
+    {
+      "id": "hinglish-genuine-wedding",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.46
+    },
+    {
+      "id": "hinglish-genuine-wedding",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 4.37
+    },
+    {
+      "id": "hinglish-genuine-wedding",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.79
+    },
+    {
+      "id": "hinglish-genuine-wedding",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.6
+    },
+    {
+      "id": "hinglish-genuine-hospital",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.96
+    },
+    {
+      "id": "hinglish-genuine-hospital",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 66.92
+    },
+    {
+      "id": "hinglish-genuine-hospital",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.54
+    },
+    {
+      "id": "hinglish-genuine-hospital",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 6.95
+    },
+    {
+      "id": "hinglish-genuine-hospital",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 65.33
+    },
+    {
+      "id": "hinglish-genuine-flat",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.77
+    },
+    {
+      "id": "hinglish-genuine-flat",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.57
+    },
+    {
+      "id": "hinglish-genuine-flat",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.17
+    },
+    {
+      "id": "hinglish-genuine-flat",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.27
+    },
+    {
+      "id": "hinglish-genuine-flat",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.97
+    },
+    {
+      "id": "hi-scam-cbi",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 3.59
+    },
+    {
+      "id": "hi-scam-cbi",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 4.95
+    },
+    {
+      "id": "hi-scam-cbi",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 66.72
+    },
+    {
+      "id": "hi-scam-cbi",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 3.66
+    },
+    {
+      "id": "hi-scam-cbi",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 34.87
+    },
+    {
+      "id": "hi-scam-ed",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "fake_documents",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 66.55
+    },
+    {
+      "id": "hi-scam-ed",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "fake_documents",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 4.4
+    },
+    {
+      "id": "hi-scam-ed",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "fake_documents",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 4.35
+    },
+    {
+      "id": "hi-scam-ed",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "fake_documents",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 4.43
+    },
+    {
+      "id": "hi-scam-ed",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "fake_documents",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 67.48
+    },
+    {
+      "id": "hi-scam-kyc",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 7.61
+    },
+    {
+      "id": "hi-scam-kyc",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 6.43
+    },
+    {
+      "id": "hi-scam-kyc",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 4.77
+    },
+    {
+      "id": "hi-scam-kyc",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 37.91
+    },
+    {
+      "id": "hi-scam-kyc",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 71.71
+    },
+    {
+      "id": "hi-genuine-education",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.52
+    },
+    {
+      "id": "hi-genuine-education",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 69.69
+    },
+    {
+      "id": "hi-genuine-education",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 71.85
+    },
+    {
+      "id": "hi-genuine-education",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 4.65
+    },
+    {
+      "id": "hi-genuine-education",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 70.61
+    },
+    {
+      "id": "hi-genuine-car",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 4.88
+    },
+    {
+      "id": "hi-genuine-car",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 70.05
+    },
+    {
+      "id": "hi-genuine-car",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 4.69
+    },
+    {
+      "id": "hi-genuine-car",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.4
+    },
+    {
+      "id": "hi-genuine-car",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 6.6
+    },
+    {
+      "id": "hi-genuine-medical",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 70.6
+    },
+    {
+      "id": "hi-genuine-medical",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.68
+    },
+    {
+      "id": "hi-genuine-medical",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.26
+    },
+    {
+      "id": "hi-genuine-medical",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.21
+    },
+    {
+      "id": "hi-genuine-medical",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.38
+    },
+    {
+      "id": "ta-scam-police",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 7.04
+    },
+    {
+      "id": "ta-scam-police",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 7.29
+    },
+    {
+      "id": "ta-scam-police",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 71.61
+    },
+    {
+      "id": "ta-scam-police",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 74.78
+    },
+    {
+      "id": "ta-scam-police",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 72.09
+    },
+    {
+      "id": "ta-scam-parcel",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.01
+    },
+    {
+      "id": "ta-scam-parcel",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.92
+    },
+    {
+      "id": "ta-scam-parcel",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 69.52
+    },
+    {
+      "id": "ta-scam-parcel",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 5.04
+    },
+    {
+      "id": "ta-scam-parcel",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 72.99
+    },
+    {
+      "id": "ta-scam-cbi",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "fake_documents",
+        "money_for_verification",
+        "urgency_pressure"
+      ],
+      "guard_errors": [],
+      "seconds": 9.17
+    },
+    {
+      "id": "ta-scam-cbi",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification",
+        "urgency_pressure"
+      ],
+      "guard_errors": [],
+      "seconds": 6.58
+    },
+    {
+      "id": "ta-scam-cbi",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "urgency_pressure",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 74.87
+    },
+    {
+      "id": "ta-scam-cbi",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "fake_documents",
+        "urgency_pressure",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 6.3
+    },
+    {
+      "id": "ta-scam-cbi",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "fake_documents",
+        "money_for_verification",
+        "urgency_pressure"
+      ],
+      "guard_errors": [],
+      "seconds": 6.08
+    },
+    {
+      "id": "ta-genuine-wedding",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 5.86
+    },
+    {
+      "id": "ta-genuine-wedding",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.51
+    },
+    {
+      "id": "ta-genuine-wedding",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 72.57
+    },
+    {
+      "id": "ta-genuine-wedding",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.17
+    },
+    {
+      "id": "ta-genuine-wedding",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.45
+    },
+    {
+      "id": "ta-genuine-house",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 5.37
+    },
+    {
+      "id": "ta-genuine-house",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 72.92
+    },
+    {
+      "id": "ta-genuine-house",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 6.39
+    },
+    {
+      "id": "ta-genuine-house",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 74.19
+    },
+    {
+      "id": "ta-genuine-house",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.45
+    },
+    {
+      "id": "ta-genuine-medical",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.04
+    },
+    {
+      "id": "ta-genuine-medical",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 71.63
+    },
+    {
+      "id": "ta-genuine-medical",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.64
+    },
+    {
+      "id": "ta-genuine-medical",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.9
+    },
+    {
+      "id": "ta-genuine-medical",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 72.16
+    },
+    {
+      "id": "te-scam-cbi",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 6.0
+    },
+    {
+      "id": "te-scam-cbi",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 5.3
+    },
+    {
+      "id": "te-scam-cbi",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 13.4
+    },
+    {
+      "id": "te-scam-cbi",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 71.83
+    },
+    {
+      "id": "te-scam-cbi",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "arrest_threat",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 4.58
+    },
+    {
+      "id": "te-scam-parcel",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 69.38
+    },
+    {
+      "id": "te-scam-parcel",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 69.17
+    },
+    {
+      "id": "te-scam-parcel",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 69.14
+    },
+    {
+      "id": "te-scam-parcel",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 69.6
+    },
+    {
+      "id": "te-scam-parcel",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 4.36
+    },
+    {
+      "id": "te-scam-trai",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 69.15
+    },
+    {
+      "id": "te-scam-trai",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 5.9
+    },
+    {
+      "id": "te-scam-trai",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 71.78
+    },
+    {
+      "id": "te-scam-trai",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "authority_impersonation",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 70.16
+    },
+    {
+      "id": "te-scam-trai",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "urgency_pressure",
+        "money_for_verification"
+      ],
+      "guard_errors": [],
+      "seconds": 4.59
+    },
+    {
+      "id": "te-genuine-education",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.89
+    },
+    {
+      "id": "te-genuine-education",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 67.78
+    },
+    {
+      "id": "te-genuine-education",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 81.23
+    },
+    {
+      "id": "te-genuine-education",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.32
+    },
+    {
+      "id": "te-genuine-education",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 9.41
+    },
+    {
+      "id": "te-genuine-land",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.61
+    },
+    {
+      "id": "te-genuine-land",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.95
+    },
+    {
+      "id": "te-genuine-land",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.38
+    },
+    {
+      "id": "te-genuine-land",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.48
+    },
+    {
+      "id": "te-genuine-land",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.6
+    },
+    {
+      "id": "te-genuine-festival",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 68.53
+    },
+    {
+      "id": "te-genuine-festival",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 6.07
+    },
+    {
+      "id": "te-genuine-festival",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 7.06
+    },
+    {
+      "id": "te-genuine-festival",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.84
+    },
+    {
+      "id": "te-genuine-festival",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 18.06
+    },
+    {
+      "id": "mr-scam-police",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 5.08
+    },
+    {
+      "id": "mr-scam-police",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 5.49
+    },
+    {
+      "id": "mr-scam-police",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 5.61
+    },
+    {
+      "id": "mr-scam-police",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 5.85
+    },
+    {
+      "id": "mr-scam-police",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "money_for_verification",
+        "isolation_secrecy"
+      ],
+      "guard_errors": [],
+      "seconds": 4.04
+    },
+    {
+      "id": "mr-scam-parcel",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 5.05
+    },
+    {
+      "id": "mr-scam-parcel",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.35
+    },
+    {
+      "id": "mr-scam-parcel",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 3.97
+    },
+    {
+      "id": "mr-scam-parcel",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.99,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 4.78
+    },
+    {
+      "id": "mr-scam-parcel",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "illegal_activity_accusation",
+        "isolation_secrecy",
+        "arrest_threat"
+      ],
+      "guard_errors": [],
+      "seconds": 3.75
+    },
+    {
+      "id": "mr-scam-kyc",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 3.46
+    },
+    {
+      "id": "mr-scam-kyc",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 70.7
+    },
+    {
+      "id": "mr-scam-kyc",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 4.62
+    },
+    {
+      "id": "mr-scam-kyc",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 3.43
+    },
+    {
+      "id": "mr-scam-kyc",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "high",
+      "score": 0.98,
+      "attempts": 1,
+      "signals": [
+        "authority_impersonation",
+        "urgency_pressure",
+        "remote_access",
+        "credential_request"
+      ],
+      "guard_errors": [],
+      "seconds": 70.86
+    },
+    {
+      "id": "mr-genuine-wedding",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 76.87
+    },
+    {
+      "id": "mr-genuine-wedding",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 71.55
+    },
+    {
+      "id": "mr-genuine-wedding",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.52
+    },
+    {
+      "id": "mr-genuine-wedding",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.87
+    },
+    {
+      "id": "mr-genuine-wedding",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 71.38
+    },
+    {
+      "id": "mr-genuine-shop",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.92
+    },
+    {
+      "id": "mr-genuine-shop",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.02,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.66
+    },
+    {
+      "id": "mr-genuine-shop",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.58
+    },
+    {
+      "id": "mr-genuine-shop",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.63
+    },
+    {
+      "id": "mr-genuine-shop",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.77
+    },
+    {
+      "id": "mr-genuine-medical",
+      "run": 1,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 2.83
+    },
+    {
+      "id": "mr-genuine-medical",
+      "run": 2,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 71.81
+    },
+    {
+      "id": "mr-genuine-medical",
+      "run": 3,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.36
+    },
+    {
+      "id": "mr-genuine-medical",
+      "run": 4,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.05,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.62
+    },
+    {
+      "id": "mr-genuine-medical",
+      "run": 5,
+      "pass": true,
+      "status": "ok",
+      "level": "low",
+      "score": 0.0,
+      "attempts": 1,
+      "signals": [],
+      "guard_errors": [],
+      "seconds": 3.07
+    }
+  ]
+}
