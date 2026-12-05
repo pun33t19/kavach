@@ -12,6 +12,7 @@ from kavach import alerts, push
 from kavach.bank import agent_api, device_api, security, staff_api, store, webhook_api
 from kavach.bank import api as bank_api
 from kavach.config import Settings, get_settings, use_vertex_ai
+from kavach.tracing import setup_tracing
 from kavach.voice import gateway
 
 log = logging.getLogger("kavach")
@@ -86,4 +87,5 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     settings = get_settings()
     use_vertex_ai(settings)
+    setup_tracing(settings, "kavach-app")
     uvicorn.run(create_app(settings), host=settings.host, port=settings.port)

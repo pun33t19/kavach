@@ -2,6 +2,7 @@
 
 import os
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -127,6 +128,9 @@ class Settings(BaseSettings):
     # projects/<project>/locations/<region>/reasoningEngines/<id>. Empty = the chat is off.
     back_office_agent: str = ""
     back_office_agent_timeout_seconds: float = Field(default=90, ge=5, le=300)
+
+    # Tracing (ticket 11): "" off, "console" prints spans here, "cloud" sends them to Cloud Trace.
+    tracing: Literal["", "console", "cloud"] = ""
 
     # People who join the demo as themselves (invariant 6): deleted after this many hours.
     participant_hours: int = 24

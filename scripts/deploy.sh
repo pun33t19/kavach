@@ -26,6 +26,8 @@ git diff --quiet HEAD -- src pyproject.toml uv.lock Dockerfile || TAG="$TAG-dirt
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/kavach/kavach:$TAG"
 VERTEX_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global"
 VERTEX_ENV="$VERTEX_ENV,KAVACH_GCP_PROJECT=$PROJECT,KAVACH_GCP_LOCATION=global"
+# Spans from both services go to Cloud Trace (ticket 11; gcp-setup.sh grants the role).
+VERTEX_ENV="$VERTEX_ENV,KAVACH_TRACING=cloud"
 # Secret Manager secrets mounted as environment variables (created by scripts/gcp-setup.sh).
 SECRETS="KAVACH_SIGNING_KEY=kavach-signing-key:latest"
 SECRETS="$SECRETS,KAVACH_DEMO_STAFF_PASSWORD=kavach-demo-staff-password:latest"

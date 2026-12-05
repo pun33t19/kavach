@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket
 from google.adk.agents import LiveRequestQueue
 from google.adk.runners import InMemoryRunner
 from google.genai import types
+from opentelemetry import trace
 from pydantic import BaseModel, Field
 
 from kavach import risk_client
@@ -35,6 +36,7 @@ from kavach.voice.agent import build_voice_agent, live_run_config
 from kavach.voice.check import CheckController
 
 log = logging.getLogger("kavach.voice")
+tracer = trace.get_tracer("kavach.voice")
 router = APIRouter()
 
 IN_RATE = "audio/pcm;rate=16000"
@@ -263,7 +265,35 @@ async def run_check(
     staff_view: bool,
     on_end,
 ) -> None:
-    """One brain for every entry point: the same controller, agent, Risk Specialist and rules."""
+    """One brain for every entry point: the same controller, agent, Risk Specialist and rules.
+
+    The whole check is one span; the agent's model and tool calls and the Risk Specialist's A2A
+    calls are made inside it, so they land in the same trace. Ids and the outcome only: no names,
+    numbers or words the customer said.
+    """
+    attributes = {
+        "kavach.check_id": check["id"],
+        "kavach.transfer_kind": transfer["kind"],
+        "kavach.channel": "counter" if staff_view else "phone",
+        "kavach.language": language,
+    }
+    with tracer.start_as_current_span("voice_check", attributes=attributes) as span:
+        outcome = await _run_check(
+            ws, settings, check, transfer, language, staff_view=staff_view, on_end=on_end
+        )
+        span.set_attribute("kavach.outcome", outcome or "")
+
+
+async def _run_check(
+    ws: WebSocket,
+    settings,
+    check: dict,
+    transfer: dict,
+    language: str,
+    *,
+    staff_view: bool,
+    on_end,
+) -> str | None:
     ctrl = CheckController(
         settings=settings, check_id=check["id"], transfer=transfer, language=language
     )
@@ -357,6 +387,7 @@ async def run_check(
         with contextlib.suppress(Exception):
             await ws.send_json({"type": "ended", "outcome": outcome})
             await ws.close()
+    return outcome
 
 
 # --- Tap check: the same check without talking -------------------------------------------------
