@@ -587,3 +587,13 @@ async def test_a_slow_risk_reply_is_hedged_with_a_second_request(monkeypatch):
     result = await risk_client.assess(None, None)
     assert result.level == "low" and len(calls) == 2
     assert time.monotonic() - started < 1
+
+
+def test_transcript_chunks_keep_the_space_between_words():
+    from kavach.voice.gateway import join_chunks
+
+    assert join_chunks("Namaste, main", "Kavach hoon") == "Namaste, main Kavach hoon"
+    assert join_chunks("Namaste, main ", "Kavach") == "Namaste, main Kavach"  # already spaced
+    assert join_chunks("sahmat hain", "?") == "sahmat hain?"  # no space before punctuation
+    assert join_chunks("पैसे भेजें", "।") == "पैसे भेजें।"
+    assert join_chunks("", "Haan") == "Haan"

@@ -43,6 +43,23 @@ IN_RATE = "audio/pcm;rate=16000"
 # --- The live session (real: ADK run_live; tests: a fake) ---------------------------------------
 
 
+NO_SPACE_BEFORE = set(".,!?;:)।")  # । is the Devanagari full stop
+
+
+def join_chunks(before: str, chunk: str) -> str:
+    """Join two Live transcription chunks. The chunks often drop the space between words
+    ("Namaste, main" + "Kavach hoon"), which glues words for the reader and the Risk Specialist."""
+    if (
+        before
+        and chunk
+        and not before[-1].isspace()
+        and not chunk[0].isspace()
+        and chunk[0] not in NO_SPACE_BEFORE
+    ):
+        return f"{before} {chunk}"
+    return before + chunk
+
+
 class LiveSession(Protocol):
     def send_audio(self, pcm16k: bytes) -> None: ...
     def send_text(self, text: str) -> None: ...
@@ -73,9 +90,11 @@ class AdkLiveSession:
 
         def transcript(speaker: str, text: str, finished: bool) -> dict:
             if not finished:
-                pending[speaker] += text
+                pending[speaker] = join_chunks(pending[speaker], text)
                 return {"type": "transcript", "speaker": speaker, "text": text, "final": False}
-            full = text if len(text) >= len(pending[speaker]) else pending[speaker] + text
+            full = (
+                text if len(text) >= len(pending[speaker]) else join_chunks(pending[speaker], text)
+            )
             pending[speaker] = ""
             return {"type": "transcript", "speaker": speaker, "text": full.strip(), "final": True}
 
