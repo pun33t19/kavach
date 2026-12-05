@@ -17,6 +17,7 @@ dependencies = [
 kavach = "kavach.app:main"
 kavach-risk = "kavach.risk_service:main"
 kavach-eval-risk = "kavach.eval_risk:main"
+kavach-eval-voice = "kavach.evalvoice.run:main"
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]
@@ -47,4 +48,6 @@ ignore = ["S101"]  # assert is fine in tests
 "tests/**" = ["S"]
 # Customer-facing copy in five languages: wrapping sentences mid-phrase hurts review.
 "src/kavach/voice/scripts.py" = ["E501"]
+# Seeded random numbers shape synthetic noise; nothing here is security-related.
+"src/kavach/evalvoice/**" = ["S311"]
 "src/kavach/alerts.py" = ["E501"]

@@ -8,3 +8,6 @@ data/
 eval/out/
 *.db
 .DS_Store
+
+# Voice eval: cached synthetic speech, noise beds and service logs
+eval/cache/
