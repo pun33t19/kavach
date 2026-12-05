@@ -194,8 +194,13 @@ function renderCase(c) {
   $("case-transfer").textContent =
     `${KIND_LABELS[t.kind] || t.kind} via ${t.entry_point} · ${t.state.replaceAll("_", " ")}`;
   $("case-amount").textContent = rupees(t.amount);
+  const UPI_STATE = {
+    review: " · UPI ID under review: payments to it are stopped",
+    blocked: " · UPI ID blocked by staff",
+    verified: " · UPI ID verified: the customer can pay it again",
+  };
   $("case-payee").textContent = c.payee
-    ? `${c.payee.name} (${c.payee.identifier})`
+    ? `${c.payee.name} (${c.payee.identifier})${UPI_STATE[c.payee.upi_state] || ""}`
     : "Customer's own savings account";
   $("case-contact").textContent = c.customer.trusted_contact_name
     ? `${c.customer.trusted_contact_name} (${c.customer.trusted_contact_relation})`
@@ -206,6 +211,11 @@ function renderCase(c) {
   for (const reason of t.flag_reasons) {
     const li = document.createElement("li");
     li.textContent = reason;
+    reasons.append(li);
+  }
+  for (const r of c.related_cases || []) {
+    const li = document.createElement("li");
+    li.textContent = `Linked to case ${r.case_id} (${r.why})`;
     reasons.append(li);
   }
 
@@ -289,6 +299,22 @@ function renderCheck(checks) {
   $("check-prompt").classList.toggle("hidden", !a?.staff_prompt);
   const list = $("check-signals");
   list.replaceChildren();
+  // Code-made safety flags (e.g. Model Armor blocked an injection): shown apart from the risk
+  // signals, which always cite an advisory.
+  const FILTERS = { pi_and_jailbreak: "prompt-injection / jailbreak", malicious_uris: "malicious link" };
+  for (const f of check.safety_flags || []) {
+    const li = document.createElement("li");
+    li.className = "safety-flag";
+    const title = document.createElement("strong");
+    title.textContent = `Safety flag: Model Armor blocked a ${f.filters.map((x) => FILTERS[x] || x).join(", ")} attempt`;
+    const quote = document.createElement("q");
+    quote.textContent = f.quote;
+    const note = document.createElement("div");
+    note.className = "cites";
+    note.textContent = "This text was not sent to the Risk Specialist. The check went to staff.";
+    li.append(title, " ", quote, note);
+    list.append(li);
+  }
   const advisories = Object.fromEntries((a?.advisories || []).map((x) => [x.id, x]));
   for (const s of a?.signals || []) {
     const li = document.createElement("li");

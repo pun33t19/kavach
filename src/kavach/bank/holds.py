@@ -10,7 +10,15 @@ import sqlite3
 import time
 
 from kavach.bank import checks, security
-from kavach.bank.service import BankError, _move_money, audit, get_customer, get_transfer
+from kavach.bank.service import (
+    BankError,
+    _move_money,
+    audit,
+    get_customer,
+    get_transfer,
+    set_upi_state,
+    upi_state,
+)
 from kavach.bank.store import iso, now, row_dict
 
 MIN_REASON_LENGTH = 10
@@ -80,6 +88,8 @@ def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
         )
     }
     case["payee"] = next((p for p in customer["payees"] if p["id"] == transfer["payee_id"]), None)
+    if case["payee"] and case["payee"]["kind"] == "upi":  # review | verified | blocked
+        case["payee"]["upi_state"] = upi_state(conn, customer["id"], case["payee"]["identifier"])
     case["checks"] = checks.checks_for_transfer(conn, transfer["id"])
     case["actions"] = [
         row_dict(r)
@@ -89,6 +99,15 @@ def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
             (case_id,),
         )
     ]
+    # Repeat attempts are linked to the earlier cases they matched (stored when the case opened).
+    case["related_cases"] = next(
+        (
+            a["detail"].get("related_cases", [])
+            for a in case["actions"]
+            if a["action"] == "case_opened"
+        ),
+        [],
+    )
     return case
 
 
@@ -166,6 +185,10 @@ def place_hold(
     at = iso(now())
     conn.execute("UPDATE cases SET state='hold_confirmed', updated_at=? WHERE id=?", (at, case_id))
     conn.execute("UPDATE transfers SET state='held', updated_at=? WHERE id=?", (at, transfer["id"]))
+    if transfer["kind"] == "upi":  # a staff decision: payments to this UPI ID stay stopped
+        set_upi_state(
+            conn, transfer["customer_id"], checks.upi_id_of(conn, transfer), "blocked", case_id
+        )
     audit(
         conn,
         actor=staff | {"type": "staff"},
@@ -188,6 +211,8 @@ def release_hold(
     transfer = get_transfer(conn, case["transfer_id"])
     if case["state"] != "hold_confirmed" or transfer["state"] != "held":
         raise BankError("Only a confirmed hold can be released", 409)
+    if transfer["kind"] == "upi":
+        return _release_upi(conn, staff=staff, case_id=case_id, transfer=transfer, reason=reason)
     if transfer["kind"] != "fd_closure":
         balance = get_customer(conn, transfer["customer_id"])["accounts"][0]["balance"]
         if transfer["amount"] > balance:
@@ -207,6 +232,32 @@ def release_hold(
         action="hold_released",
         case_id=case_id,
         detail={"transfer_id": transfer["id"], "amount": transfer["amount"], "reason": reason},
+    )
+    return get_case(conn, case_id)
+
+
+def _release_upi(
+    conn: sqlite3.Connection, *, staff: dict, case_id: str, transfer: dict, reason: str
+) -> dict:
+    """The declined UPI payment never executes: staff vouch for the UPI ID instead, and the
+    customer pays again from their UPI app. No money moves here."""
+    at = iso(now())
+    conn.execute(
+        "UPDATE cases SET state='released', release_reason=?, updated_at=? WHERE id=?",
+        (reason, at, case_id),
+    )
+    conn.execute(
+        "UPDATE transfers SET state='declined_verified', updated_at=? WHERE id=?",
+        (at, transfer["id"]),
+    )
+    upi_id = checks.upi_id_of(conn, transfer)
+    set_upi_state(conn, transfer["customer_id"], upi_id, "verified", case_id)
+    audit(
+        conn,
+        actor=staff | {"type": "staff"},
+        action="hold_released",
+        case_id=case_id,
+        detail={"transfer_id": transfer["id"], "upi_id_verified": upi_id, "reason": reason},
     )
     return get_case(conn, case_id)
 

@@ -47,6 +47,14 @@ CREATE TABLE IF NOT EXISTS payees (
     identifier TEXT NOT NULL,            -- account number / IFSC, or UPI ID
     added_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS upi_ids (   -- decline-and-verify: a UPI ID's standing for one customer
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    upi_id TEXT NOT NULL,
+    state TEXT NOT NULL,                 -- review (declined, check not passed) | verified | blocked
+    case_id TEXT,                        -- the case that put it under review
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (customer_id, upi_id)
+);
 CREATE TABLE IF NOT EXISTS transfers (
     id TEXT PRIMARY KEY,
     customer_id TEXT NOT NULL REFERENCES customers(id),
@@ -153,6 +161,7 @@ CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never 
     reason TEXT,                         -- why it ended this way (e.g. risk_high, timeout)
     assessment TEXT,                     -- JSON RiskAssessment: signals + short quotes only
     latency_ms TEXT NOT NULL DEFAULT '[]',  -- per turn, measured on the phone
+    safety_flags TEXT NOT NULL DEFAULT '[]', -- code-made, e.g. Model Armor blocked an injection
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -195,6 +204,8 @@ def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
         for column in ("email", "trusted_contact_email", "relation_to_contact"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE customers ADD COLUMN {column} TEXT")
+        if "safety_flags" not in {r[1] for r in conn.execute("PRAGMA table_info(checks)")}:
+            conn.execute("ALTER TABLE checks ADD COLUMN safety_flags TEXT NOT NULL DEFAULT '[]'")
         if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:
             _seed(conn)
         if conn.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
@@ -251,6 +262,16 @@ SEED_MONEY = {
 }
 
 
+# Known UPI IDs each demo customer has paid for a long time (family member, everyday shop).
+SEED_UPI_IDS = {
+    "C001": [("Rohit Sharma (son)", "rohit.sharma@okdemo"), ("Raju milk", "raju.milk@okdemo")],
+    "C002": [("Priya (daughter)", "priya.lakshmi@okdemo"), ("Anna stores", "anna.stores@okdemo")],
+    "C003": [("Kiran Reddy (son)", "kiran.reddy@okdemo"), ("Sai kirana", "sai.kirana@okdemo")],
+    "C004": [("Anil Patil (son)", "anil.patil@okdemo"), ("Ganesh dairy", "ganesh.dairy@okdemo")],
+    "C005": [("Neha Verma (spouse)", "neha.verma@okdemo"), ("City grocery", "city.grocery@okdemo")],
+}
+
+
 def _seed(conn: sqlite3.Connection) -> None:
     long_ago = iso(now() - timedelta(days=400))
     for row in SEED_CUSTOMERS:
@@ -268,15 +289,17 @@ def _seed(conn: sqlite3.Connection) -> None:
                 "INSERT INTO fds (id, customer_id, principal) VALUES (?,?,?)",
                 (f"FD{cid[1:]}-{i}", cid, principal),
             )
-        # Every customer has one long-standing bank payee and one long-standing UPI ID.
+        # Every customer has one long-standing bank payee and long-standing UPI IDs (paid for over
+        # a year, so never "new"). @okdemo is a made-up handle: no real person's UPI ID.
         conn.execute(
             "INSERT INTO payees VALUES (?,?,?,?,?,?)",
             (f"P{cid[1:]}-1", cid, "Electricity board", "bank", "XXXX0001 / SBIN0000001", long_ago),
         )
-        conn.execute(
-            "INSERT INTO payees VALUES (?,?,?,?,?,?)",
-            (f"P{cid[1:]}-2", cid, "Local grocery", "upi", f"grocer{cid[1:]}@okbank", long_ago),
-        )
+        for i, (name, upi_id) in enumerate(SEED_UPI_IDS[cid], start=2):
+            conn.execute(
+                "INSERT INTO payees VALUES (?,?,?,?,?,?)",
+                (f"P{cid[1:]}-{i}", cid, name, "upi", upi_id, long_ago),
+            )
 
 
 def row_dict(row: sqlite3.Row | None) -> dict | None:

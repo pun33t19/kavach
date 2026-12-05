@@ -12,8 +12,17 @@ Checks store the assessment (signals and short quotes), never audio and never th
 import json
 import sqlite3
 import uuid
+from datetime import datetime, timedelta
 
-from kavach.bank.service import BankError, _move_money, audit, get_customer, get_transfer
+from kavach.alerts import rupees
+from kavach.bank.service import (
+    BankError,
+    _move_money,
+    audit,
+    get_customer,
+    get_transfer,
+    set_upi_state,
+)
 from kavach.bank.service import record_pause_answer as service_record_pause_answer
 from kavach.bank.store import iso, now, row_dict
 from kavach.risk.assessment import RiskAssessment, Signal, corpus
@@ -33,7 +42,18 @@ def get_check(conn: sqlite3.Connection, check_id: str) -> dict:
         raise BankError("Check not found", 404)
     check["assessment"] = json.loads(check["assessment"]) if check["assessment"] else None
     check["latency_ms"] = json.loads(check["latency_ms"])
+    check["safety_flags"] = json.loads(check.get("safety_flags") or "[]")
     return check
+
+
+def add_safety_flag(conn: sqlite3.Connection, check_id: str, flag: dict) -> None:
+    """A flag made by code, shown on the case card apart from the risk signals (it cites no
+    advisory, so it is never one of them: invariant 7)."""
+    flags = get_check(conn, check_id)["safety_flags"] + [flag]
+    conn.execute(
+        "UPDATE checks SET safety_flags=?, updated_at=? WHERE id=?",
+        (json.dumps(flags, ensure_ascii=False), iso(now()), check_id),
+    )
 
 
 def checks_for_transfer(conn: sqlite3.Connection, transfer_id: str) -> list[dict]:
@@ -142,6 +162,8 @@ def clear(
         raise BankError("This transfer is not waiting for a safety check", 409)
     case_id = _case_id(conn, transfer["id"])
     at = iso(now())
+    if transfer["kind"] == "upi":
+        return _clear_upi(conn, check_id, transfer, case_id, assessment, at)
     if transfer["amount"] > ack_threshold:
         _set(
             conn,
@@ -184,6 +206,81 @@ def clear(
         detail={"check_id": check_id} | _summary(assessment),
     )
     return get_check(conn, check_id)
+
+
+def _clear_upi(
+    conn: sqlite3.Connection,
+    check_id: str,
+    transfer: dict,
+    case_id: str | None,
+    assessment: RiskAssessment,
+    at: str,
+) -> dict:
+    """A UPI payment was declined, so there is nothing to resume: the UPI ID becomes verified for
+    this customer and they pay again from their UPI app (with their PIN). No money moves here, so
+    no staff acknowledgement is needed whatever the amount."""
+    _set(
+        conn,
+        check_id,
+        state="cleared",
+        reason="verified_low",
+        assessment=assessment.model_dump_json(),
+    )
+    conn.execute(
+        "UPDATE transfers SET state='declined_verified', updated_at=? WHERE id=?",
+        (at, transfer["id"]),
+    )
+    upi_id = upi_id_of(conn, transfer)
+    set_upi_state(conn, transfer["customer_id"], upi_id, "verified", case_id)
+    if case_id:
+        conn.execute("UPDATE cases SET state='cleared', updated_at=? WHERE id=?", (at, case_id))
+    audit(
+        conn,
+        actor=KAVACH,
+        action="check_cleared",
+        case_id=case_id,
+        detail={"check_id": check_id, "upi_id_verified": upi_id} | _summary(assessment),
+    )
+    return get_check(conn, check_id)
+
+
+def upi_id_of(conn: sqlite3.Connection, transfer: dict) -> str:
+    return conn.execute(
+        "SELECT identifier FROM payees WHERE id=?", (transfer["payee_id"],)
+    ).fetchone()[0]
+
+
+PRIOR_OUTCOMES = {
+    "open": "went to bank staff and is still open",
+    "hold_confirmed": "was held by bank staff",
+    "protected": "was held by bank staff",
+    "released": "was released by bank staff after review",
+    "cleared": "cleared",
+    "clear_pending_ack": "cleared, waiting for a staff confirmation",
+}
+
+
+def prior_check_note(conn: sqlite3.Connection, customer_id: str, transfer_id: str) -> str | None:
+    """One line about this customer's most recent other case in the last 30 days, for the voice
+    agent's context. Facts from core banking only: no transcript, no evidence."""
+    row = conn.execute(
+        "SELECT c.state, c.created_at, tr.kind, tr.amount FROM cases c"
+        " JOIN transfers tr ON tr.id = c.transfer_id"
+        " WHERE tr.customer_id=? AND tr.id<>? AND c.created_at>=?"
+        " ORDER BY c.created_at DESC LIMIT 1",
+        (customer_id, transfer_id, iso(now() - timedelta(days=30))),
+    ).fetchone()
+    if row is None:
+        return None
+    state, created, kind, amount = row
+    days = (now() - datetime.fromisoformat(created)).days
+    when = "earlier today" if days == 0 else f"{days} day{'s' if days > 1 else ''} ago"
+    what = {"fd_closure": "FD closure", "bank_transfer": "bank transfer", "upi": "UPI payment"}
+    outcome = PRIOR_OUTCOMES.get(state, state)
+    return (
+        f"This customer had a safety check {when} on a {what.get(kind, kind)} of "
+        f"{rupees(amount).replace('₹', 'Rs ')}; it {outcome}."
+    )
 
 
 # --- Pause screen "Yes": a priority case without any model -------------------------------------

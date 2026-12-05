@@ -60,3 +60,6 @@ button.answer { background: var(--ok); color: #fff; border-color: var(--ok); }
   border: 1px solid #f3d19c; }
 label.consent { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); }
 label.consent input { width: auto; margin-top: 3px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { width: auto; padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+.chips button.new { border-color: var(--warn); color: var(--warn); }

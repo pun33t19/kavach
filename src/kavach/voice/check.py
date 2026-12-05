@@ -11,9 +11,11 @@ The voice agent only talks. This controller:
 
 import asyncio
 import logging
+import re
 from collections.abc import Awaitable, Callable
+from difflib import SequenceMatcher
 
-from kavach import risk_client
+from kavach import armor, risk_client
 from kavach.bank import checks, store
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, RiskAssessment, Turn
@@ -21,6 +23,12 @@ from kavach.risk.assessment import AssessmentRequest, RiskAssessment, Turn
 log = logging.getLogger("kavach.voice")
 
 CONTROL_PREFIX = "[KAVACH CONTROL]"
+# A nudge from code when a noisy call drags on without a decision. It only asks the agent to use
+# its tools; code still decides what clearing means (ticket #10 eval fix).
+NUDGE_PREFIX = "[KAVACH DECIDE]"
+NUDGE_CONSENT_AFTER = 3  # Kavach turns with no consent recorded
+NUDGE_DECIDE_AFTER = 5  # Kavach turns after consent with no outcome
+ECHO_SIMILARITY = 0.8
 Assess = Callable[[AssessmentRequest, Settings], Awaitable[RiskAssessment]]
 
 
@@ -33,6 +41,7 @@ class CheckController:
         transfer: dict,
         language: str,
         assess: Assess | None = None,
+        screen=None,
     ):
         self.settings = settings
         self.check_id = check_id
@@ -48,6 +57,13 @@ class CheckController:
         self._dirty = False
         self._assessed_customer_turns = 0  # customer turns covered by self.latest
         self._inflight_customer_turns = 0  # customer turns covered by the running assessment
+        self._screen = screen or armor.screen
+        self._screened = 0  # customer turns already screened by Model Armor
+        self.screening_failed = False  # Model Armor could not screen a turn: no clear
+        self.concern = False  # a verified medium or high in this call: never clear (ratchet)
+        self._kavach_turns = 0
+        self._kavach_turns_since_consent = 0
+        self._nudged: set[str] = set()
 
     # --- helpers ------------------------------------------------------------------------------
 
@@ -76,9 +92,60 @@ class CheckController:
         text = text.strip()
         if not text:
             return
+        if speaker == "customer" and self._echoes_kavach(text):
+            # Under speech-like noise the recognizer can "hear" Kavach's own question as the
+            # customer's answer. It is not evidence, so it never reaches the Risk Specialist.
+            log.info("check %s: dropped a customer turn that echoed Kavach", self.check_id)
+            return
         self.turns.append(Turn(speaker=speaker, text=text[:2000]))
+        if speaker == "kavach":
+            self._after_kavach_turn()
         if speaker == "customer" and self.consent and self.outcome is None:
             self._request_assessment()
+
+    def _echoes_kavach(self, text: str) -> bool:
+        def norm(x: str) -> str:
+            return re.sub(r"[\W_]+", "", x.lower())
+
+        said = norm(text)
+        if not said:
+            return False
+        recent = [t.text for t in self.turns if t.speaker == "kavach"][-2:]
+        return any(
+            norm(k) and SequenceMatcher(None, said, norm(k)).ratio() >= ECHO_SIMILARITY
+            for k in recent
+        )
+
+    def _after_kavach_turn(self) -> None:
+        """Noisy calls can stall: the agent keeps talking without using its tools. Nudge once."""
+        self._kavach_turns += 1
+        if self.consent:
+            self._kavach_turns_since_consent += 1
+        if self.outcome is not None:
+            return
+        if (
+            self.consent is None
+            and self._kavach_turns >= NUDGE_CONSENT_AFTER
+            and self._customer_turns()
+            and "consent" not in self._nudged
+        ):
+            self._nudged.add("consent")
+            self._emit(
+                "control",
+                text=f"{NUDGE_PREFIX} If the customer has agreed to the questions, call "
+                "record_consent with customer_agreed true now; if they refused, with false.",
+            )
+        elif (
+            self.consent
+            and self._kavach_turns_since_consent >= NUDGE_DECIDE_AFTER
+            and "decide" not in self._nudged
+        ):
+            self._nudged.add("decide")
+            self._emit(
+                "control",
+                text=f"{NUDGE_PREFIX} You have asked enough. Say the filler line and call "
+                "clear_check now, then say the line for the outcome it returns.",
+            )
 
     def add_latency(self, ms: int) -> None:
         if 0 <= ms < 120_000:
@@ -114,6 +181,8 @@ class CheckController:
             self._dirty = False
             customer_turns = self._customer_turns()
             self._inflight_customer_turns = customer_turns
+            if await self._screen_new_turns():
+                return  # an injection attempt: escalated, and the text never reaches the model
             request = AssessmentRequest(
                 language=self.language,
                 transfer=self.transfer_summary(),
@@ -131,6 +200,8 @@ class CheckController:
             )
             if self.outcome is not None:
                 return
+            if result.status == "ok" and result.level in ("medium", "high"):
+                self.concern = True  # once concerned in this call, only staff can clear it
             self.latest = result
             self._assessed_customer_turns = customer_turns
             self._db(checks.save_assessment, self.check_id, result)
@@ -151,6 +222,35 @@ class CheckController:
                 return
             if not self._dirty:
                 return
+
+    async def _screen_new_turns(self) -> bool:
+        """Model Armor on each customer turn not yet screened. True when one was blocked."""
+        customer = [t for t in self.turns if t.speaker == "customer"]
+        for turn in customer[self._screened :]:
+            result = await self._screen(turn.text, self.settings)
+            self._screened += 1
+            if result.status == "unavailable":
+                self.screening_failed = True
+            elif result.status == "blocked":
+                flag = {
+                    "kind": "model_armor_blocked",
+                    "filters": result.filters,
+                    "quote": turn.text[:160],
+                }
+                self._db(checks.add_safety_flag, self.check_id, flag)
+                self._emit("safety_flag", filters=result.filters)
+                if self.outcome is None:
+                    self._db(
+                        checks.escalate, self.check_id, reason="model_armor_blocked", priority=True
+                    )
+                    self._set_outcome("escalated")
+                    self._emit(
+                        "control",
+                        text=f"{CONTROL_PREFIX} Deliver the safe closing now, then stop asking "
+                        "questions.",
+                    )
+                return True
+        return False
 
     def adopt_assessment(self, result: RiskAssessment) -> None:
         """Use an assessment made outside the rolling loop (the tap check's single assessment)."""
@@ -176,6 +276,8 @@ class CheckController:
             return self.outcome
         if not self.consent:
             return await self.escalate("no_consent")
+        if self.screening_failed:  # an unscreened turn could carry an injection: never clear
+            return await self.escalate("screening_unavailable", self.latest)
         covered = max(
             self._assessed_customer_turns,
             self._inflight_customer_turns if self._running() else 0,
@@ -189,6 +291,10 @@ class CheckController:
             return await self.escalate("assessment_timeout", self.latest)
         if self.outcome is not None:
             return self.outcome
+        if self.screening_failed:  # screened inside the assessment loop, so check again here
+            return await self.escalate("screening_unavailable", self.latest)
+        if self.concern:  # e.g. medium, medium, then low under noise: a person decides
+            return await self.escalate("earlier_concern", self.latest)
         assessment = self.latest
         if assessment is None or not assessment.can_clear:
             return await self.escalate("not_verified_low", assessment)

@@ -277,7 +277,7 @@ def seed_customer(db: str, number: int, call: dict) -> dict:
                     cid,
                     "New Payee",
                     "upi" if upi else "bank",
-                    "newpayee@upi" if upi else "00001234567 / SBIN0000001",
+                    f"payee{number}@okdemo" if upi else f"{number:011d} / SBIN0000001",
                     datetime.now(UTC).isoformat(timespec="seconds"),
                 ),
             )

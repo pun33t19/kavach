@@ -320,7 +320,7 @@ def create_participant(
     )
     conn.execute(
         "INSERT INTO payees VALUES (?,?,?,?,?,?)",
-        (f"P-{short}-2", customer_id, "Local grocery", "upi", f"grocer{short}@okbank", long_ago),
+        (f"P-{short}-2", customer_id, "Local grocery", "upi", f"grocer{short}@okdemo", long_ago),
     )
     return customer_id
 
@@ -361,6 +361,7 @@ def purge_participants(conn: sqlite3.Connection, *, at: datetime | None = None) 
             "devices",
             "device_codes",
             "sms_outbox",
+            "upi_ids",
         ):
             conn.execute(f"DELETE FROM {table} WHERE customer_id=?", (cid,))  # noqa: S608 - fixed names
         conn.execute("DELETE FROM customers WHERE id=?", (cid,))

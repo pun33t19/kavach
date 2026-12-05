@@ -131,13 +131,21 @@
         <button class="primary" id="send-button" type="button">Send</button>
       </div>
       <div class="card stack">
+        <h2>Pay by UPI</h2>
+        <p class="muted small">Stands in for any UPI app: the payment request goes to your bank.</p>
+        <div id="upi-picks" class="chips"></div>
+        <label>UPI ID <input id="upi-id" maxlength="100" placeholder="name@bank" autocapitalize="none"
+          autocomplete="off" spellcheck="false"></label>
+        <label>Amount (₹) <input id="upi-amount" type="number" min="1" max="100000"
+          inputmode="numeric"></label>
+        <button class="primary" id="upi-button" type="button">Pay</button>
+        <p id="upi-error" class="error" role="alert"></p>
+      </div>
+      <div class="card stack">
         <h2>Add a payee</h2>
         <label>Name <input id="payee-name" maxlength="80"></label>
-        <label>Type
-          <select id="payee-kind"><option value="bank">Bank account</option>
-            <option value="upi">UPI ID</option></select>
-        </label>
-        <label>Account / IFSC or UPI ID <input id="payee-identifier" maxlength="80"></label>
+        <input id="payee-kind" type="hidden" value="bank">
+        <label>Account number / IFSC <input id="payee-identifier" maxlength="80"></label>
         <button id="payee-button" type="button">Add payee</button>
       </div>
       <p id="home-error" class="error" role="alert"></p>
@@ -145,9 +153,11 @@
 
     <!-- Paused for a safety check -->
     <section id="screen-paused" class="screen stack hidden">
-      <div class="banner warn">Transfer paused for a safety check</div>
+      <div class="banner warn" id="paused-banner">Transfer paused for a safety check</div>
       <p class="money big center" id="paused-amount"></p>
       <p class="muted center" id="paused-to"></p>
+      <p class="center hidden" id="paused-upi-note">Your money is safe in your account. Never share
+        your UPI PIN or OTP with anyone.</p>
       <p class="question" id="paused-question"></p>
       <p class="muted center" id="paused-question-en">Is someone claiming to be police or CBI asking you to send money?</p>
       <button class="danger" id="answer-yes" type="button"></button>
@@ -226,6 +236,7 @@
       <div id="outcome-banner" class="banner"></div>
       <p id="outcome-message" class="center"></p>
       <p class="muted center">Real officers never ask for money.</p>
+      <button class="primary hidden" id="upi-pay-again" type="button">Pay again</button>
       <button class="back-home" type="button">Back to home</button>
     </section>
 

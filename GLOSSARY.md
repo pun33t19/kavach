@@ -10,7 +10,7 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Entry point** | Where a transfer starts: `app` (bank app / net banking), `branch` (teller counter) or `upi` (any UPI app). | mode, channel |
 | **Risk rule** | A deterministic rule in the mock core banking system that flags a transfer for a Kavach check. Not AI. | trigger rule |
 | **Cooling-off** | State of a flagged app or branch transfer: the money waits until the Kavach check finishes. | pause (UI copy only) |
-| **Decline and verify** | The UPI equivalent of cooling-off: the bank declines the risky UPI payment, then Kavach calls. | |
+| **Decline and verify** | The UPI equivalent of cooling-off: the bank declines the risky UPI payment, then Kavach calls. A cleared check ends it as `declined_verified`: the declined payment never executes, and the customer pays again. | |
 | **Kavach check** | One consented check with the customer about one transfer, by voice, by tapping, or from the pause screen. Ends as `cleared`, `clear_pending_ack`, `escalated`, `declined_consent` or `no_answer`. | call, session (session is the ADK term) |
 | **Tap check** | The Kavach check without talking: consent and three questions answered by tapping full sentences in the customer's language. | form |
 | **Safe closing** | Kavach's scripted end of a high-risk call: a safety fact framed as advice to every customer, the truth about the money, an offer to end the other call and an officer callback. Never says scam or fraud. | |
@@ -34,7 +34,8 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Participant** | A real person who joined the demo as themselves (with consent). Never listed publicly; numbers masked; deleted after 24 hours. | user |
 | **No answer** | A case whose bank call went unanswered after all retries. Gets priority and recommends alerting the trusted contact. | |
 | **1930 packet** | A pre-filled complaint for the national cybercrime helpline / portal. Kavach never submits it. | |
-| **Verified payee** | A payee (or UPI ID) a cleared check approved for this customer, so a retry goes through. | whitelisted |
+| **Verified payee** | A payee (or UPI ID) a cleared check, or a staff release, approved for this customer, so a retry goes through. Stored per customer in `upi_ids` as `verified`. | whitelisted |
+| **UPI ID under review** | A UPI ID whose payment the rules declined (`review`), or that staff blocked after a hold (`blocked`). Further payments to it are declined at once (`declined_under_review`) until a verified-low check or a staff release. Set by the rules or staff, never by the AI. | blacklisted |
 | **Voice agent** | The ADK live agent that talks to the customer during a Kavach check. | bot |
 | **Risk Specialist** | The separate ADK agent, served over A2A, that produces risk assessments. | risk model |
 | **Back-office agent** | The ADK agent on Agent Runtime, registered in the Gemini Enterprise app, that answers fraud-team questions and writes digests. | orchestrator (deck term) |

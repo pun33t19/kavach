@@ -88,7 +88,7 @@ gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$I
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
   --timeout 3600 \
-  --set-env-vars "^|^${VERTEX_ENV//,/|}|KAVACH_COOKIE_SECURE=true|KAVACH_DEMO_MODE=true|KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV$EMAIL_ENV" \
+  --set-env-vars "^|^${VERTEX_ENV//,/|}|KAVACH_COOKIE_SECURE=true|KAVACH_DEMO_MODE=true|KAVACH_ARMOR_TEMPLATE=kavach-screen|KAVACH_ARMOR_LOCATION=$REGION|KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV$EMAIL_ENV" \
   --set-secrets "$SECRETS" \
   --quiet
 

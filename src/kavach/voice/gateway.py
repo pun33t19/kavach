@@ -195,10 +195,14 @@ async def voice(ws: WebSocket, call_id: str):
     ctrl = CheckController(
         settings=settings, check_id=check["id"], transfer=transfer, language=language
     )
-    agent = build_voice_agent(ctrl, settings)
+    # Memory across checks: a deterministic lookup of this customer's last case, not a model.
+    prior = _db(settings, checks.prior_check_note, transfer["customer_id"], transfer["id"])
+    agent = build_voice_agent(ctrl, settings, prior=prior)
     session: LiveSession = ws.app.state.live_session_factory(agent, live_run_config(language))
     session.send_text(f"[Call connected. Customer language: {language}. Begin with step 1.]")
-    await ws.send_json({"type": "started", "check_id": check["id"], "language": language})
+    await ws.send_json(
+        {"type": "started", "check_id": check["id"], "language": language, "kind": transfer["kind"]}
+    )
 
     # The call ends once Kavach has spoken after the outcome was decided (its closing line).
     progress = {
@@ -300,8 +304,10 @@ def tap_questions(call_id: str, device: Device, request: Request):
     except BankError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
     t = scripts.tap(language)
+    transfer = _db(settings, get_transfer, call["transfer_id"])
     return {
         "language": language,
+        "kind": transfer["kind"],
         "intro": t["intro"],
         "consent": {"question": t["consent"][0], "yes": t["consent"][1], "no": t["consent"][2]},
         "questions": [{"question": q, "options": [yes, no]} for q, yes, no in t["questions"]],
@@ -329,6 +335,8 @@ async def tap_check(call_id: str, body: TapAnswers, device: Device, request: Req
         k: v.format(number=settings.callback_number_display)
         for k, v in scripts.lines(language).items()
     }
+    if transfer["kind"] == "upi":
+        lines["cleared"] = lines["cleared_upi"]
     ctrl = CheckController(
         settings=settings, check_id=check["id"], transfer=transfer, language=language
     )
