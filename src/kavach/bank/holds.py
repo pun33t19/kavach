@@ -20,6 +20,7 @@ from kavach.bank.service import (
     upi_state,
 )
 from kavach.bank.store import iso, now, row_dict
+from kavach.risk.assessment import corpus
 
 MIN_REASON_LENGTH = 10
 
@@ -99,6 +100,15 @@ def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
             (case_id,),
         )
     ]
+    # The teller's own observation at the counter: a code-made signal with its citation.
+    case["teller_signals"] = []
+    if case.get("teller_on_call"):
+        signal = checks.teller_on_call_signal()
+        advisory = corpus()[signal.advisory_ids[0]]
+        case["teller_signals"] = [
+            signal.model_dump()
+            | {"advisory": {k: advisory[k] for k in ("id", "issuer", "date", "url", "title")}}
+        ]
     # Repeat attempts are linked to the earlier cases they matched (stored when the case opened).
     case["related_cases"] = next(
         (

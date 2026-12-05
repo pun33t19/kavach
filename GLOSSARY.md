@@ -28,6 +28,7 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Hold executor** | `place_hold` / `release_hold` in `kavach.bank.holds`: the only code that changes a hold. | |
 | **Audit log** | Append-only record of every system and staff action, naming who did it. A case's action log is its slice of the audit log. | history |
 | **Registered device** | A customer's phone that proved itself with a one-time SMS code (simulated device binding). Only registered devices receive the bank call. | trusted device |
+| **Counter check** | A Kavach check at the branch, through the teller's tablet (channel `branch`). Same check as the phone; only the teller sees the transcript, risk level and private prompt. | tablet check |
 | **Bank call** | The bank reaching a customer about a paused transfer: a push notification (or in-app banner) that opens the incoming-call screen. States: `ringing`, `answered`, `declined`, `missed` (replaced by a newer call). | callback (UI copy only) |
 | **Trusted contact** | A family member the customer nominated in advance. Receives the WhatsApp alert. | emergency contact |
 | **Protect pack** | What runs after a confirmed hold: trusted-contact alert, 1930 complaint packet, risk-register entry. | |

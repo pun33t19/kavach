@@ -1,6 +1,7 @@
 // Staff console (fraud-ops / manager / teller). Every hold or release is two calls: mint a
 // single-use confirmation token for this case and action, then send it to the hold executor.
 import { rupees } from "/shared/i18n.js";
+import { createAudio, startVoiceCall } from "/customer/voice.js";
 
 const $ = (id) => document.getElementById(id);
 let me = null;
@@ -33,9 +34,15 @@ const CHECK_LABELS = {
   escalated: "escalated to staff",
   declined_consent: "customer declined consent",
 };
-const CHANNEL_LABELS = { voice: "voice call", tap: "tap answers", pause_answer: "pause screen" };
+const CHANNEL_LABELS = {
+  voice: "voice call",
+  tap: "tap answers",
+  pause_answer: "pause screen",
+  branch: "counter check",
+};
 const ACTION_LABELS = {
   case_opened: "Case opened",
+  teller_observed_on_call: "Teller saw the customer on a phone call",
   hold_confirmed: "Hold confirmed",
   hold_released: "Hold released",
   bank_call_placed: "Bank call placed",
@@ -135,8 +142,12 @@ async function refreshQueue() {
   } catch {
     return;
   }
+  if (queueFilter === "branch-holds") {
+    // A branch manager's queue: holds placed at the counter, waiting for release or keep.
+    cases = cases.filter((c) => c.entry_point === "branch" && c.state === "hold_confirmed");
+  }
   // Re-render only when something changed, so a click is never lost to a rebuild mid-press.
-  const snapshot = JSON.stringify([cases, selectedCaseId]);
+  const snapshot = JSON.stringify([cases, selectedCaseId, queueFilter]);
   if (snapshot === lastQueue) return;
   lastQueue = snapshot;
   const list = $("queue");
@@ -162,7 +173,10 @@ async function refreshQueue() {
     top.append(name, badge);
     const detail = document.createElement("span");
     detail.className = "muted";
-    detail.textContent = `${KIND_LABELS[c.kind] || c.kind} · ${rupees(c.amount)}`;
+    const atCounter = c.entry_point === "branch" && c.state === "open";
+    detail.textContent =
+      `${KIND_LABELS[c.kind] || c.kind} · ${rupees(c.amount)}` +
+      (atCounter ? " · at the counter: Kavach check recommended" : "");
     button.append(top, detail);
     button.addEventListener("click", () => openCase(c.id));
     item.append(button);
@@ -182,8 +196,114 @@ async function openCase(caseId) {
   refreshQueue();
 }
 
+// --- Counter check at the branch (ticket #7) ----------------------------------------------------
+
+let queueFilter = "all";
+let counterCall = null;
+let counterCaseId = null;
+const RISK_LABELS = { low: "low", medium: "medium", high: "high" };
+
+function renderCounter(c) {
+  const live = counterCall && counterCaseId === c.id;
+  const show = live || (c.transfer.entry_point === "branch" && c.state === "open");
+  $("counter-panel").classList.toggle("hidden", !show);
+  $("counter-start").classList.toggle("hidden", Boolean(live));
+  $("counter-stop").classList.toggle("hidden", !live);
+  const onCall = (c.teller_signals || []).length > 0;
+  $("counter-on-call").checked = onCall;
+  $("counter-on-call").disabled = onCall; // once seen, it stays: it cannot be switched off
+  $("counter-step-away").classList.toggle("hidden", !onCall);
+  const list = $("teller-signals");
+  list.replaceChildren();
+  for (const s of c.teller_signals || []) {
+    const li = document.createElement("li");
+    const type = document.createElement("strong");
+    type.textContent = s.type.replaceAll("_", " ");
+    const quote = document.createElement("q");
+    quote.textContent = s.evidence;
+    const cites = document.createElement("div");
+    cites.className = "cites";
+    const link = document.createElement("a");
+    link.textContent = `${s.advisory.issuer}, ${s.advisory.date}`;
+    link.href = s.advisory.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    cites.append("Cites: ", link);
+    li.append(type, " ", quote, cites);
+    list.append(li);
+  }
+}
+
+function addCounterLine(speaker, text) {
+  const li = document.createElement("li");
+  li.className = speaker;
+  li.textContent = `${speaker === "kavach" ? "Kavach" : "Customer"}: ${text}`;
+  $("counter-transcript").append(li);
+  li.scrollIntoView({ block: "nearest" });
+}
+
+function onCounterMessage(data) {
+  if (data.type === "started") $("counter-status").textContent = "Kavach is talking with the customer.";
+  else if (data.type === "transcript" && data.final) addCounterLine(data.speaker, data.text);
+  else if (data.type === "assessment") {
+    $("counter-risk").textContent =
+      data.status === "ok" ? `${RISK_LABELS[data.level] || data.level} (verified)` : "not verified: your review";
+    if (data.staff_prompt) $("counter-prompt").textContent = data.staff_prompt;
+  } else if (data.type === "safety_flag") {
+    $("counter-status").textContent = "Model Armor blocked an attempt to steer Kavach. The check goes to staff.";
+  } else if (data.type === "outcome") {
+    $("counter-status").textContent = `Outcome: ${CHECK_LABELS[data.outcome] || data.outcome}`;
+  }
+}
+
+async function startCounterCheck() {
+  const caseId = selectedCaseId;
+  const ctx = createAudio(); // inside the tap: tablets only start audio from a gesture
+  counterCaseId = caseId;
+  $("counter-transcript").replaceChildren();
+  $("counter-risk").textContent = "–";
+  $("counter-prompt").textContent = "–";
+  $("counter-status").textContent = "Connecting…";
+  try {
+    counterCall = await startVoiceCall(
+      caseId,
+      {
+        message: onCounterMessage,
+        error: (text) => ($("counter-status").textContent = text),
+        closed: () => {
+          counterCall = null;
+          refreshOpenCase();
+        },
+      },
+      ctx,
+      `/api/staff/cases/${encodeURIComponent(caseId)}/voice`,
+    );
+    refreshOpenCase();
+  } catch (error) {
+    counterCall = null;
+    $("counter-status").textContent =
+      error.reason === "denied" ? "Allow the microphone to run the check." : "The microphone is not available.";
+  }
+}
+
+async function markOnCall() {
+  if (!$("counter-on-call").checked) return;
+  try {
+    renderCase(
+      await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/observations`, {
+        method: "POST",
+        body: JSON.stringify({ on_call: true }),
+      }),
+    );
+  } catch (error) {
+    $("counter-on-call").checked = false;
+    $("case-error").textContent = error.message;
+  }
+}
+
 function renderCase(c) {
   const t = c.transfer;
+  renderCounter(c);
   $("case-placeholder").classList.add("hidden");
   $("case").classList.remove("hidden");
   $("case-title").textContent = `Case ${c.id}`;
@@ -395,6 +515,18 @@ async function init() {
     }
     runAction(e.currentTarget, "release", { reason });
   });
+  $("counter-start").addEventListener("click", startCounterCheck);
+  $("counter-stop").addEventListener("click", () => counterCall?.hangUp());
+  $("counter-on-call").addEventListener("change", markOnCall);
+  for (const button of document.querySelectorAll("[data-filter]")) {
+    button.addEventListener("click", () => {
+      queueFilter = button.dataset.filter;
+      for (const b of document.querySelectorAll("[data-filter]")) {
+        b.setAttribute("aria-pressed", String(b === button));
+      }
+      refreshQueue();
+    });
+  }
   const config = await fetch("/api/config").then((r) => r.json()).catch(() => ({}));
   $("demo-hint").classList.toggle("hidden", !config.demo_mode);
   const { staff } = await api("/api/staff/session").catch(() => ({ staff: null }));

@@ -40,6 +40,10 @@
     <main class="console">
       <aside class="card stack queue-panel">
         <h2>Case queue</h2>
+        <div class="row filters" role="group" aria-label="Show">
+          <button type="button" data-filter="all" aria-pressed="true">All cases</button>
+          <button type="button" data-filter="branch-holds" aria-pressed="false">Branch holds</button>
+        </div>
         <ul id="queue" class="queue"></ul>
         <p id="queue-empty" class="muted hidden">No cases yet. Flagged transfers appear here.</p>
       </aside>
@@ -59,6 +63,28 @@
         <section class="stack">
           <h3>Why it was flagged</h3>
           <ul id="case-reasons"></ul>
+        </section>
+
+        <section id="counter-panel" class="stack hidden">
+          <h3>Counter check (tablet)</h3>
+          <p class="muted">Kavach check recommended. Turn the tablet's speaker toward the customer:
+            Kavach talks to them. Only you see this screen.</p>
+          <div class="row">
+            <button class="primary" id="counter-start" type="button">Start Kavach check</button>
+            <button id="counter-stop" class="hidden" type="button">End check</button>
+          </div>
+          <p id="counter-status" role="status" class="muted"></p>
+          <dl class="facts">
+            <dt>Risk</dt><dd id="counter-risk">–</dd>
+            <dt>Private prompt</dt><dd id="counter-prompt">–</dd>
+          </dl>
+          <ol id="counter-transcript" class="counter-transcript"></ol>
+          <label class="toggle"><input id="counter-on-call" type="checkbox"> Customer is on a phone
+            call</label>
+          <p id="counter-step-away" class="prompt hidden">Suggested line for you to say: "As per bank
+            procedure for large transactions, please switch off your phone while we complete
+            this."</p>
+          <ul id="teller-signals" class="signals"></ul>
         </section>
 
         <section id="check-panel" class="stack hidden">

@@ -36,3 +36,10 @@ textarea { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid 
 .alerts .status.delivered, .alerts .status.read { color: var(--ok); }
 .badge.no-answer { color: #fff; background: var(--warn); border-color: var(--warn); }
 .safety-flag { border-left: 3px solid var(--danger, #b3261e); padding-left: 8px; }
+.filters button { width: auto; padding: 4px 12px; font-size: 13px; border-radius: 999px; }
+.filters button[aria-pressed="true"] { background: var(--brand, #14284b); color: #fff; }
+.counter-transcript { max-height: 220px; overflow-y: auto; padding-left: 20px; font-size: 14px; }
+.counter-transcript li.kavach { color: var(--muted, #5b6472); }
+.toggle { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.toggle { display: flex !important; flex-direction: row; justify-content: flex-start; }
+.toggle input { width: auto; margin: 0; flex: none; }

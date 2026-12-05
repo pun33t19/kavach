@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from kavach import alerts, risk_client
-from kavach.bank import holds, protect, security, store
+from kavach.bank import checks, holds, protect, security, store
 from kavach.bank.delivery import deliver, sender_named
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
 from kavach.config import Settings
@@ -41,18 +41,26 @@ def _run(request: Request, fn, *args, **kwargs):
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
 
 
-def current_staff(request: Request) -> dict:
-    """The signed-in staff member, re-read from the database on every request."""
-    raw = request.cookies.get(SESSION_COOKIE)
-    payload = security.unsign(raw, _keys(request).session) if raw else None
+def staff_from_cookies(conn) -> dict | None:
+    """The signed-in staff member behind a request or WebSocket, re-read from the database."""
+    raw = conn.cookies.get(SESSION_COOKIE)
+    payload = security.unsign(raw, _keys(conn).session) if raw else None
     if (
         payload is None
         or payload.get("typ") != "session"
         or payload.get("role") not in security.STAFF_ROLES
     ):
-        raise HTTPException(status_code=401, detail="Staff sign-in required")
-    staff = _run(request, holds.get_staff, payload.get("sub", ""))
+        return None
+    staff = _run(conn, holds.get_staff, payload.get("sub", ""))
     if staff is None or staff["role"] != payload["role"] or not staff["password_hash"]:
+        return None
+    return staff
+
+
+def current_staff(request: Request) -> dict:
+    """The signed-in staff member, re-read from the database on every request."""
+    staff = staff_from_cookies(request)
+    if staff is None:
         raise HTTPException(status_code=401, detail="Staff sign-in required")
     return staff
 
@@ -224,6 +232,17 @@ def _send(
         },
     )
     return {"alerts": sent}
+
+
+class Observation(BaseModel):
+    on_call: Literal[True]  # it can only be switched on
+
+
+@router.post("/cases/{case_id}/observations", status_code=201)
+def observe(case_id: str, body: Observation, staff: Staff, request: Request):
+    """The teller saw the customer on a phone call at the counter (ticket #7)."""
+    _run(request, checks.observe_on_call, staff=staff, case_id=case_id)
+    return _run(request, holds.get_case, case_id)
 
 
 @router.post("/cases/{case_id}/alert-contact", status_code=201)

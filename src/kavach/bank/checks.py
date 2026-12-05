@@ -283,6 +283,58 @@ def prior_check_note(conn: sqlite3.Connection, customer_id: str, transfer_id: st
     )
 
 
+# --- Teller's observation at the counter (ticket #7) ---------------------------------------------
+
+TELLER_ON_CALL_EVIDENCE = "Teller observed: the customer is on a phone call during the transaction."
+TELLER_ON_CALL_ADVISORY = "I4C-2024-10-06"  # victims kept on continuous calls, told to keep quiet
+
+
+def teller_on_call_signal() -> Signal:
+    """What the teller saw is a fact, not something for the model to weigh: a code-made signal
+    with a fixed citation (invariant 7), like the pause screen's "Yes"."""
+    signal = Signal(
+        type="isolation_secrecy",
+        evidence=TELLER_ON_CALL_EVIDENCE,
+        advisory_ids=[TELLER_ON_CALL_ADVISORY],
+    )
+    assert signal.type in corpus()[TELLER_ON_CALL_ADVISORY]["covers"]  # noqa: S101 - fixed data
+    return signal
+
+
+def observe_on_call(conn: sqlite3.Connection, *, staff: dict, case_id: str) -> None:
+    """The teller saw the customer on a phone call. Priority, and the check can no longer clear.
+    There is no way to switch it off: a coached customer cannot talk the teller out of it."""
+    row = conn.execute(
+        "SELECT c.id, c.teller_on_call, t.entry_point FROM cases c"
+        " JOIN transfers t ON t.id = c.transfer_id WHERE c.id=?",
+        (case_id,),
+    ).fetchone()
+    if row is None:
+        raise BankError("Case not found", 404)
+    if row[2] != "branch":
+        raise BankError("Only a teller at the counter can record this", 409)
+    if row[1]:
+        return
+    conn.execute(
+        "UPDATE cases SET teller_on_call=1, priority=1, updated_at=? WHERE id=?",
+        (iso(now()), case_id),
+    )
+    audit(
+        conn,
+        actor=staff | {"type": "staff"},
+        action="teller_observed_on_call",
+        case_id=case_id,
+        detail={"signal": "isolation_secrecy", "advisory": TELLER_ON_CALL_ADVISORY},
+    )
+
+
+def teller_saw_call(conn: sqlite3.Connection, transfer_id: str) -> bool:
+    row = conn.execute(
+        "SELECT teller_on_call FROM cases WHERE transfer_id=?", (transfer_id,)
+    ).fetchone()
+    return bool(row and row[0])
+
+
 # --- Pause screen "Yes": a priority case without any model -------------------------------------
 
 PAUSE_YES_EVIDENCE = (

@@ -51,7 +51,8 @@ export function createAudio() {
   return ctx;
 }
 
-export async function startVoiceCall(callId, on, ctx) {
+// `path` lets the branch counter use the same call over the staff socket (ticket #7).
+export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encodeURIComponent(callId)}`) {
   if (!navigator.mediaDevices?.getUserMedia) {
     await ctx.close();
     throw new MicUnavailable("unsupported");
@@ -74,7 +75,7 @@ export async function startVoiceCall(callId, on, ctx) {
   }
 
   const scheme = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${scheme}://${location.host}/api/voice/${encodeURIComponent(callId)}`);
+  const ws = new WebSocket(`${scheme}://${location.host}${path}`);
   ws.binaryType = "arraybuffer";
 
   // --- playback --------------------------------------------------------------------------------

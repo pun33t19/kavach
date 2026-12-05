@@ -26,6 +26,7 @@ from kavach import risk_client
 from kavach.bank import checks, devices, security, store
 from kavach.bank.device_api import DEVICE_COOKIE, Device
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
+from kavach.bank.staff_api import staff_from_cookies
 from kavach.bank.store import iso, now
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, Turn
@@ -180,6 +181,7 @@ def _prepare_check(conn, call_id: str, device: dict, channel: str) -> tuple[dict
 
 @router.websocket("/api/voice/{call_id}")
 async def voice(ws: WebSocket, call_id: str):
+    """The bank's call on the customer's registered phone (app and UPI entry points)."""
     settings = _settings(ws.app)
     device = _device_for_websocket(ws)
     if device is None:
@@ -191,7 +193,58 @@ async def voice(ws: WebSocket, call_id: str):
         await ws.close(code=4404 if exc.status == 404 else 4409)
         return
     await ws.accept()
+    await run_check(
+        ws,
+        settings,
+        check,
+        transfer,
+        language,
+        staff_view=False,
+        on_end=lambda: _db(settings, _set_call_state, call_id, "ended"),
+    )
 
+
+@router.websocket("/api/staff/cases/{case_id}/voice")
+async def counter_voice(ws: WebSocket, case_id: str):
+    """The same check at the branch counter, through the teller's tablet (ticket #7). Only a
+    signed-in staff member opens it, and only for a branch transfer. The teller's screen also gets
+    what the customer must never hear: the Risk Specialist's private prompt."""
+    settings = _settings(ws.app)
+    if staff_from_cookies(ws) is None:
+        await ws.close(code=4401)
+        return
+    try:
+        check, transfer, language = _db(settings, _prepare_counter_check, case_id)
+    except BankError as exc:
+        await ws.close(code=4404 if exc.status == 404 else 4409)
+        return
+    await ws.accept()
+    await run_check(ws, settings, check, transfer, language, staff_view=True, on_end=None)
+
+
+def _prepare_counter_check(conn, case_id: str) -> tuple[dict, dict, str]:
+    row = conn.execute("SELECT transfer_id FROM cases WHERE id=?", (case_id,)).fetchone()
+    if row is None:
+        raise BankError("Case not found", 404)
+    transfer = get_transfer(conn, row[0])
+    if transfer["entry_point"] != "branch":
+        raise BankError("Counter checks are for branch transfers", 409)
+    language = get_customer(conn, transfer["customer_id"])["language"]
+    check = checks.start_check(conn, transfer_id=transfer["id"], channel="branch")
+    return check, transfer, language
+
+
+async def run_check(
+    ws: WebSocket,
+    settings,
+    check: dict,
+    transfer: dict,
+    language: str,
+    *,
+    staff_view: bool,
+    on_end,
+) -> None:
+    """One brain for every entry point: the same controller, agent, Risk Specialist and rules."""
     ctrl = CheckController(
         settings=settings, check_id=check["id"], transfer=transfer, language=language
     )
@@ -265,6 +318,9 @@ async def voice(ws: WebSocket, call_id: str):
             if kind == "outcome":
                 progress["turns_at_outcome"] = progress["kavach_turns"]
                 progress["outcome_at"] = loop.time()
+            if kind == "assessment" and not staff_view:
+                # The private prompt is for staff only: a scammer may be watching the phone.
+                payload = {k: v for k, v in payload.items() if k != "staff_prompt"}
             await ws.send_json({"type": kind, **payload})
             if kind == "control":
                 session.send_text(payload["text"])
@@ -277,7 +333,8 @@ async def voice(ws: WebSocket, call_id: str):
             task.cancel()
         session.close()
         outcome = await ctrl.finish()
-        _db(settings, _set_call_state, call_id, "ended")
+        if on_end:
+            on_end()
         with contextlib.suppress(Exception):
             await ws.send_json({"type": "ended", "outcome": outcome})
             await ws.close()

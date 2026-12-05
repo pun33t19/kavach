@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS cases (
                                          -- | clear_pending_ack
     priority INTEGER NOT NULL DEFAULT 0, -- 1 = the customer signalled pressure (fraud ops first)
     no_answer INTEGER NOT NULL DEFAULT 0, -- 1 = the bank call went unanswered after all retries
+    teller_on_call INTEGER NOT NULL DEFAULT 0, -- 1 = teller saw the customer on a phone call
     release_reason TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -154,7 +155,7 @@ CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never 
     id TEXT PRIMARY KEY,
     transfer_id TEXT NOT NULL REFERENCES transfers(id),
     call_id TEXT,
-    channel TEXT NOT NULL,               -- voice | tap | pause_answer
+    channel TEXT NOT NULL,               -- voice | tap | pause_answer | branch
     state TEXT NOT NULL,                 -- consent | in_progress | cleared | clear_pending_ack
                                          -- | escalated | declined_consent
     consent TEXT,                        -- yes | no
@@ -204,6 +205,8 @@ def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
         for column in ("email", "trusted_contact_email", "relation_to_contact"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE customers ADD COLUMN {column} TEXT")
+        if "teller_on_call" not in {r[1] for r in conn.execute("PRAGMA table_info(cases)")}:
+            conn.execute("ALTER TABLE cases ADD COLUMN teller_on_call INTEGER NOT NULL DEFAULT 0")
         if "safety_flags" not in {r[1] for r in conn.execute("PRAGMA table_info(checks)")}:
             conn.execute("ALTER TABLE checks ADD COLUMN safety_flags TEXT NOT NULL DEFAULT '[]'")
         if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:

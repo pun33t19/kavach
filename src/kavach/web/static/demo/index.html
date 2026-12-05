@@ -59,6 +59,15 @@
     </div>
 
     <div class="card stack">
+      <h2>Customer at the counter</h2>
+      <p class="muted">The customer asks a teller to break their FD (the branch entry point). The
+        core system flags it, and the teller console shows "Kavach check recommended".</p>
+      <label>Customer <select id="branch-customer"></select></label>
+      <button id="branch-fd">Close FD at the counter</button>
+      <p id="branch-status" role="status"></p>
+    </div>
+
+    <div class="card stack">
       <h2>Seed UPI history</h2>
       <p class="muted">Adds earlier UPI payments for the customer, so a time-based UPI rule trips on
         their next payment. History only: balances do not change.</p>
@@ -177,6 +186,7 @@
         option.textContent = `${c.name} (${c.language})`;
         $("call-customer").append(option);
         $("upi-customer").append(option.cloneNode(true));
+        $("branch-customer").append(option.cloneNode(true));
       }
     }
 
@@ -194,6 +204,24 @@
         $("upi-status").textContent = error.message;
       }
     }
+    $("branch-fd").addEventListener("click", async () => {
+      $("branch-status").textContent = "";
+      try {
+        const id = $("branch-customer").value;
+        const customer = await call(`/api/customers/${encodeURIComponent(id)}`);
+        const fd = customer.fds.find((f) => f.status === "active");
+        if (!fd) throw new Error("This customer has no active FD left. Reset the demo data.");
+        const t = await call("/api/transfers", {
+          method: "POST",
+          body: JSON.stringify({ customer_id: id, entry_point: "branch", kind: "fd_closure", fd_id: fd.id }),
+        });
+        $("branch-status").textContent = t.state === "cooling_off"
+          ? "Flagged at the counter. Open the case in the staff console and start the Kavach check."
+          : `Not flagged (${t.state}).`;
+      } catch (error) {
+        $("branch-status").textContent = error.message;
+      }
+    });
     $("seed-max-size").addEventListener("click", () => seedUpi("max_size"));
     $("seed-rapid").addEventListener("click", () => seedUpi("rapid_repeat"));
 

@@ -211,6 +211,7 @@ class CheckController:
                 level=result.level,
                 emotion_cue=result.emotion_cue,
                 signals=[s.type for s in result.signals],
+                staff_prompt=result.staff_prompt,  # the phone socket strips this: staff only
             )
             if result.status == "ok" and result.level == "high":
                 await self.escalate("risk_high", result)
@@ -295,6 +296,8 @@ class CheckController:
             return await self.escalate("screening_unavailable", self.latest)
         if self.concern:  # e.g. medium, medium, then low under noise: a person decides
             return await self.escalate("earlier_concern", self.latest)
+        if self._db(checks.teller_saw_call, self.transfer["id"]):  # at the counter (ticket #7)
+            return await self.escalate("teller_observed_on_call", self.latest)
         assessment = self.latest
         if assessment is None or not assessment.can_clear:
             return await self.escalate("not_verified_low", assessment)
