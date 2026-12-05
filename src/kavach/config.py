@@ -1,5 +1,6 @@
 """All runtime settings, read from environment variables (see .env.example)."""
 
+import os
 from functools import lru_cache
 
 from pydantic import Field, field_validator
@@ -134,3 +135,17 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def use_vertex_ai(settings: Settings) -> None:
+    """Point the Gen AI SDK (and so ADK) at Vertex AI in our project.
+
+    Docker Compose and Cloud Run set these variables. `uv run kavach` on a laptop does not, and the
+    SDK then calls the AI Studio API, which refuses a project and location: every voice call fails.
+    Values already in the environment win.
+    """
+    if not settings.gcp_project:
+        return
+    os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
+    os.environ.setdefault("GOOGLE_CLOUD_PROJECT", settings.gcp_project)
+    os.environ.setdefault("GOOGLE_CLOUD_LOCATION", settings.gcp_location or "global")

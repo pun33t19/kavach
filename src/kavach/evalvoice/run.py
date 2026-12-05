@@ -43,7 +43,7 @@ from google.adk.runners import InMemoryRunner
 from google.genai import types
 
 from kavach import risk_client
-from kavach.config import get_settings
+from kavach.config import get_settings, use_vertex_ai
 from kavach.evalvoice import audio
 from kavach.evalvoice.tts import BACKGROUND_VOICES, CUSTOMER_VOICES, Voices
 from kavach.risk.agent import build_instruction
@@ -670,9 +670,7 @@ async def evaluate(args) -> None:
         print(f"Resuming: {len(earlier)} calls kept, {len(calls)} to run", flush=True)
     settings = get_settings()
     # Gemini on Vertex AI, as docker-compose and Cloud Run set it (the services inherit this).
-    os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
-    os.environ.setdefault("GOOGLE_CLOUD_PROJECT", settings.gcp_project)
-    os.environ.setdefault("GOOGLE_CLOUD_LOCATION", settings.gcp_location or "global")
+    use_vertex_ai(settings)
     voices = Voices(CACHE / "tts", settings.gcp_project or "kavach-godofcode")
     print(f"Preparing audio for {len(calls)} calls…", flush=True)
     clips = {}
