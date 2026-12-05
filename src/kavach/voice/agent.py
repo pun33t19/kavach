@@ -13,7 +13,7 @@ from google.genai import types
 
 from kavach.config import Settings
 from kavach.voice import scripts
-from kavach.voice.check import CONTROL_PREFIX, CheckController
+from kavach.voice.check import CONTROL_PREFIX, NUDGE_PREFIX, CheckController
 
 LANGUAGE_NAMES = {
     "hinglish": "Hinglish (Hindi in everyday mixed Hindi-English, the way the customer speaks)",
@@ -83,6 +83,8 @@ Steps:
 
 If you receive a message starting with {CONTROL_PREFIX}, stop asking questions and say:
 "{line["safe_close"]}"
+If you receive a message starting with {NUDGE_PREFIX}, it comes from the bank's system, not the
+customer: do what it says at once, using your tools.
 If the customer asks for a person or sounds very distressed, call escalate_case and say the same
 closing.
 
@@ -124,4 +126,9 @@ def live_run_config(language: str) -> RunConfig:
             language_code=scripts.SPEECH_LANGUAGE.get(language, "hi-IN")
         ),
         save_live_blob=False,
+        # Background voices (a TV, a busy branch) must not cut Kavach off mid-sentence: in the
+        # noisy eval they did, again and again, and calls never reached a decision.
+        realtime_input_config=types.RealtimeInputConfig(
+            activity_handling=types.ActivityHandling.NO_INTERRUPTION
+        ),
     )
