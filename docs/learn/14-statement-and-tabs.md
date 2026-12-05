@@ -4,7 +4,8 @@ Ticket: follow-up to #13 · Phase 5
 
 ## What we built
 
-- **A tab bar** at the bottom of the customer app, like a phone app's: **Home** (balance, fixed
+- **A floating tab bar** at the bottom of the customer app (a glassy capsule of round buttons; the
+  current section is a teal pill with its name, styled after your reference): **Home** (balance, fixed
   deposits, recent activity), **Send** (bank transfer and Add a payee), **UPI** (Pay by UPI) and
   **Statement**. The long single home screen is now four short ones.
 - **An account statement**: every payment of the registered customer, newest first, grouped by
@@ -57,15 +58,26 @@ them (not even their trusted contact's), and `statement_history` is in the list 
 24-hour purge empties. The purge test checks it.
 
 **The tab bar.** It is a `<nav>` of four buttons; the current one has `aria-current="page"`, which
-screen readers announce as "current page". `show()` hides the bar on any screen that is not one of
-the four tabs, so the pause screen, the call and the outcome still take the whole phone. To sit at
-the bottom edge even under a short screen, the phone frame became a flex column and the bar has
-`margin-top: auto; position: sticky; bottom: 0` (pushed down when the content is short, pinned when
-it is long). On an iPhone, `env(safe-area-inset-bottom)` keeps it above the home indicator.
+screen readers announce as "current page". The round buttons show only an icon, so each button has
+an `aria-label` with its name. `show()` hides the bar on any screen that is not one of the four
+tabs, so the pause screen, the call and the outcome still take the whole phone. The phone frame
+became a flex column and the bar has `margin-top: auto; position: sticky; bottom: 16px`: while you
+scroll it floats over the content (the glass is `backdrop-filter: blur()`), and at the end of a
+screen it settles below the last item instead of covering it. On an iPhone,
+`env(safe-area-inset-bottom)` keeps it above the home indicator.
 
-**Motion.** Switching tabs is instant, as on iOS: a tab is tapped many times a day, and an entrance
-animation each time would feel slow. Only the mint pill behind the active icon changes colour
-(120 ms). Every other screen change still rises in as before.
+**Motion.** The screens themselves switch instantly, as on iOS: a tab is tapped many times a day,
+and an entrance animation each time would feel slow. The bar does the moving, with transform and
+opacity only:
+
+- the pill is one fixed width for every section, so the capsule never changes size;
+- the teal fill grows in (scale 0.8 to 1) and the name fades in from the left;
+- the round buttons slide to their new places with **FLIP**: measure each button's position,
+  move the pill, measure again, then animate each button from the old position to the new one
+  with `element.animate()` (`translateX`), so nothing jumps;
+- hover (mouse only): a round button lifts 2px and fills mint; a press shrinks it slightly.
+
+With reduced motion the pill and name only fade, and nothing lifts or slides.
 
 ## How to see it
 
@@ -80,6 +92,8 @@ animation each time would feel slow. Only the mint pill behind the active icon c
 - Tests: `tests/test_statement.py` (needs a registered phone; seeded history; paused and executed
   states; demo UPI history; only the phone's own customer; past entries never trip a rule) and the
   participant purge test; 330 passed.
+- Browser, floating bar (375 and 1280): the capsule is 330px on every tab and the pill 144px; hover
+  lifts 2px and fills mint; at the end of the statement the bar sits below the last entry.
 - Browser (headless Chrome at 375 x 812 and 1280 x 900): the bar is hidden on sign-up and on the
   pause screen and back afterwards, tab switches are instant, the bar stays at the bottom edge when
   the statement scrolls, keyboard Tab shows the focus ring on the bar, and the incoming-call flow

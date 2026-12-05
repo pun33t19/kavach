@@ -131,10 +131,14 @@ Do the fresh start (0.5) first.
     - the savings balance ₹3,00,000 on a teal card;
     - one FD of ₹2,00,000 with **Close FD early**;
     - **Recent activity**: the three latest entries, with a **Statement** link;
-    - a tab bar at the bottom edge: **Home**, **Send**, **UPI**, **Statement**, with Home marked.
+    - a floating capsule at the bottom: a teal **Home** pill with its name, then round **Send**,
+      **UPI** and **Statement** icon buttons.
   - Expect: **Send** holds Send money (To, Amount, Send) and Add a payee; **UPI** holds Pay by UPI
-    with chips for his known IDs plus "New: cbi.verify@okdemo". Switching tabs is instant, and the
-    tapped tab gets a mint pill behind its icon.
+    with chips for his known IDs plus "New: cbi.verify@okdemo". Tapping a round button makes it
+    the teal pill: the name fades in and the other buttons slide; the screen changes at once.
+  - Laptop: hovering a round button lifts it slightly and fills it mint.
+  - Scroll a long screen: the capsule floats over the content (blurred behind it) and, at the very
+    end, sits below the last item instead of covering it.
 - [ ] 2. On the laptop the app sits in a phone frame. On the phone it fills the screen, with no
   sideways scrolling.
 
@@ -761,8 +765,8 @@ Tracing from this ticket is not built yet.
 - [ ] 8. Second phone or private window registered as **C002**.
   - Expect: only C002's own entries; nothing of C001's.
 - [ ] 9. Long statement: scroll to the bottom.
-  - Expect: the tab bar stays fixed at the bottom edge; on an iPhone it sits above the home
-    indicator.
+  - Expect: the capsule stays at the bottom while scrolling, then settles below the last entry; on
+    an iPhone it sits above the home indicator.
 
 **Staff hint for genuine cases**
 

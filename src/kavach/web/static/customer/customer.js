@@ -24,9 +24,22 @@ function show(name, { fromTab = false } = {}) {
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle("hidden", s !== name);
   // The tab bar shows only on the four sections; the safety check and the call take the screen.
   $("tabbar").classList.toggle("hidden", !TABS.includes(name));
-  for (const tab of $("tabbar").querySelectorAll("button")) {
+  const tabs = [...$("tabbar").querySelectorAll("button")];
+  const before = fromTab && !reduceMotion.matches ? tabs.map((t) => t.getBoundingClientRect().left) : null;
+  for (const tab of tabs) {
     if (tab.dataset.tab === name) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
+  }
+  // The pill moved: the round buttons slide to their new places instead of jumping (FLIP: measure,
+  // change, then animate each from where it was, with transform only).
+  if (before) {
+    tabs.forEach((tab, i) => {
+      const dx = before[i] - tab.getBoundingClientRect().left;
+      if (Math.abs(dx) > 0.5) {
+        tab.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }],
+          { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+      }
+    });
   }
   // Switching tabs is instant, like a phone app's tab bar; other screen changes rise in.
   document.querySelector(".phone").classList.toggle("tab-switch", fromTab);
