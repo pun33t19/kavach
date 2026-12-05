@@ -122,6 +122,11 @@ class Settings(BaseSettings):
     call_retry_seconds: int = 600
     demo_call_retry_seconds: int = 60
 
+    # Ask Kavach in the staff console (ticket 12): the back-office agent on Agent Runtime, as
+    # projects/<project>/locations/<region>/reasoningEngines/<id>. Empty = the chat is off.
+    back_office_agent: str = ""
+    back_office_agent_timeout_seconds: float = Field(default=90, ge=5, le=300)
+
     # People who join the demo as themselves (invariant 6): deleted after this many hours.
     participant_hours: int = 24
 

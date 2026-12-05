@@ -71,6 +71,19 @@ if [ -n "$(env_value KAVACH_EMAIL_USER)" ]; then
   SECRETS="$SECRETS,KAVACH_EMAIL_APP_PASSWORD=kavach-email-app-password:latest"
 fi
 
+# Ask Kavach (ticket 12): the staff console's chat talks to the back-office agent, if it has been
+# deployed (scripts/deploy-agent.sh). Found by display name; without it the chat is off.
+AGENT_REGION="${AGENT_REGION:-us-central1}"
+AGENT_ENV=""
+BACK_OFFICE_AGENT="$(curl -fsS -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  "https://$AGENT_REGION-aiplatform.googleapis.com/v1/projects/$PROJECT/locations/$AGENT_REGION/reasoningEngines" 2>/dev/null |
+  python3 -c '
+import json, sys
+names = [e["name"] for e in json.load(sys.stdin).get("reasoningEngines", [])
+         if e.get("displayName") == "Kavach back office"]
+print(names[0] if names else "")' 2>/dev/null || true)"
+if [ -n "$BACK_OFFICE_AGENT" ]; then AGENT_ENV="|KAVACH_BACK_OFFICE_AGENT=$BACK_OFFICE_AGENT"; fi
+
 echo "1/4 Building $IMAGE with Cloud Build"
 gcloud builds submit --project "$PROJECT" --region "$REGION" \
   --config cloudbuild.yaml --substitutions "_IMAGE=$IMAGE" .
@@ -88,7 +101,7 @@ gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$I
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
   --timeout 3600 \
-  --set-env-vars "^|^${VERTEX_ENV//,/|}|KAVACH_COOKIE_SECURE=true|KAVACH_DEMO_MODE=true|KAVACH_ARMOR_TEMPLATE=kavach-screen|KAVACH_ARMOR_LOCATION=$REGION|KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV$EMAIL_ENV" \
+  --set-env-vars "^|^${VERTEX_ENV//,/|}|KAVACH_COOKIE_SECURE=true|KAVACH_DEMO_MODE=true|KAVACH_ARMOR_TEMPLATE=kavach-screen|KAVACH_ARMOR_LOCATION=$REGION|KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV$EMAIL_ENV$AGENT_ENV" \
   --set-secrets "$SECRETS" \
   --quiet
 

@@ -9,8 +9,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from kavach import alerts, push
+from kavach.bank import agent_api, device_api, security, staff_api, store, webhook_api
 from kavach.bank import api as bank_api
-from kavach.bank import device_api, security, staff_api, store, webhook_api
 from kavach.config import Settings, get_settings
 from kavach.voice import gateway
 
@@ -74,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(bank_api.router)
     app.include_router(staff_api.router)
+    app.include_router(agent_api.router)
     app.include_router(device_api.router)
     app.include_router(webhook_api.router)
     app.include_router(gateway.router)

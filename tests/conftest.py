@@ -1,4 +1,5 @@
 import pytest
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from kavach.app import create_app
@@ -15,6 +16,20 @@ def make_settings(tmp_path, **overrides) -> Settings:
         "demo_staff_password": STAFF_PASSWORD,
     }
     return Settings(_env_file=None, **(defaults | overrides))
+
+
+def api_routes(app) -> list[APIRoute]:
+    """Every API route, including those of included routers. FastAPI 0.165 wraps an included
+    router in one entry of `app.routes`, so a plain loop over `app.routes` misses them. (Our
+    routers carry their prefix themselves and are included without one.)"""
+    routes, pending = [], list(app.routes)
+    while pending:
+        route = pending.pop(0)
+        if isinstance(route, APIRoute):
+            routes.append(route)
+        elif hasattr(route, "original_router"):
+            pending.extend(route.original_router.routes)
+    return routes
 
 
 def sign_in(client: TestClient, username: str) -> TestClient:

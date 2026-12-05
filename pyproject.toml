@@ -18,6 +18,7 @@ kavach = "kavach.app:main"
 kavach-risk = "kavach.risk_service:main"
 kavach-eval-risk = "kavach.eval_risk:main"
 kavach-eval-voice = "kavach.evalvoice.run:main"
+kavach-agent-token = "kavach.bank.agent_api:mint_token_cli"
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

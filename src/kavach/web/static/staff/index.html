@@ -39,6 +39,8 @@
         </nav>
       </span>
       <span class="row">
+        <button id="assistant-open" type="button" aria-expanded="false" aria-controls="assistant">Ask
+          Kavach</button>
         <span id="me" class="me"></span>
         <button id="logout" type="button">Sign out</button>
       </span>
@@ -149,6 +151,27 @@
       </article>
       <p id="case-placeholder" class="muted">Select a case from the queue.</p>
     </main>
+
+    <aside id="assistant" class="assistant card hidden" aria-labelledby="assistant-title">
+      <div class="row spread">
+        <h2 id="assistant-title">Ask Kavach</h2>
+        <button id="assistant-close" type="button">Close</button>
+      </div>
+      <p class="muted">Ask about cases, holds and scam trends. Read-only: it cannot hold, release or
+        move money.</p>
+      <ol id="assistant-log" class="assistant-log" aria-live="polite"></ol>
+      <div class="row wrap assistant-suggestions" role="group" aria-label="Suggested questions">
+        <button type="button" data-ask="Show today's Kavach holds">Today's holds</button>
+        <button type="button" data-ask="Give me today's digest">Today's digest</button>
+        <button type="button" data-ask="Give me the weekly scam-trend brief">Weekly trends</button>
+      </div>
+      <form id="assistant-form" class="row assistant-form">
+        <input id="assistant-input" maxlength="500" autocomplete="off" aria-label="Your question"
+          placeholder="Ask about cases, holds or trends">
+        <button id="assistant-send" class="primary" type="submit">Ask</button>
+      </form>
+      <p id="assistant-error" class="error" role="alert"></p>
+    </aside>
   </section>
 
   <script type="module" src="/staff/staff.js"></script>

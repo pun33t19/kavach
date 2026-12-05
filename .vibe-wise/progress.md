@@ -225,3 +225,42 @@
 - Learner asked whether SMS/email need templates (no). Learner's decision: both SMS (Twilio trial)
   and email (Gmail SMTP). AI: one `deliver` step sends on every live channel, one alert row each;
   optional emails on the join form under invariant 6 (masked, never logged, 24 h deletion). ADR 0004.
+
+## Back-office agent (ticket #12, 6 Dec 2026)
+- Learner asked to build the back-office agent and complete #12. The session was compacted before
+  the design questions were asked, so the AI chose the recommended options and recorded them for
+  the learner to confirm or change:
+  - its own signed agent credential (ADR 0005) rather than a Google identity token;
+  - data minimisation (no contacts, quotes or transcripts; participants shown as "Demo
+    participant");
+  - Agent Runtime in us-central1 so the Gemini Enterprise app can be "us" (schedules need a
+    multi-region app);
+  - Gemini on the global endpoint.
+- Built: read-only /api/agent (4 GETs, audited), an ADK agent with 4 read tools, deploy and
+  registration scripts, and 17 tests. Found and fixed a vacuous staff-route test (FastAPI 0.165
+  wraps included routers). Tested locally with the real model: listed holds, refused a release,
+  gave the digest and the trend brief.
+- Learner approved both deploys and asked the AI to do the Gemini Enterprise setup in Chrome.
+  Deployed: app kavach-app-00020-zbh and Agent Runtime reasoningEngines/8855377864543961088
+  (us-central1). The deployed agent answered "show today's Kavach holds" from live data and refused
+  a release. The Gemini Enterprise trial started, but creating the app failed: Google requires
+  additional account verification (tracking c6947204817362211). Registration and Workflow Builder
+  wait on that.
+- Concepts to quiz later:
+  - why three walls (no tool, GET-only API, separate key) protect the money and the prompt does
+    not;
+  - why a separate key purpose stops token confusion;
+  - why the Gemini Enterprise app's location limits the agent's region.
+- Follow-up (6 Dec 2026): learner asked to bring the agent into the bank's app. Learner's
+  decisions: a staff console panel, not the customer app (the agent reads every customer's cases),
+  and calling the deployed Agent Runtime agent rather than running it inside the app. Built Ask
+  Kavach:
+  - a side panel;
+  - POST /api/staff/assistant, which calls the REST :query and :streamQuery endpoints;
+  - one agent session per staff member, with each question audited;
+  - a safe Markdown renderer, with case-id links.
+
+  Turned thinking off (38 s down to 8–15 s). Verified in headless Chrome against the deployed
+  agent: answers, follow-up, refusal, Escape, no console errors.
+- Concept to quiz later: why the session's user id must come from the server-side session, not
+  from the browser.

@@ -14,3 +14,6 @@ eval/cache/
 
 # Hallmark design-lint records and screenshots
 .hallmark/
+
+# Agent Runtime deploy leaves a temp copy of the agent folder if interrupted
+agents/*_tmp*/
