@@ -18,7 +18,7 @@ from starlette.websockets import WebSocketDisconnect
 from kavach import risk_client
 from kavach.bank import checks, store
 from kavach.risk.assessment import RiskAssessment, Signal, corpus
-from kavach.voice import scripts
+from kavach.voice import gateway, scripts
 from kavach.voice.agent import TOOL_NAMES, build_instruction, live_run_config, make_tools
 from kavach.voice.check import CONTROL_PREFIX, CheckController
 
@@ -412,6 +412,8 @@ class FakeLiveSession:
                 await self.tools[step[1]](**step[2])
             elif kind == "wait":
                 await asyncio.sleep(step[1])
+            elif kind == "usage":
+                yield step[1]
         while not self.closed:
             await asyncio.sleep(0.01)
 
@@ -511,6 +513,47 @@ def test_voice_call_end_to_end_with_a_fake_model(app, monkeypatch):
         "cooling_off"
     )
     assert db_row(app, "SELECT state FROM calls WHERE id=?", call_id)["state"] == "ended"
+
+
+def test_live_token_usage_is_counted_by_modality():
+    from types import SimpleNamespace as NS
+
+    usage = NS(
+        prompt_tokens_details=[NS(modality=NS(value="AUDIO"), token_count=250)],
+        candidates_tokens_details=[
+            NS(modality=NS(value="AUDIO"), token_count=90),
+            NS(modality=NS(value="TEXT"), token_count=10),
+        ],
+        total_token_count=350,
+    )
+    assert gateway.usage_event(usage) == {
+        "type": "usage",
+        "prompt": {"audio": 250},
+        "response": {"audio": 90, "text": 10},
+        "total": 350,
+    }
+
+
+def test_usage_is_forwarded_to_the_phone(app):
+    usage = {"type": "usage", "prompt": {"audio": 25}, "response": {}, "total": 25}
+    install_fake_session(app, [("usage", usage), ("kavach", "Namaste")])
+    phone = registered_phone(app)
+    _, call_id = ring(phone)
+    cookie = phone.cookies["kavach_device"]
+    with TestClient(app).websocket_connect(
+        f"/api/voice/{call_id}", headers={"cookie": f"kavach_device={cookie}"}
+    ) as ws:
+        seen = []
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and "turn_complete" not in seen:
+            message = ws.receive()
+            if message.get("text"):
+                data = json.loads(message["text"])
+                seen.append(data["type"])
+                if data["type"] == "usage":
+                    assert data == usage
+        ws.send_text(json.dumps({"type": "hangup"}))
+    assert "usage" in seen
 
 
 def test_no_table_can_hold_audio(app):

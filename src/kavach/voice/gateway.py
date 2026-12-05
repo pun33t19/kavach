@@ -96,6 +96,8 @@ class AdkLiveSession:
                     yield transcript(speaker, tr.text, bool(tr.finished))
             if ev.interrupted:
                 yield {"type": "interrupted"}
+            if ev.usage_metadata:
+                yield usage_event(ev.usage_metadata)
             if ev.turn_complete:
                 for speaker, text in list(pending.items()):  # a turn that never said "finished"
                     if text.strip():
@@ -104,6 +106,24 @@ class AdkLiveSession:
 
     def close(self) -> None:
         self._queue.close()
+
+
+def usage_event(usage) -> dict:
+    """Live API token counts by modality (prompt = what Kavach heard, response = what it said).
+    Forwarded to the phone so the voice eval can report cost per check; no content."""
+
+    def by_modality(details) -> dict:
+        return {
+            str(getattr(d.modality, "value", d.modality)).lower(): d.token_count or 0
+            for d in details or []
+        }
+
+    return {
+        "type": "usage",
+        "prompt": by_modality(usage.prompt_tokens_details),
+        "response": by_modality(usage.candidates_tokens_details),
+        "total": usage.total_token_count or 0,
+    }
 
 
 def adk_session_factory(agent, run_config) -> LiveSession:
@@ -227,6 +247,8 @@ async def voice(ws: WebSocket, call_id: str):
             elif kind == "interrupted":
                 progress["interrupted"] = True
                 await ws.send_json({"type": "interrupted"})
+            elif kind == "usage":
+                await ws.send_json(event)
             elif kind == "turn_complete":
                 await ws.send_json({"type": "turn_complete"})
                 if closing_spoken():
