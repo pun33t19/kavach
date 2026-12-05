@@ -261,8 +261,8 @@ async function startCounterCheck() {
   const ctx = createAudio(); // inside the tap: tablets only start audio from a gesture
   counterCaseId = caseId;
   $("counter-transcript").replaceChildren();
-  $("counter-risk").textContent = "–";
-  $("counter-prompt").textContent = "–";
+  $("counter-risk").textContent = "waiting";
+  $("counter-prompt").textContent = "waiting";
   $("counter-status").textContent = "Connecting…";
   try {
     counterCall = await startVoiceCall(

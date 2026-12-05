@@ -1,45 +1,161 @@
-/* Staff console. Functional only; the design pass is ticket 12. */
-.login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
-.login form { width: min(400px, 100%); }
-.login h1 { margin: 0; }
-.console { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px;
-  padding: 16px 20px; align-items: start; }
-@media (max-width: 760px) { .console { grid-template-columns: 1fr; } }
-.queue-panel h2, #case h2, #case h3 { margin: 0; }
-.queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.queue button { width: 100%; text-align: left; display: grid; gap: 2px; }
-.queue button[aria-current="true"] { border-color: var(--brand); box-shadow: inset 3px 0 0 var(--brand); }
-.spread { justify-content: space-between; }
-.badge { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line);
-  white-space: nowrap; }
-.badge.open { color: var(--warn); border-color: currentColor; }
-.badge.hold_confirmed { color: var(--danger); border-color: currentColor; }
-.badge.released { color: var(--ok); border-color: currentColor; }
-.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
-.facts dt { color: var(--muted); }
+/* Hallmark · checked: 2026-12-06 · genre: modern-minimal · shares the system in /shared/base.css
+ * built: Hallmark · theme: custom · shape: app screen · redesign: full · v2.0.0 */
+/* Staff console: a queue in a mint well, the open case as one card that reads top to bottom. */
+
+/* Sign-in */
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  background: var(--color-paper-2);
+}
+.login form { width: min(420px, 100%); padding: var(--space-xl); gap: var(--space-md); box-shadow: var(--shadow-card); }
+.login h1 { font-size: var(--text-display-s); }
+.login .wordmark { margin-bottom: var(--space-xs); }
+
+/* Shell */
+.console {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-lg) var(--gutter) var(--space-2xl);
+}
+@media (max-width: 60rem) { .console { grid-template-columns: minmax(0, 1fr); } }
+.me { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* Queue */
+.queue-panel {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100dvh - 112px);
+  overflow-y: auto;
+  padding: var(--space-md);
+  gap: var(--space-md);
+}
+@media (max-width: 60rem) { .queue-panel { position: static; max-height: none; } }
+.queue-panel h2 { font-size: var(--text-section); letter-spacing: var(--tracking-display); }
+.filters {
+  gap: var(--space-3xs);
+  padding: var(--space-3xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  align-self: start;
+  justify-self: start;
+}
+.filters button {
+  min-height: var(--control-height-s);
+  padding: 0 var(--space-md);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+.filters button:hover { background: var(--color-paper-2); border-color: transparent; }
+.filters button[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); box-shadow: var(--shadow-card); }
+.queue { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); }
+.queue button {
+  width: 100%;
+  min-height: 72px;
+  display: grid;
+  gap: var(--space-2xs);
+  justify-content: stretch;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+  font-weight: var(--weight-regular);
+}
+.queue button:hover { background: var(--color-paper-3); border-color: transparent; }
+.queue button[aria-current="true"] { background: var(--color-paper); border-color: var(--color-accent); box-shadow: var(--shadow-card); }
+.queue button .row { align-items: center; }
+.queue button strong { font-weight: var(--weight-bold); }
+.queue button .muted { font-size: var(--text-sm); }
+
+/* The case card: facts, why, the check, the decision, the audit trail. */
+#case { padding: var(--space-xl); gap: 0; }
+#case > * + * { margin-top: var(--space-lg); }
+#case > section, #case > .facts { padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+#case h2 { font-size: var(--text-display-s); letter-spacing: var(--tracking-display); }
+#case h3 { font-size: var(--text-title); }
+#case > section > h3 + * { margin-top: var(--space-2xs); }
+.case-head { align-items: center; }
+#case-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  padding: var(--space-xl);
+  border: var(--rule-hair) dashed var(--color-edge);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-xs) var(--space-lg); margin: 0; }
+.facts dt { color: var(--color-muted); font-size: var(--text-sm); padding-top: 1px; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
-textarea { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
-  width: 100%; resize: vertical; }
-.actions { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-.error { color: var(--danger); margin: 0; min-height: 1em; }
-.badge.priority { color: #fff; background: var(--danger); border-color: var(--danger); }
-.badge.cleared { color: var(--ok); border-color: currentColor; }
-.badge.clear_pending_ack { color: var(--brand); border-color: currentColor; }
-.prompt { margin: 0; padding: 10px 12px; border-left: 3px solid var(--brand); background: #f1f4fa; }
-.signals { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
-.signals q { font-style: italic; }
-.signals .cites { font-size: 13px; color: var(--muted); }
-.wrap { flex-wrap: wrap; }
-.alerts { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
-.alerts .status { font-weight: 600; }
-.alerts .status.failed, .alerts .status.undelivered { color: var(--danger); }
-.alerts .status.delivered, .alerts .status.read { color: var(--ok); }
-.badge.no-answer { color: #fff; background: var(--warn); border-color: var(--warn); }
-.safety-flag { border-left: 3px solid var(--danger, #b3261e); padding-left: 8px; }
-.filters button { width: auto; padding: 4px 12px; font-size: 13px; border-radius: 999px; }
-.filters button[aria-pressed="true"] { background: var(--brand, #14284b); color: #fff; }
-.counter-transcript { max-height: 220px; overflow-y: auto; padding-left: 20px; font-size: 14px; }
-.counter-transcript li.kavach { color: var(--muted, #5b6472); }
-.toggle { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.toggle { display: flex !important; flex-direction: row; justify-content: flex-start; }
-.toggle input { width: auto; margin: 0; flex: none; }
+.facts dd.money { font-size: var(--text-section); line-height: 1.2; }
+
+#case-reasons, .signals, .alerts { margin: 0; padding-left: var(--space-lg); display: grid; gap: var(--space-xs); }
+.signals li::marker, #case-reasons li::marker { color: var(--color-edge); }
+.signals q { color: var(--color-ink-2); }
+.signals .cites { font-size: var(--text-sm); color: var(--color-muted); }
+.safety-flag {
+  list-style: none;
+  margin-left: calc(-1 * var(--space-lg));
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+}
+.safety-flag strong { color: var(--color-danger); }
+
+/* A private line for staff: peach, the colour of "waiting, safe". */
+.prompt {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-control);
+  background: var(--color-peach-2);
+  color: var(--color-ink);
+}
+
+/* Counter check on the teller's tablet: a mint well inside the case. */
+#counter-panel {
+  padding: var(--space-lg);
+  border-top: none;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+#counter-panel .facts dd { font-weight: var(--weight-medium); }
+.counter-transcript {
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-xl);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  font-size: var(--text-sm);
+  display: grid;
+  gap: var(--space-2xs);
+}
+.counter-transcript:empty { display: none; }
+.counter-transcript li.kavach { color: var(--color-muted); }
+.toggle { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-sm); font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-ink); min-height: var(--control-height); }
+
+/* Decisions */
+#hold-panel, #release-panel, #ack-panel { justify-items: start; }
+#release-panel label { width: 100%; }
+.alerts { font-size: var(--text-sm); }
+.alerts .status { font-weight: var(--weight-bold); }
+.alerts .status.failed, .alerts .status.undelivered { color: var(--color-danger); }
+.alerts .status.delivered, .alerts .status.read { color: var(--color-ok); }
+
+/* Action log: a quiet timeline. */
+.actions { margin: 0; padding: 0; list-style: none; display: grid; font-size: var(--text-sm); color: var(--color-ink-2); }
+.actions li { padding: var(--space-xs) 0 var(--space-xs) var(--space-md); border-left: 2px solid var(--color-rule); }
+#case > .error:empty, #case > p.hidden + .error:empty { margin-top: 0; }
+.topbar button { min-height: var(--control-height-s); }

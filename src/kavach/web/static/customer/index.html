@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#13294b">
+  <meta name="theme-color" content="#003c3d">
+  <meta name="description" content="Demo Bank app for the Kavach prototype: pay, get a safety call, and see how a paused transfer is checked.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Demo Bank">
@@ -11,6 +12,10 @@
   <link rel="manifest" href="/customer/manifest.json">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/customer/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@400;500;700&amp;family=Noto+Sans+Telugu:wght@400;500;700&amp;display=swap">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/customer/customer.css">
 </head>
@@ -103,7 +108,7 @@
 
     <!-- Home -->
     <section id="screen-home" class="screen stack hidden">
-      <header class="row spread">
+      <header class="row spread greeting">
         <div>
           <p class="muted">Namaste,</p>
           <h1 id="customer-name"></h1>
@@ -116,11 +121,11 @@
         <button id="alerts-allow" class="primary hidden" type="button">Allow alerts from my bank</button>
       </div>
 
-      <div class="card">
+      <div class="balance">
         <p class="muted">Savings balance</p>
         <p class="money big" id="balance"></p>
       </div>
-      <div class="card stack">
+      <div class="well stack">
         <h2>Fixed deposits</h2>
         <ul id="fd-list" class="list"></ul>
       </div>
@@ -141,7 +146,7 @@
         <button class="primary" id="upi-button" type="button">Pay</button>
         <p id="upi-error" class="error" role="alert"></p>
       </div>
-      <div class="card stack">
+      <div class="well stack">
         <h2>Add a payee</h2>
         <label>Name <input id="payee-name" maxlength="80"></label>
         <input id="payee-kind" type="hidden" value="bank">
@@ -154,9 +159,9 @@
     <!-- Paused for a safety check -->
     <section id="screen-paused" class="screen stack hidden">
       <div class="banner warn" id="paused-banner">Transfer paused for a safety check</div>
-      <p class="money big center" id="paused-amount"></p>
+      <p class="money big center paused-amount" id="paused-amount"></p>
       <p class="muted center" id="paused-to"></p>
-      <p class="center hidden" id="paused-upi-note">Your money is safe in your account. Never share
+      <p class="center hidden safe-note" id="paused-upi-note">Your money is safe in your account. Never share
         your UPI PIN or OTP with anyone.</p>
       <p class="question" id="paused-question"></p>
       <p class="muted center" id="paused-question-en">Is someone claiming to be police or CBI asking you to send money?</p>
@@ -202,7 +207,7 @@
 
     <!-- Live voice check -->
     <section id="screen-live" class="screen stack hidden">
-      <div class="row spread">
+      <div class="row spread live-head">
         <strong>Your bank · <span class="callback-number"></span></strong>
         <span id="live-status" class="badge-live">Connecting…</span>
       </div>
@@ -211,8 +216,8 @@
         <summary>Demo HUD</summary>
         <dl>
           <dt>Risk</dt><dd id="hud-risk">waiting</dd>
-          <dt>Emotion cue</dt><dd id="hud-emotion">–</dd>
-          <dt>Latency per turn</dt><dd id="hud-latency">–</dd>
+          <dt>Emotion cue</dt><dd id="hud-emotion">waiting</dd>
+          <dt>Latency per turn</dt><dd id="hud-latency">waiting</dd>
         </dl>
       </details>
       <button id="live-hangup" class="danger" type="button">Hang up</button>

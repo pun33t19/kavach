@@ -11,3 +11,6 @@ eval/out/
 
 # Voice eval: cached synthetic speech, noise beds and service logs
 eval/cache/
+
+# Hallmark design-lint records and screenshots
+.hallmark/

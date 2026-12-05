@@ -3,14 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kavach staff console: review paused transfers, confirm holds and release them with a reason.">
   <title>Kavach · Staff console</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@400;500;700&amp;family=Noto+Sans+Telugu:wght@400;500;700&amp;display=swap">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/staff/staff.css">
 </head>
 <body>
   <section id="screen-login" class="login hidden">
     <form id="login-form" class="card stack" autocomplete="on">
+      <span class="wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</span>
       <h1>Staff console</h1>
       <p class="muted">Sign in to review flagged transfers. Only staff can hold or release money.</p>
       <label>Username <input id="login-username" name="username" autocomplete="username" required></label>
@@ -25,20 +31,20 @@
   <section id="screen-console" class="hidden">
     <header class="topbar">
       <span class="row">
-        <strong>Kavach</strong>
+        <a class="wordmark" href="/" aria-label="Kavach home"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</a>
         <nav class="tabs" aria-label="Kavach sections">
           <a href="/staff/" aria-current="page">Case queue</a>
           <a href="/demo/">Demo panel</a>
-          <a href="/customer/" target="_blank" rel="noopener">Customer app ↗</a>
+          <a href="/customer/" target="_blank" rel="noopener">Customer app</a>
         </nav>
       </span>
       <span class="row">
-        <span id="me" class="muted"></span>
+        <span id="me" class="me"></span>
         <button id="logout" type="button">Sign out</button>
       </span>
     </header>
     <main class="console">
-      <aside class="card stack queue-panel">
+      <aside class="well stack queue-panel">
         <h2>Case queue</h2>
         <div class="row filters" role="group" aria-label="Show">
           <button type="button" data-filter="all" aria-pressed="true">All cases</button>
@@ -49,7 +55,7 @@
       </aside>
 
       <article id="case" class="card stack hidden" aria-live="polite">
-        <div class="row spread">
+        <div class="row spread case-head">
           <h2 id="case-title"></h2>
           <span id="case-state" class="badge"></span>
         </div>
@@ -75,8 +81,8 @@
           </div>
           <p id="counter-status" role="status" class="muted"></p>
           <dl class="facts">
-            <dt>Risk</dt><dd id="counter-risk">–</dd>
-            <dt>Private prompt</dt><dd id="counter-prompt">–</dd>
+            <dt>Risk</dt><dd id="counter-risk">waiting</dd>
+            <dt>Private prompt</dt><dd id="counter-prompt">waiting</dd>
           </dl>
           <ol id="counter-transcript" class="counter-transcript"></ol>
           <label class="toggle"><input id="counter-on-call" type="checkbox"> Customer is on a phone

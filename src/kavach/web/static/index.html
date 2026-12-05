@@ -4,18 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kavach</title>
+  <meta name="description" content="Kavach: a bank-side voice agent that stops digital‑arrest scams before the money leaves.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&amp;display=swap">
   <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/landing.css">
 </head>
 <body>
-  <main class="stack" style="max-width: 640px; margin: 48px auto; padding: 0 16px;">
-    <h1>Kavach</h1>
-    <p>Bank-side voice agent that stops digital-arrest scams before the money leaves.</p>
-    <nav class="card stack">
-      <a href="/customer/">Customer bank app</a>
-      <a href="/staff/">Staff console (fraud-ops, manager, teller)</a>
-      <span class="muted">Teller console (ticket 06)</span>
-      <a href="/demo/">Demo panel</a>
+  <header class="landing-nav">
+    <a class="wordmark" href="/" aria-label="Kavach home"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</a>
+  </header>
+  <main class="landing">
+    <div class="landing-text">
+      <h1>Kavach</h1>
+      <p class="lede">Bank-side voice agent that stops digital‑arrest scams before the money leaves.</p>
+    </div>
+    <nav class="doors" aria-label="Open a Kavach screen">
+      <div class="door door-main">
+        <a class="door-title" href="/customer/">Customer bank app</a>
+      </div>
+      <div class="door">
+        <a class="door-title" href="/staff/">Staff console</a>
+        <span class="door-note">Fraud-ops, manager, teller</span>
+      </div>
+      <div class="door">
+        <a class="door-title" href="/demo/">Demo panel</a>
+      </div>
     </nav>
   </main>
 </body>

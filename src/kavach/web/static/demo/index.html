@@ -3,99 +3,109 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kavach demo panel: simulated SMS inbox, message outbox, bank calls, branch and UPI scenarios, and a data reset.">
   <title>Kavach · Demo panel</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@400;500;700&amp;family=Noto+Sans+Telugu:wght@400;500;700&amp;display=swap">
   <link rel="stylesheet" href="/shared/base.css">
-  <style>
-    .sms { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .sms li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-    .sms .meta { font-size: 13px; color: var(--muted); }
-    .error { color: var(--danger); margin: 0; }
-  </style>
+  <link rel="stylesheet" href="/demo/demo.css">
 </head>
 <body>
   <header class="topbar">
     <span class="row">
-      <strong>Kavach</strong>
+      <a class="wordmark" href="/" aria-label="Kavach home"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</a>
       <nav class="tabs" aria-label="Kavach sections">
         <a href="/staff/">Case queue</a>
         <a href="/demo/" aria-current="page">Demo panel</a>
-        <a href="/customer/" target="_blank" rel="noopener">Customer app ↗</a>
+        <a href="/customer/" target="_blank" rel="noopener">Customer app</a>
       </nav>
     </span>
-    <span id="me" class="muted"></span>
+    <span id="me" class="me"></span>
   </header>
-  <main class="stack" style="max-width: 640px; margin: 32px auto; padding: 0 16px;">
-    <h1>Demo panel</h1>
-    <p class="muted">Synthetic data only.<span id="signin-hint"> Everything here needs a staff
-      sign-in: <a href="/staff/">sign in on the staff console</a> first.</span></p>
-    <p id="signin-needed" class="error hidden" role="alert">You are not signed in as staff.
-      <a href="/staff/">Sign in</a>, then reload this page.</p>
-
-    <div class="card stack">
-      <h2>SMS inbox (simulated)</h2>
-      <p class="muted">Registration codes that a real bank would send to the customer's phone by
-        SMS. Open the customer app on a phone, choose a customer, tap Send code, then read the code
-        here.</p>
-      <ul id="sms" class="sms"></ul>
-      <p id="sms-empty" class="muted">No messages yet.</p>
+  <main class="demo">
+    <div class="demo-head stack">
+      <h1>Demo panel</h1>
+      <p class="muted">Synthetic data only.<span id="signin-hint"> Everything here needs a staff
+        sign-in: <a href="/staff/">sign in on the staff console</a> first.</span></p>
+      <p id="signin-needed" class="error hidden" role="alert">You are not signed in as staff.
+        <a href="/staff/">Sign in</a>, then reload this page.</p>
     </div>
 
-    <div class="card stack">
-      <h2>Messages (WhatsApp, SMS, email)</h2>
-      <p id="whatsapp-mode" class="muted"></p>
-      <ul id="alerts" class="sms"></ul>
-      <p id="alerts-empty" class="muted">No messages yet. Staff send them from a case after a hold
-        (trusted-contact alert, 1930 packet summary); people who join as themselves get their code.</p>
-    </div>
+    <div class="demo-grid">
+      <div class="demo-col">
+        <div class="card stack">
+          <h2>Bank call</h2>
+          <p class="muted">Rings the customer's registered phone about their latest paused transfer.
+            A paused app or UPI transfer already rings once automatically.</p>
+          <label>Customer <select id="call-customer"></select></label>
+          <button class="primary" id="call-now">Call customer now</button>
+          <p id="call-status" role="status"></p>
+        </div>
 
-    <div class="card stack">
-      <h2>Bank call</h2>
-      <p class="muted">Rings the customer's registered phone about their latest paused transfer.
-        A paused app or UPI transfer already rings once automatically.</p>
-      <label>Customer <select id="call-customer"></select></label>
-      <button class="primary" id="call-now">Call customer now</button>
-      <p id="call-status" role="status"></p>
-    </div>
+        <div class="card stack">
+          <h2>Customer at the counter</h2>
+          <p class="muted">The customer asks a teller to break their FD (the branch entry point). The
+            core system flags it, and the teller console shows "Kavach check recommended".</p>
+          <label>Customer <select id="branch-customer"></select></label>
+          <button id="branch-fd">Close FD at the counter</button>
+          <p id="branch-status" role="status"></p>
+        </div>
 
-    <div class="card stack">
-      <h2>Customer at the counter</h2>
-      <p class="muted">The customer asks a teller to break their FD (the branch entry point). The
-        core system flags it, and the teller console shows "Kavach check recommended".</p>
-      <label>Customer <select id="branch-customer"></select></label>
-      <button id="branch-fd">Close FD at the counter</button>
-      <p id="branch-status" role="status"></p>
-    </div>
+        <div class="card stack">
+          <h2>Seed UPI history</h2>
+          <p class="muted">Adds earlier UPI payments for the customer, so a time-based UPI rule trips on
+            their next payment. History only: balances do not change.</p>
+          <label>Customer <select id="upi-customer"></select></label>
+          <div class="seed-buttons">
+            <button id="seed-max-size">Two ₹95,000 payments yesterday</button>
+            <button id="seed-rapid">Two quick ₹5,000 payments to a new UPI ID</button>
+          </div>
+          <p id="upi-status" role="status"></p>
+        </div>
 
-    <div class="card stack">
-      <h2>Seed UPI history</h2>
-      <p class="muted">Adds earlier UPI payments for the customer, so a time-based UPI rule trips on
-        their next payment. History only: balances do not change.</p>
-      <label>Customer <select id="upi-customer"></select></label>
-      <div class="row">
-        <button id="seed-max-size">Two ₹95,000 payments yesterday</button>
-        <button id="seed-rapid">Two quick ₹5,000 payments to a new UPI ID</button>
+        <div class="card stack reset">
+          <h2>Reset</h2>
+          <p>Drop all transfers, cases, devices and payees added during the demo and reseed the five
+            customers.</p>
+          <div class="row wrap">
+            <button class="danger" id="reset">Reset demo data</button>
+            <button id="clear-devices">Clear registered phones</button>
+          </div>
+          <p id="status" role="status"></p>
+        </div>
       </div>
-      <p id="upi-status" role="status"></p>
-    </div>
 
-    <div class="card stack">
-      <h2>Reset</h2>
-      <p>Drop all transfers, cases, devices and payees added during the demo and reseed the five
-        customers.</p>
-      <div class="row">
-        <button class="danger" id="reset">Reset demo data</button>
-        <button id="clear-devices">Clear registered phones</button>
+      <div class="demo-col">
+        <section class="well stack inbox">
+          <h2>SMS inbox (simulated)</h2>
+          <p class="muted">Registration codes that a real bank would send to the customer's phone by
+            SMS. Open the customer app on a phone, choose a customer, tap Send code, then read the code
+            here.</p>
+          <ul id="sms" class="sms"></ul>
+          <p id="sms-empty" class="muted empty">No messages yet.</p>
+        </section>
+
+        <section class="well stack inbox">
+          <h2>Messages (WhatsApp, SMS, email)</h2>
+          <p id="whatsapp-mode" class="muted"></p>
+          <ul id="alerts" class="sms"></ul>
+          <p id="alerts-empty" class="muted empty">No messages yet. Staff send them from a case after a hold
+            (trusted-contact alert, 1930 packet summary); people who join as themselves get their code.</p>
+        </section>
+
+        <div class="card stack">
+          <h2>Scenarios</h2>
+          <ul class="scenarios">
+            <li><a href="/customer/?customer=C001">Mr. S. Sharma, 71 (Hinglish): FD closure to a new payee</a></li>
+            <li><a href="/customer/?customer=C002">Mrs. K. Lakshmi, 66 (Tamil): FD closure for a wedding</a></li>
+            <li><a href="/customer/?customer=C005">Mr. A. Verma, 35 (Hindi): ordinary transfer</a></li>
+            <li><a href="/staff/">Staff console: review the case, confirm a hold, release with a reason</a></li>
+          </ul>
+        </div>
       </div>
-      <p id="status" role="status"></p>
-    </div>
-
-    <div class="card stack">
-      <h2>Scenarios</h2>
-      <a href="/customer/?customer=C001">Mr. S. Sharma, 71 (Hinglish): FD closure to a new payee</a>
-      <a href="/customer/?customer=C002">Mrs. K. Lakshmi, 66 (Tamil): FD closure for a wedding</a>
-      <a href="/customer/?customer=C005">Mr. A. Verma, 35 (Hindi): ordinary transfer</a>
-      <a href="/staff/">Staff console: review the case, confirm a hold, release with a reason</a>
     </div>
   </main>
   <script type="module">

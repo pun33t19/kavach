@@ -1,0 +1,74 @@
+/* Kavach design tokens. Every colour and font in the app goes through these. */
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
+  --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+
+  /* App type scale, ratio about 1.2 from a 16px body. */
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
+  --text-title: 1.125rem; --text-section: 1.375rem; --text-display-s: 1.75rem;
+  --text-display: 2.25rem; --text-figure: 2.5rem;
+  --text-hero: clamp(3.5rem, 8vw, 6.5rem);
+  --weight-regular: 400; --weight-medium: 500; --weight-bold: 700;
+  --tracking-display: -0.03em; --tracking-title: -0.015em;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+
+  --container: 1360px; --gutter: 64px; --gap-columns: 24px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300;
+  --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Paper: near-white with a mint tint; wells step into mint. */
+  --color-paper: oklch(99.2% 0.004 185);
+  --color-paper-2: oklch(96.8% 0.016 185);
+  --color-paper-3: oklch(94% 0.026 183);
+  --color-ink: oklch(25% 0.045 200);
+  --color-ink-2: oklch(36% 0.04 200);
+  --color-muted: oklch(48% 0.03 200);
+  --color-edge: oklch(62% 0.028 200);
+  --color-rule: oklch(90.5% 0.014 190);
+
+  /* Accent: the deep teal of the primary action. */
+  --color-accent: oklch(34% 0.062 196);
+  --color-accent-hover: oklch(28% 0.055 196);
+  --color-accent-ink: oklch(98.6% 0.008 185);
+  --color-focus: oklch(50% 0.1 192);
+
+  /* The teal field (balance card, landing doors). */
+  --color-field: oklch(32% 0.058 198);
+  --color-field-2: oklch(38% 0.06 194);
+  --color-field-ink: oklch(97.5% 0.01 185);
+  --color-field-muted: oklch(82% 0.03 190);
+
+  /* Mint for live and settled states; peach for "safe and waiting". */
+  --color-mint: oklch(90% 0.055 178);
+  --color-mint-ink: oklch(30% 0.06 190);
+  --color-peach: oklch(88% 0.06 62);
+  --color-peach-2: oklch(95.5% 0.028 65);
+  --color-peach-ink: oklch(36% 0.08 50);
+
+  /* Status. Red only for holds and danger. */
+  --color-danger: oklch(50% 0.17 27);
+  --color-danger-hover: oklch(44% 0.16 27);
+  --color-danger-soft: oklch(95.5% 0.022 27);
+  --color-warn: oklch(50% 0.11 55);
+  --color-ok: oklch(47% 0.09 165);
+  --color-ok-soft: oklch(94.5% 0.035 170);
+  --color-error: var(--color-danger);
+  --color-success: var(--color-ok);
+  --color-scrim: oklch(25% 0.045 200 / 0.08);
+
+  --font-body: "Satoshi", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-body);
+
+  --radius-card: 20px; --radius-control: 12px; --radius-pill: 999px;
+  --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(25% 0.045 200 / 0.06);
+  --control-height: 44px; --control-height-s: 36px;
+}
+
+@media (max-width: 60rem) { :root { --gutter: 24px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --gap-columns: 16px; } }

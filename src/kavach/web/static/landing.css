@@ -1,0 +1,66 @@
+/* Hallmark · checked: 2026-12-06 · genre: modern-minimal · shares the system in /shared/base.css
+ * built: Hallmark · theme: custom · shape: index-first, one screen · hero: Ledge, the name left and the three doors right · nav: the wordmark alone · footer: none, the doors are the end
+ * redesign: full · dropped "Teller console (ticket 06)" · the teller view now lives inside the staff console since ticket 7 · v2.0.0 */
+/* Landing: the name, one sentence, three doors into the prototype. */
+
+body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--color-paper); }
+.landing-nav {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-lg) var(--gutter);
+}
+.landing {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: var(--space-xl) var(--gutter) var(--space-3xl);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-2xl);
+  align-items: center;
+}
+@media (max-width: 60rem) { .landing { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } }
+.landing-text { display: grid; gap: var(--space-lg); }
+.landing h1 {
+  font-size: var(--text-hero);
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  max-width: 20ch;
+}
+.lede { font-size: var(--text-xl); line-height: 1.4; color: var(--color-ink-2); max-width: 34ch; }
+
+.doors { display: grid; gap: var(--space-sm); }
+.door {
+  position: relative;
+  display: grid;
+  gap: var(--space-2xs);
+  min-height: 104px;
+  align-content: center;
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.door:hover { background: var(--color-paper-3); }
+.door:active { transform: translateY(1px); }
+.door:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.door-title {
+  color: inherit;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.door-title:hover { color: inherit; text-decoration: none; }
+.door-title:focus-visible { outline: none; }
+.door-title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.door-note { font-size: var(--text-sm); color: var(--color-muted); }
+.door-main { background: linear-gradient(150deg, var(--color-field), var(--color-field-2)); color: var(--color-field-ink); min-height: 200px; align-content: end; }
+.door-main .door-title { font-size: var(--text-2xl); letter-spacing: var(--tracking-display); }
+.door-main:hover { background: var(--color-field); }
+
+@media (prefers-reduced-motion: reduce) { .door { transition: none; } .door:active { transform: none; } }

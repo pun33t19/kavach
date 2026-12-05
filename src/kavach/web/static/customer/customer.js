@@ -366,7 +366,7 @@ function onLiveMessage(data) {
     const signals = data.signals?.length ? ` · ${data.signals.join(", ")}` : "";
     $("hud-risk").textContent =
       data.status === "ok" ? `${data.level} (verified)${signals}` : "not verified: staff review";
-    $("hud-emotion").textContent = data.emotion_cue || "–";
+    $("hud-emotion").textContent = data.emotion_cue || "none";
   } else if (data.type === "outcome") {
     liveOutcome = data.outcome;
     $("live-status").textContent = "Finishing…";
@@ -387,8 +387,8 @@ async function startLive(callId, audio) {
   latencies.length = 0;
   $("live-transcript").replaceChildren();
   $("hud-risk").textContent = "waiting for your consent";
-  $("hud-emotion").textContent = "–";
-  $("hud-latency").textContent = "–";
+  $("hud-emotion").textContent = "waiting";
+  $("hud-latency").textContent = "waiting";
   $("live-status").textContent = "Allow the microphone to talk to your bank";
   $("live-error").textContent = "";
   $("live-tap").classList.remove("hidden");
