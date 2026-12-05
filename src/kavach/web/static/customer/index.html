@@ -21,10 +21,24 @@
 </head>
 <body>
   <div class="phone">
-    <!-- In-app call banner (when the app is open, or when alerts are off) -->
-    <div id="call-banner" class="call-banner hidden" role="alert">
-      <span>Your bank is calling about your transfer</span>
-      <button id="call-banner-open" class="primary" type="button">Answer</button>
+    <!-- Incoming bank call while the app is open: a heads-up banner over the top of the screen, like a
+         phone's own call notification. Tap it for the full call screen, or answer from here. -->
+    <div class="heads-up-anchor">
+      <div id="call-banner" class="heads-up hidden" role="alertdialog" aria-labelledby="heads-up-title"
+        aria-describedby="heads-up-about">
+        <button id="call-banner-open" class="heads-up-body" type="button">
+          <img class="heads-up-icon" src="/customer/icons/icon-192.png" alt="" width="44" height="44">
+          <span class="heads-up-text">
+            <span class="heads-up-source"><svg class="icon-shield" viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified call in your bank app</span>
+            <strong id="heads-up-title">Your bank is calling</strong>
+            <span id="heads-up-about" class="heads-up-about">About your recent transfer</span>
+          </span>
+        </button>
+        <div class="heads-up-actions">
+          <button id="heads-up-decline" class="call-pill decline" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Decline</button>
+          <button id="heads-up-answer" class="call-pill answer" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Answer</button>
+        </div>
+      </div>
     </div>
 
     <p id="loading" class="muted center">Loading…</p>
@@ -168,14 +182,14 @@
       <button class="danger" id="answer-yes" type="button"></button>
       <button id="answer-no" type="button"></button>
       <p class="muted center" id="paused-officers"></p>
-      <p class="center">Your bank will call you from <strong class="callback-number"></strong></p>
+      <p class="center">Your bank will call you in this app, from <strong class="callback-number"></strong></p>
     </section>
 
     <!-- After answering -->
     <section id="screen-waiting" class="screen stack hidden">
       <div class="banner">Thank you</div>
-      <p class="center">Your money is safe and waiting. Your bank will call you from
-        <strong class="callback-number"></strong> in a few minutes.</p>
+      <p class="center">Your money is safe and waiting. Your bank will call you in this app in a few
+        minutes, from <strong class="callback-number"></strong>.</p>
       <p class="muted center">Real officers never ask for money.</p>
       <button class="back-home" type="button">Back to home</button>
     </section>
@@ -187,29 +201,42 @@
       <button class="back-home" type="button">Back to home</button>
     </section>
 
-    <!-- Incoming bank call -->
-    <section id="screen-call" class="screen call stack hidden">
-      <p class="muted center">Incoming call</p>
-      <div class="call-avatar" aria-hidden="true">
-        <img src="/customer/icons/icon-192.png" alt="" width="96" height="96">
+    <!-- Incoming bank call: full screen, like the phone's own call screen -->
+    <section id="screen-call" class="screen call hidden" aria-labelledby="call-title">
+      <div class="call-top">
+        <p class="call-verified"><svg class="icon-shield" viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified call in your bank app</p>
+        <div class="call-avatar" aria-hidden="true">
+          <img src="/customer/icons/icon-192.png" alt="" width="96" height="96">
+        </div>
+        <h1 id="call-title">Your bank is calling</h1>
+        <p class="call-number"><strong class="callback-number"></strong></p>
+        <p class="call-about" id="call-about"></p>
       </div>
-      <h1 class="center">Your bank is calling</h1>
-      <p class="center"><strong class="callback-number"></strong></p>
-      <p class="muted center" id="call-about"></p>
-      <div class="call-actions">
-        <button id="call-decline" class="danger" type="button">Decline</button>
-        <button id="call-answer" class="answer" type="button">Answer</button>
+      <div class="call-bottom">
+        <div class="call-actions">
+          <span class="call-action">
+            <button id="call-decline" class="call-round decline" type="button" aria-label="Decline"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+            <span aria-hidden="true">Decline</span>
+          </span>
+          <span class="call-action call-action-answer">
+            <button id="call-answer" class="call-round answer" type="button" aria-label="Answer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+            <span aria-hidden="true">Answer</span>
+          </span>
+        </div>
+        <button id="call-tap" class="link call-tap" type="button">Can't talk right now? Answer by
+          tapping</button>
+        <p id="call-error" class="error" role="alert"></p>
       </div>
-      <button id="call-tap" class="link center" type="button">Can't talk right now? Answer by
-        tapping</button>
-      <p id="call-error" class="error" role="alert"></p>
     </section>
 
     <!-- Live voice check -->
     <section id="screen-live" class="screen stack hidden">
       <div class="row spread live-head">
         <strong>Your bank, <span class="callback-number"></span></strong>
-        <span id="live-status" class="badge-live">Connecting…</span>
+        <span class="live-meta">
+          <span id="live-status" class="badge-live">Connecting…</span>
+          <span id="live-timer" class="live-timer" role="timer" aria-label="Call time">00:00</span>
+        </span>
       </div>
       <div id="live-visual" class="voice-visual" aria-hidden="true"></div>
       <ol id="live-transcript" class="transcript" aria-live="polite"></ol>
@@ -221,7 +248,20 @@
           <dt>Latency per turn</dt><dd id="hud-latency">waiting</dd>
         </dl>
       </details>
-      <button id="live-hangup" class="danger" type="button">Hang up</button>
+      <div class="live-controls">
+        <span class="call-action">
+          <button id="live-mute" class="call-round soft" type="button" aria-pressed="false" aria-label="Mute"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z"/><path class="slash" d="M4 3.5 20.5 20" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg></button>
+          <span aria-hidden="true">Mute</span>
+        </span>
+        <span class="call-action">
+          <button id="live-hangup" class="call-round decline" type="button" aria-label="Hang up"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button>
+          <span aria-hidden="true">Hang up</span>
+        </span>
+        <span class="call-action">
+          <button id="live-louder" class="call-round soft" type="button" aria-pressed="false" aria-label="Louder"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+          <span aria-hidden="true">Louder</span>
+        </span>
+      </div>
       <button id="live-tap" class="link center" type="button">Can't talk? Answer by tapping
         instead</button>
       <p id="live-error" class="error" role="alert"></p>

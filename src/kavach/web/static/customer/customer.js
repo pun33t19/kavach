@@ -3,6 +3,7 @@
 import { PAUSE_COPY, rupees } from "/shared/i18n.js";
 import { createAudio, MicUnavailable, startVoiceCall } from "/customer/voice.js";
 import { createVoiceVisual } from "/customer/voice-visual.js";
+import { startRinging, stopRinging } from "/customer/ringer.js";
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ["register", "home", "paused", "waiting", "done", "call", "call-declined", "live",
@@ -15,10 +16,19 @@ let registerCustomerId = null; // the customer being registered (a demo customer
 let callbackNumber = "";
 const seenCalls = new Set();
 
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
 function show(name) {
   $("loading").classList.add("hidden");
   for (const s of SCREENS) $(`screen-${s}`).classList.toggle("hidden", s !== name);
   window.scrollTo(0, 0);
+  document.querySelector(".phone").scrollTop = 0; // the desktop phone frame scrolls inside itself
+  // The phone's status bar turns dark with the full-screen call, like a real incoming call.
+  const theme = document.querySelector('meta[name="theme-color"]');
+  theme.dataset.light ??= theme.content;
+  theme.content = name === "call"
+    ? getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim() || theme.dataset.light
+    : theme.dataset.light;
 }
 
 const FIELD_NAMES = {
@@ -256,35 +266,89 @@ async function allowAlerts() {
 
 // --- Bank call ---------------------------------------------------------------------------------
 
+// What the call is about, fetched once per call: shown on the banner and the call screen.
+const callAbout = new Map();
+function describeCall(callId) {
+  if (!callAbout.has(callId)) {
+    callAbout.set(callId, (async () => {
+      try {
+        const calls = await api("/api/devices/me/calls");
+        const call = calls.find((c) => c.id === callId);
+        if (!call) return "This call has ended.";
+        const transfer = await api(`/api/transfers/${encodeURIComponent(call.transfer_id)}`);
+        return `About your transfer of ${rupees(transfer.amount)}`;
+      } catch {
+        return "About your recent transfer"; // the call still works without the amount
+      }
+    })());
+  }
+  return callAbout.get(callId);
+}
+
+function bannerShown() {
+  return !$("call-banner").classList.contains("hidden");
+}
+
 function showCallBanner(callId) {
   if (!callId || seenCalls.has(callId) || !$("screen-call").classList.contains("hidden")) return;
+  if (bannerShown() && currentCallId === callId) return;
   currentCallId = callId;
-  $("call-banner").classList.remove("hidden");
+  $("heads-up-about").textContent = "About your recent transfer";
+  describeCall(callId).then((about) => {
+    if (currentCallId === callId) $("heads-up-about").textContent = about;
+  });
+  $("call-banner").classList.remove("is-leaving", "hidden");
+  startRinging();
+}
+
+// The banner leaves the way it came (up), then hides.
+function hideCallBanner() {
+  const banner = $("call-banner");
+  if (!bannerShown() || banner.classList.contains("is-leaving")) return;
+  banner.classList.add("is-leaving");
+  const done = () => {
+    banner.classList.remove("is-leaving");
+    banner.classList.add("hidden");
+  };
+  banner.addEventListener("animationend", done, { once: true });
+  setTimeout(done, 400); // in case no animation runs
 }
 
 async function openCall(callId) {
   if (!callId) return;
   currentCallId = callId;
   seenCalls.add(callId);
-  $("call-banner").classList.add("hidden");
   $("call-error").textContent = "";
-  $("call-about").textContent = "About your recent transfer";
-  try {
-    const calls = await api("/api/devices/me/calls");
-    const call = calls.find((c) => c.id === callId);
-    if (!call) {
-      $("call-about").textContent = "This call has ended.";
-    } else {
-      const transfer = await api(`/api/transfers/${encodeURIComponent(call.transfer_id)}`);
-      $("call-about").textContent = `About your transfer of ${rupees(transfer.amount)}`;
-    }
-  } catch {
-    // The call screen still works without the amount.
+  const about = await describeCall(callId);
+  const fromBanner = bannerShown();
+  const swap = () => {
+    $("call-banner").classList.remove("is-leaving");
+    $("call-banner").classList.add("hidden");
+    $("call-about").textContent = about;
+    show("call");
+  };
+  // Where the browser can, the banner grows into the full call screen.
+  if (fromBanner && document.startViewTransition && !reduceMotion.matches) {
+    document.documentElement.classList.add("morphing");
+    const transition = document.startViewTransition(swap);
+    transition.finished.finally(() => document.documentElement.classList.remove("morphing"));
+  } else {
+    swap();
   }
-  show("call");
+  if (about !== "This call has ended.") startRinging();
+  else stopRinging();
+}
+
+// Answer or decline straight from the banner, without opening the call screen first.
+function answerFromBanner(answer) {
+  if (!currentCallId) return;
+  seenCalls.add(currentCallId);
+  hideCallBanner();
+  answerCall(answer); // synchronously, inside the tap: phones only start audio from a tap
 }
 
 async function answerCall(answer) {
+  stopRinging();
   $("call-error").textContent = "";
   const audio = answer === "answer" ? createAudio() : null; // inside the tap, before any await
   try {
@@ -314,6 +378,7 @@ const OUTCOMES = {
 };
 let liveCall = null;
 let liveVisual = null;
+let liveTimer = 0;
 let liveOutcome = null;
 let liveAttempt = { cancelled: false };
 const latencies = [];
@@ -363,10 +428,41 @@ function addTranscript(speaker, text, final) {
   list.scrollTop = list.scrollHeight;
 }
 
+function startCallTimer() {
+  clearInterval(liveTimer);
+  const began = Date.now();
+  const tick = () => {
+    const seconds = Math.floor((Date.now() - began) / 1000);
+    $("live-timer").textContent =
+      `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+  tick();
+  liveTimer = setInterval(tick, 1000);
+}
+
+// The label stays "Mute" whether on or off, as on a phone's own call screen; the pressed state (dark
+// fill, the slash, aria-pressed) says it is on. Flipping the label too would read "Unmute, pressed".
+function setPressed(id, pressed) {
+  $(id).setAttribute("aria-pressed", String(pressed));
+}
+
+function toggleMute() {
+  const muted = $("live-mute").getAttribute("aria-pressed") !== "true";
+  liveCall?.setMuted(muted);
+  setPressed("live-mute", muted);
+}
+
+function toggleLouder() {
+  const louder = $("live-louder").getAttribute("aria-pressed") !== "true";
+  liveCall?.setLouder(louder);
+  setPressed("live-louder", louder);
+}
+
 function onLiveMessage(data) {
   if (data.type === "started") {
     callKind = data.kind || null;
     $("live-status").textContent = "Connected";
+    startCallTimer();
     $("live-tap").classList.add("hidden"); // the voice check has started: finish it by voice
   }
   else if (data.type === "transcript") addTranscript(data.speaker, data.text, data.final);
@@ -400,6 +496,9 @@ async function startLive(callId, audio) {
   $("live-status").textContent = "Allow the microphone to talk to your bank";
   $("live-error").textContent = "";
   $("live-tap").classList.remove("hidden");
+  $("live-timer").textContent = "00:00";
+  setPressed("live-mute", false);
+  setPressed("live-louder", false);
   show("live");
   liveVisual ??= createVoiceVisual($("live-visual"));
   liveVisual.connecting();
@@ -412,11 +511,14 @@ async function startLive(callId, audio) {
       error: (text) => ($("live-error").textContent = text),
       closed: () => {
         liveCall = null;
+        clearInterval(liveTimer);
         liveVisual.stop();
         if (!attempt.cancelled) showOutcome(liveOutcome || "escalated");
       },
     }, audio);
     liveCall = call;
+    call.setMuted($("live-mute").getAttribute("aria-pressed") === "true"); // pressed while connecting
+    call.setLouder($("live-louder").getAttribute("aria-pressed") === "true");
     liveVisual.attach(call);
   } catch (error) {
     liveVisual.stop();
@@ -505,6 +607,11 @@ async function pollCalls() {
   try {
     const calls = await api("/api/devices/me/calls");
     if (calls.length) showCallBanner(calls[0].id);
+    else if (bannerShown()) {
+      // The bank stopped calling (answered elsewhere, or missed): the banner goes, like a phone's.
+      stopRinging();
+      hideCallBanner();
+    }
   } catch {
     // Offline or unregistered: try again on the next tick.
   }
@@ -734,10 +841,17 @@ async function init() {
   $("answer-yes").addEventListener("click", () => answerPause("yes"));
   $("answer-no").addEventListener("click", () => answerPause("no"));
   $("call-banner-open").addEventListener("click", () => openCall(currentCallId));
+  $("heads-up-answer").addEventListener("click", () => answerFromBanner("answer"));
+  $("heads-up-decline").addEventListener("click", () => answerFromBanner("decline"));
   $("call-answer").addEventListener("click", () => answerCall("answer"));
   $("call-decline").addEventListener("click", () => answerCall("decline"));
-  $("call-tap").addEventListener("click", () => startTap(currentCallId));
+  $("call-tap").addEventListener("click", () => {
+    stopRinging();
+    startTap(currentCallId);
+  });
   $("live-hangup").addEventListener("click", () => liveCall?.hangUp());
+  $("live-mute").addEventListener("click", toggleMute);
+  $("live-louder").addEventListener("click", toggleLouder);
   $("live-tap").addEventListener("click", () => {
     liveAttempt.cancelled = true;
     startTap(currentCallId);

@@ -83,7 +83,10 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
 
   // --- playback --------------------------------------------------------------------------------
   const output = ctx.createGain(); // one volume control for Kavach's voice, used for the fades
-  output.connect(ctx.destination);
+  // "Louder" on the call screen. A web page cannot switch between earpiece and loudspeaker, so the
+  // honest control is volume: this boost sits after the fades and before the speaker.
+  const boost = ctx.createGain();
+  output.connect(boost).connect(ctx.destination);
   // Reads how loud Kavach is right now, for the voice visual. Listening only: it plays nothing.
   const outLevel = ctx.createAnalyser();
   outLevel.fftSize = 1024;
@@ -149,11 +152,16 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
   let endOfSpeechAt = 0;
   let measured = true;
   let micLevel = 0; // the customer's loudness, after the echo gate, for the voice visual
+  let muted = false; // the Mute button: Kavach hears silence, exactly like a muted phone call
   capture.port.onmessage = (event) => {
     let samples = event.data;
     let energy = 0;
     for (const s of samples) energy += s * s;
-    const rms = Math.sqrt(energy / samples.length);
+    let rms = Math.sqrt(energy / samples.length);
+    if (muted) {
+      samples = new Float32Array(samples.length);
+      rms = 0;
+    }
     const now = performance.now();
     const kavachSpeaking = isSpeaking();
     micLevel = kavachSpeaking && rms < BARGE_IN_RMS ? 0 : rms;
@@ -220,6 +228,12 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
       let energy = 0;
       for (const s of outSamples) energy += s * s;
       return { kavach: Math.sqrt(energy / outSamples.length), customer: micLevel };
+    },
+    setMuted(flag) {
+      muted = Boolean(flag);
+    },
+    setLouder(flag) {
+      if (ctx.state !== "closed") boost.gain.setTargetAtTime(flag ? 1.6 : 1, ctx.currentTime, 0.05);
     },
     hangUp() {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "hangup" }));

@@ -19,6 +19,12 @@
   glued transcript words), both fixed. Landing gained three real product screenshots. 324 tests.
   Concepts to quiz later: why polled lists need seen-sets; why the mic level is read after the
   echo gate; why no `await` may sit between opening a socket and attaching its handlers.
+- Second follow-up, same day: learner asked how to justify an in-app call to judges, then chose all
+  four suggested UI changes plus a heads-up banner with Answer/Decline that grows into a full-screen
+  call. AI built it (Web Audio chime, vibration after user activation, View Transitions morph,
+  mute/louder, call timer) and wrote the deck slide in `docs/deck/slides.md`. A11y catch: toggle
+  buttons keep their label and use aria-pressed. Concepts to quiz later: why vibration needs a
+  prior tap; how a shared `view-transition-name` morphs two different elements.
 
 ## Branch entry point (ticket #7, 5 Dec 2026)
 - AI explained: one brain, several entry points; staff-side socket vs device cookie; teller's

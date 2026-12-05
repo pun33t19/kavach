@@ -62,7 +62,7 @@ Every animation answers "what does this tell the user?". If nothing, it does not
 |---|---|---|
 | Customer app, screen change | the new screen rises 8px and fades in (320 ms) | shows that the screen changed, without a jump |
 | Paused screen | the banner, amount, question and buttons arrive 40 ms apart | the eye reads them in order: what happened, how much, what we ask |
-| Incoming bank call | two soft rings pulse out from the bank's avatar | a phone that rings looks like a phone that rings |
+| Incoming bank call | a heads-up banner drops in from the top with a small overshoot; the icon rocks; tapping it grows into the full call screen, whose parts arrive top to bottom while two rings pulse from the bank's shield | a phone that rings looks like a phone that rings (see the next section) |
 | Outcome and safe banners | a small pop (scale 0.96 to 1) | a result is a moment, not another line of text |
 | Staff queue | only a case that is new since the last poll slides in and flashes mint | the poll redraws the list every few seconds; animating every row would flicker |
 | Opening a case | the case card fades in (180 ms) | the content swapped; nothing moved |
@@ -104,6 +104,36 @@ square-root curve so quiet speech still shows. It also sets `data-state` to `spe
 `connecting` or `ended`, which CSS uses for the bars' brightness and the slow "breathing" while the
 call connects. It is decorative (`aria-hidden`); the status line says the same thing in words.
 
+## The incoming call, like a phone's own
+
+A judge is likely to ask "why is this a call inside an app, not a real phone call?". The answer is on a deck slide
+(`docs/deck/slides.md`): a scammer can fake caller ID, not the bank's signed-in app. The screen had
+to look as trustworthy as that argument, so it now behaves like a phone's own incoming call.
+
+- **Heads-up banner** (`#call-banner` in `customer/index.html`). A dark card that drops over
+  whatever screen is open, with "Verified call in your bank app", the amount it is about, and
+  **Decline** and **Answer** right on it. It sits in a zero-height `position: sticky` anchor, so it
+  stays at the top of the phone frame however far the page is scrolled, without taking space.
+- **Ring and vibration** (`customer/ringer.js`). A soft two-note chime made with Web Audio (no sound
+  file) and `navigator.vibrate([700, 300, 700])`, every 3 seconds, stopping after 45 seconds like a
+  real phone. Browsers allow both only after the person has tapped the page once, so the audio is
+  unlocked on the first tap and vibration waits for `navigator.userActivation.hasBeenActive`
+  (calling it earlier only logs a warning). iPhone browsers cannot vibrate at all.
+- **Banner to full screen** (`openCall()` in `customer.js`). Tapping the banner runs
+  `document.startViewTransition()`. The banner and the full call screen share
+  `view-transition-name: call-card` (and their icons share `call-icon`), so the browser animates
+  one into the other: the card grows to fill the phone and the icon flies to its new place. The
+  call screen's corners follow the phone frame's inside edge (`border-radius: 38px`), because the
+  transition is drawn above the frame and would otherwise show square corners. Browsers without
+  view transitions, and reduced motion, get the screen's own fade-in instead.
+- **Live controls.** A call timer, and **Mute**, **Hang up** and **Louder**. Mute sends silence to
+  the gateway (`setMuted` in `voice.js`), so the model hears nothing; Louder raises a gain node on
+  Kavach's voice (a web page cannot switch between earpiece and speaker). Both are toggle buttons
+  with `aria-pressed`; their labels stay the same when on, as on a phone, because "Unmute, pressed"
+  reads as a double negative to a screen reader.
+- **Copy.** "Your bank will call you in this app, from 1600-XXX-XXXX": the customer learns where
+  the real call will come from before it comes.
+
 ## Two bugs the live test found
 
 - **Lost first words.** `voice.js` opened the WebSocket, then awaited loading the microphone module,
@@ -129,9 +159,12 @@ call connects. It is decorative (`aria-hidden`); the status line says the same t
 2. Customer app on a laptop: the phone frame; on a phone: full screen.
 3. Staff console: sign in, open a case; demo panel: "Customer at the counter" then open that case to
    see the counter check panel.
-4. Live call: close an FD in the customer app, answer the bank call, and watch the circle swell
-   while Kavach speaks and the bars rise when you answer. Turn on "Reduce motion" in your system
-   settings: the circle only brightens.
+4. Incoming call: close an FD in the customer app (tap the page once first so it may ring). The
+   banner drops in and rings; tap it to grow it into the full call screen, or answer or decline
+   from the banner itself. Best on a real phone: Android also vibrates.
+5. Live call: answer, and watch the circle swell while Kavach speaks and the bars rise when you
+   answer. Try Mute (the bars stay flat) and Louder. Turn on "Reduce motion" in your system
+   settings: nothing moves, things fade, and the circle only brightens.
 
 ## Checks
 
@@ -142,4 +175,9 @@ call connects. It is decorative (`aria-hidden`); the status line says the same t
 - Live call in headless Chrome with a recorded customer clip as the microphone
   (`--use-file-for-fake-audio-capture`): the visual goes idle, then speaking, the transcript fills
   with spaced words, no console errors. The same run took the landing screenshots.
+- Incoming call in headless Chrome at 1280 x 900 and 375 x 812, with `navigator.vibrate` and the
+  audio oscillators counted: the banner appears with the amount, rings (1 vibration, 4 chime notes),
+  grows into the call screen (dark status bar, banner gone), answers into a live call (timer
+  running, Mute and Louder pressed, ringing stopped), and answer and decline from the banner both
+  work; with reduced motion nothing rocks. No console errors or warnings.
 - Tests: 324 passed.

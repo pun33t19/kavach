@@ -15,6 +15,7 @@
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* easeOutBack: a small overshoot, for rare moments */
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
 
   --container: 1360px; --gutter: 64px; --gap-columns: 24px;
@@ -68,6 +69,7 @@
   --radius-card: 20px; --radius-control: 12px; --radius-pill: 999px;
   --rule-hair: 1px;
   --shadow-card: 0 1px 2px oklch(25% 0.045 200 / 0.06);
+  --shadow-pop: 0 14px 36px oklch(20% 0.04 200 / 0.30), 0 2px 8px oklch(20% 0.04 200 / 0.20);
   --control-height: 44px; --control-height-s: 36px;
 }
 
