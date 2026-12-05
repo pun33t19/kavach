@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never 
     reason TEXT,                         -- why it ended this way (e.g. risk_high, timeout)
     assessment TEXT,                     -- JSON RiskAssessment: signals + short quotes only
     latency_ms TEXT NOT NULL DEFAULT '[]',  -- per turn, measured on the phone
+    safety_flags TEXT NOT NULL DEFAULT '[]', -- code-made, e.g. Model Armor blocked an injection
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -203,6 +204,8 @@ def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
         for column in ("email", "trusted_contact_email", "relation_to_contact"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE customers ADD COLUMN {column} TEXT")
+        if "safety_flags" not in {r[1] for r in conn.execute("PRAGMA table_info(checks)")}:
+            conn.execute("ALTER TABLE checks ADD COLUMN safety_flags TEXT NOT NULL DEFAULT '[]'")
         if conn.execute("SELECT COUNT(*) FROM customers").fetchone()[0] == 0:
             _seed(conn)
         if conn.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:

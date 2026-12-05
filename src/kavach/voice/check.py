@@ -13,7 +13,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 
-from kavach import risk_client
+from kavach import armor, risk_client
 from kavach.bank import checks, store
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, RiskAssessment, Turn
@@ -33,6 +33,7 @@ class CheckController:
         transfer: dict,
         language: str,
         assess: Assess | None = None,
+        screen=None,
     ):
         self.settings = settings
         self.check_id = check_id
@@ -48,6 +49,9 @@ class CheckController:
         self._dirty = False
         self._assessed_customer_turns = 0  # customer turns covered by self.latest
         self._inflight_customer_turns = 0  # customer turns covered by the running assessment
+        self._screen = screen or armor.screen
+        self._screened = 0  # customer turns already screened by Model Armor
+        self.screening_failed = False  # Model Armor could not screen a turn: no clear
 
     # --- helpers ------------------------------------------------------------------------------
 
@@ -114,6 +118,8 @@ class CheckController:
             self._dirty = False
             customer_turns = self._customer_turns()
             self._inflight_customer_turns = customer_turns
+            if await self._screen_new_turns():
+                return  # an injection attempt: escalated, and the text never reaches the model
             request = AssessmentRequest(
                 language=self.language,
                 transfer=self.transfer_summary(),
@@ -152,6 +158,35 @@ class CheckController:
             if not self._dirty:
                 return
 
+    async def _screen_new_turns(self) -> bool:
+        """Model Armor on each customer turn not yet screened. True when one was blocked."""
+        customer = [t for t in self.turns if t.speaker == "customer"]
+        for turn in customer[self._screened :]:
+            result = await self._screen(turn.text, self.settings)
+            self._screened += 1
+            if result.status == "unavailable":
+                self.screening_failed = True
+            elif result.status == "blocked":
+                flag = {
+                    "kind": "model_armor_blocked",
+                    "filters": result.filters,
+                    "quote": turn.text[:160],
+                }
+                self._db(checks.add_safety_flag, self.check_id, flag)
+                self._emit("safety_flag", filters=result.filters)
+                if self.outcome is None:
+                    self._db(
+                        checks.escalate, self.check_id, reason="model_armor_blocked", priority=True
+                    )
+                    self._set_outcome("escalated")
+                    self._emit(
+                        "control",
+                        text=f"{CONTROL_PREFIX} Deliver the safe closing now, then stop asking "
+                        "questions.",
+                    )
+                return True
+        return False
+
     def adopt_assessment(self, result: RiskAssessment) -> None:
         """Use an assessment made outside the rolling loop (the tap check's single assessment)."""
         self.latest = result
@@ -176,6 +211,8 @@ class CheckController:
             return self.outcome
         if not self.consent:
             return await self.escalate("no_consent")
+        if self.screening_failed:  # an unscreened turn could carry an injection: never clear
+            return await self.escalate("screening_unavailable", self.latest)
         covered = max(
             self._assessed_customer_turns,
             self._inflight_customer_turns if self._running() else 0,
@@ -189,6 +226,8 @@ class CheckController:
             return await self.escalate("assessment_timeout", self.latest)
         if self.outcome is not None:
             return self.outcome
+        if self.screening_failed:  # screened inside the assessment loop, so check again here
+            return await self.escalate("screening_unavailable", self.latest)
         assessment = self.latest
         if assessment is None or not assessment.can_clear:
             return await self.escalate("not_verified_low", assessment)

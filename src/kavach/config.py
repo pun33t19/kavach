@@ -72,6 +72,14 @@ class Settings(BaseSettings):
     rule_upi_burst_window_minutes: int = 10
     rule_upi_burst_count: int = 3
     rule_upi_burst_total_min: int = 10_000
+    # Model Armor (ticket #11): empty template = screening off (local development and tests).
+    armor_template: str = ""  # template id, or its full resource name
+    armor_location: str = "asia-south1"
+    armor_timeout_seconds: float = 4.0
+    rule_repeat_window_days: int = 7
+    rule_repeat_amount_min: int = 10_000
+    rule_repeat_new_payee_hours: int = 24
+    rule_payee_case_window_days: int = 30
 
     # Twilio WhatsApp sandbox (ticket 08). Without a SID and token, alerts go to the demo outbox.
     twilio_account_sid: str = ""

@@ -154,6 +154,39 @@ def _upi_history(
     }
 
 
+def _repeat_history(
+    conn: sqlite3.Connection,
+    customer_id: str,
+    payee: dict | None,
+    at: datetime,
+    t: rules.Thresholds,
+) -> dict:
+    """Repeat attempts across channels, from the bank's own records (no AI). Returns the facts and
+    the related cases, so the new case can be linked to them."""
+    earlier = conn.execute(
+        "SELECT c.id FROM cases c JOIN transfers tr ON tr.id = c.transfer_id"
+        " WHERE tr.customer_id=? AND c.state IN ('open', 'hold_confirmed', 'protected')"
+        " AND c.created_at>=? ORDER BY c.created_at DESC",
+        (customer_id, iso(at - timedelta(days=t.repeat_window_days))),
+    ).fetchall()
+    others = []
+    if payee is not None:
+        others = conn.execute(
+            "SELECT DISTINCT c.id FROM cases c JOIN transfers tr ON tr.id = c.transfer_id"
+            " JOIN payees p ON p.id = tr.payee_id"
+            " WHERE p.identifier=? AND tr.customer_id<>? AND c.created_at>=?"
+            " AND (c.state IN ('hold_confirmed', 'protected') OR (c.state='open' AND ("
+            "  c.priority=1 OR c.no_answer=1 OR EXISTS (SELECT 1 FROM checks k"
+            "   WHERE k.transfer_id=tr.id AND k.state='escalated'))))",
+            (payee["identifier"], customer_id, iso(at - timedelta(days=t.payee_case_window_days))),
+        ).fetchall()
+    return {
+        "facts": {"earlier_case_open": bool(earlier), "payee_in_other_case": bool(others)},
+        "related": [{"case_id": r[0], "why": "same customer"} for r in earlier]
+        + [{"case_id": r[0], "why": "same payee, another customer"} for r in others],
+    }
+
+
 def pay_upi(
     conn: sqlite3.Connection,
     *,
@@ -308,6 +341,7 @@ def create_transfer(
                 at,
             )
         history = _upi_history(conn, customer_id, payee, at, thresholds)
+    repeat = _repeat_history(conn, customer_id, payee, at, thresholds)
     facts = rules.TransferFacts(
         kind=kind,
         amount=amount,
@@ -316,6 +350,7 @@ def create_transfer(
         payee_added_at=datetime.fromisoformat(payee["added_at"]) if payee else None,
         now=at,
         **history,
+        **repeat["facts"],
     )
     flagged = rules.evaluate(facts, thresholds)
     if not flagged:
@@ -324,12 +359,24 @@ def create_transfer(
         state = "declined_pending_verify"  # UPI cannot wait: decline now, verify after
     else:
         state = "cooling_off"
+    related = repeat["related"] if set(flagged) & set(rules.REPEAT_RULES) else []
     transfer = _record_transfer(
-        conn, customer_id, entry_point, kind, amount, payee_id, fd_id, state, flagged, at
+        conn,
+        customer_id,
+        entry_point,
+        kind,
+        amount,
+        payee_id,
+        fd_id,
+        state,
+        flagged,
+        at,
+        related=related,
     )
-    if state == "declined_pending_verify":
+    if state == "declined_pending_verify" and set(flagged) != {"repeat_attempt"}:
         # Set by the deterministic rules, not by the AI: the UPI ID stays under review until a
-        # verified-low check or a staff decision.
+        # verified-low check or a staff decision. A repeat attempt alone is about the customer's
+        # situation, not this payee, so the ID's standing is left as it was (learner's decision).
         set_upi_state(conn, customer_id, payee["identifier"], "review", transfer["case_id"])
     return transfer
 
@@ -345,6 +392,7 @@ def _record_transfer(
     state: str,
     flagged: list[str],
     at: datetime,
+    related: list[dict] | None = None,
 ) -> dict:
 
     transfer_id = f"T-{uuid.uuid4().hex[:8]}"
@@ -369,23 +417,32 @@ def _record_transfer(
     if state == "executed":
         _move_money(conn, transfer_id)
     elif flagged:
-        case_id = _open_case(conn, transfer_id, flagged, at)
+        case_id = _open_case(conn, transfer_id, flagged, at, related or [])
     return get_transfer(conn, transfer_id) | {"case_id": case_id}
 
 
-def _open_case(conn: sqlite3.Connection, transfer_id: str, flagged: list[str], at: datetime) -> str:
+def _open_case(
+    conn: sqlite3.Connection,
+    transfer_id: str,
+    flagged: list[str],
+    at: datetime,
+    related: list[dict] | None = None,
+) -> str:
     """Every flagged transfer gets a case for staff. Only staff actions move it past 'open'."""
     case_id = f"K-{uuid.uuid4().hex[:8]}"
     conn.execute(
-        "INSERT INTO cases (id, transfer_id, state, created_at, updated_at) VALUES (?,?,?,?,?)",
-        (case_id, transfer_id, "open", iso(at), iso(at)),
+        "INSERT INTO cases (id, transfer_id, state, priority, created_at, updated_at)"
+        " VALUES (?,?,?,?,?,?)",
+        # A repeat attempt goes to the front of the queue, linked to the earlier case.
+        (case_id, transfer_id, "open", 1 if related else 0, iso(at), iso(at)),
     )
     audit(
         conn,
         actor={"type": "system", "id": "risk_rules", "name": "Risk rules", "role": None},
         action="case_opened",
         case_id=case_id,
-        detail={"transfer_id": transfer_id, "flagged_rules": flagged},
+        detail={"transfer_id": transfer_id, "flagged_rules": flagged}
+        | ({"related_cases": related} if related else {}),
         at=at,
     )
     return case_id

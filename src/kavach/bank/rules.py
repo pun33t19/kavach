@@ -25,6 +25,11 @@ class Thresholds:
     upi_burst_window_minutes: int = 10
     upi_burst_count: int = 3  # this payment is the third to the same new UPI ID
     upi_burst_total_min: int = 10_000
+    # Repeat attempts (ticket #11).
+    repeat_window_days: int = 7
+    repeat_amount_min: int = 10_000  # below this, only a new payee counts as a repeat attempt
+    repeat_new_payee_hours: int = 24
+    payee_case_window_days: int = 30
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,9 @@ class TransferFacts:
     upi_same_id_earlier: int = 0  # earlier payments to this same new UPI ID in the burst window
     upi_same_id_earlier_total: int = 0  # their total amount
     fd_closed_hours_ago: float | None = None  # last FD closure paid into savings
+    # Repeat attempts, any channel, looked up by core banking.
+    earlier_case_open: bool = False  # this customer's earlier case is still open or held
+    payee_in_other_case: bool = False  # this payee is in another customer's escalated/held case
 
 
 def fd_closure_large(f: TransferFacts, t: Thresholds) -> bool:
@@ -105,6 +113,29 @@ def _upi_id_is_new(f: TransferFacts, t: Thresholds) -> bool:
     return f.now - f.payee_added_at < timedelta(hours=t.upi_new_ids_window_hours)
 
 
+def repeat_attempt(f: TransferFacts, t: Thresholds) -> bool:
+    """The same customer tries again (any channel) while an earlier case is open or held: to a new
+    payee, or for Rs 10,000 or more. Everyday small payments to long-known payees go through
+    (learner's decision): the scammer's move is "send it by UPI instead, to this new ID"."""
+    if not f.earlier_case_open:
+        return False
+    new_payee = f.payee_added_at is not None and f.now - f.payee_added_at < timedelta(
+        hours=t.repeat_new_payee_hours
+    )
+    return new_payee or f.amount >= t.repeat_amount_min
+
+
+def payee_in_other_case(f: TransferFacts, t: Thresholds) -> bool:
+    """This payee or UPI ID is already in another customer's escalated or held case: a likely
+    mule account. Fires at any amount."""
+    return f.payee_in_other_case
+
+
+REPEAT_RULES = {
+    "repeat_attempt": repeat_attempt,
+    "payee_in_other_case": payee_in_other_case,
+}
+
 RULES = {
     "fd_closure_large": fd_closure_large,
     "new_payee_large": new_payee_large,
@@ -113,6 +144,7 @@ RULES = {
     "upi_new_ids": upi_new_ids,
     "fd_then_upi": fd_then_upi,
     "upi_rapid_repeat": upi_rapid_repeat,
+    **REPEAT_RULES,
 }
 
 RULE_DESCRIPTIONS = {
@@ -126,11 +158,15 @@ RULE_DESCRIPTIONS = {
     "more",
     "upi_rapid_repeat": "Third quick payment within 10 minutes to the same new UPI ID, ₹10,000 or "
     "more in total",
+    "repeat_attempt": "Repeat attempt: this customer's earlier case is still open or held",
+    "payee_in_other_case": "Payee already in another customer's escalated or held case",
 }
 
 
 def evaluate(facts: TransferFacts, thresholds: Thresholds | None = None) -> list[str]:
     t = thresholds or Thresholds()
     if facts.kind == "upi" and facts.upi_id_verified:
-        return []  # a check cleared it or staff released it: the retry goes through
+        # A check cleared it or staff released it, so the retry goes through, unless the ID has
+        # since turned up in another victim's case (or this customer has a case still open).
+        return [rule_id for rule_id, rule in REPEAT_RULES.items() if rule(facts, t)]
     return [rule_id for rule_id, rule in RULES.items() if rule(facts, t)]

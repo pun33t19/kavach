@@ -99,6 +99,15 @@ def get_case(conn: sqlite3.Connection, case_id: str) -> dict:
             (case_id,),
         )
     ]
+    # Repeat attempts are linked to the earlier cases they matched (stored when the case opened).
+    case["related_cases"] = next(
+        (
+            a["detail"].get("related_cases", [])
+            for a in case["actions"]
+            if a["action"] == "case_opened"
+        ),
+        [],
+    )
     return case
 
 

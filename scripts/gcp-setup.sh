@@ -19,7 +19,8 @@ echo "Project $PROJECT, region $REGION"
 echo "1/5 Enabling APIs"
 gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com \
   run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com \
-  secretmanager.googleapis.com aiplatform.googleapis.com --project "$PROJECT"
+  secretmanager.googleapis.com aiplatform.googleapis.com modelarmor.googleapis.com \
+  --project "$PROJECT"
 
 echo "2/5 Artifact Registry repository '$REPO'"
 gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT" \
@@ -85,5 +86,17 @@ fi
 if grep -qE "^KAVACH_EMAIL_APP_PASSWORD=.+" .env 2>/dev/null; then
   secret_from_env kavach-email-app-password KAVACH_EMAIL_APP_PASSWORD
 fi
+
+echo "Model Armor template 'kavach-screen' (prompt injection / jailbreak; the malicious-URI filter"
+echo "is not offered in $REGION), and the app's right to call it"
+ARMOR_ENDPOINT="https://modelarmor.$REGION.rep.googleapis.com/"
+CLOUDSDK_API_ENDPOINT_OVERRIDES_MODELARMOR="$ARMOR_ENDPOINT" gcloud model-armor templates describe \
+  kavach-screen --location "$REGION" --project "$PROJECT" >/dev/null 2>&1 ||
+  CLOUDSDK_API_ENDPOINT_OVERRIDES_MODELARMOR="$ARMOR_ENDPOINT" gcloud model-armor templates create \
+    kavach-screen --location "$REGION" --project "$PROJECT" \
+    --pi-and-jailbreak-filter-settings-enforcement=enabled \
+    --pi-and-jailbreak-filter-settings-confidence-level=medium-and-above
+gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$APP_SA" \
+  --role roles/modelarmor.user --condition None --quiet >/dev/null
 
 echo "Done. Next: scripts/deploy.sh"

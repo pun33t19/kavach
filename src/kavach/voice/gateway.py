@@ -175,7 +175,9 @@ async def voice(ws: WebSocket, call_id: str):
     ctrl = CheckController(
         settings=settings, check_id=check["id"], transfer=transfer, language=language
     )
-    agent = build_voice_agent(ctrl, settings)
+    # Memory across checks: a deterministic lookup of this customer's last case, not a model.
+    prior = _db(settings, checks.prior_check_note, transfer["customer_id"], transfer["id"])
+    agent = build_voice_agent(ctrl, settings, prior=prior)
     session: LiveSession = ws.app.state.live_session_factory(agent, live_run_config(language))
     session.send_text(f"[Call connected. Customer language: {language}. Begin with step 1.]")
     await ws.send_json(

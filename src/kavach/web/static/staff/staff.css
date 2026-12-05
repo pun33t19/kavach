@@ -35,3 +35,4 @@ textarea { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid 
 .alerts .status.failed, .alerts .status.undelivered { color: var(--danger); }
 .alerts .status.delivered, .alerts .status.read { color: var(--ok); }
 .badge.no-answer { color: #fff; background: var(--warn); border-color: var(--warn); }
+.safety-flag { border-left: 3px solid var(--danger, #b3261e); padding-left: 8px; }

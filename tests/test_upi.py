@@ -161,6 +161,7 @@ def test_upi_after_an_fd_was_broken_into_savings_is_declined(app, client):
         )
     upi = pay(client, "neha.verma@okdemo", 25_000, customer="C005")
     assert upi["flagged_rules"] == ["fd_then_upi"]
+    # A small payment to a long-known payee still goes through while that case is open (#11).
     assert pay(client, "city.grocery@okdemo", 2_000, customer="C005")["state"] == "executed"
 
 
