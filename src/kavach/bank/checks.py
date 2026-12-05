@@ -13,7 +13,14 @@ import json
 import sqlite3
 import uuid
 
-from kavach.bank.service import BankError, _move_money, audit, get_customer, get_transfer
+from kavach.bank.service import (
+    BankError,
+    _move_money,
+    audit,
+    get_customer,
+    get_transfer,
+    set_upi_state,
+)
 from kavach.bank.service import record_pause_answer as service_record_pause_answer
 from kavach.bank.store import iso, now, row_dict
 from kavach.risk.assessment import RiskAssessment, Signal, corpus
@@ -142,6 +149,8 @@ def clear(
         raise BankError("This transfer is not waiting for a safety check", 409)
     case_id = _case_id(conn, transfer["id"])
     at = iso(now())
+    if transfer["kind"] == "upi":
+        return _clear_upi(conn, check_id, transfer, case_id, assessment, at)
     if transfer["amount"] > ack_threshold:
         _set(
             conn,
@@ -184,6 +193,48 @@ def clear(
         detail={"check_id": check_id} | _summary(assessment),
     )
     return get_check(conn, check_id)
+
+
+def _clear_upi(
+    conn: sqlite3.Connection,
+    check_id: str,
+    transfer: dict,
+    case_id: str | None,
+    assessment: RiskAssessment,
+    at: str,
+) -> dict:
+    """A UPI payment was declined, so there is nothing to resume: the UPI ID becomes verified for
+    this customer and they pay again from their UPI app (with their PIN). No money moves here, so
+    no staff acknowledgement is needed whatever the amount."""
+    _set(
+        conn,
+        check_id,
+        state="cleared",
+        reason="verified_low",
+        assessment=assessment.model_dump_json(),
+    )
+    conn.execute(
+        "UPDATE transfers SET state='declined_verified', updated_at=? WHERE id=?",
+        (at, transfer["id"]),
+    )
+    upi_id = upi_id_of(conn, transfer)
+    set_upi_state(conn, transfer["customer_id"], upi_id, "verified", case_id)
+    if case_id:
+        conn.execute("UPDATE cases SET state='cleared', updated_at=? WHERE id=?", (at, case_id))
+    audit(
+        conn,
+        actor=KAVACH,
+        action="check_cleared",
+        case_id=case_id,
+        detail={"check_id": check_id, "upi_id_verified": upi_id} | _summary(assessment),
+    )
+    return get_check(conn, check_id)
+
+
+def upi_id_of(conn: sqlite3.Connection, transfer: dict) -> str:
+    return conn.execute(
+        "SELECT identifier FROM payees WHERE id=?", (transfer["payee_id"],)
+    ).fetchone()[0]
 
 
 # --- Pause screen "Yes": a priority case without any model -------------------------------------

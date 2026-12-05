@@ -316,8 +316,20 @@ let liveOutcome = null;
 let liveAttempt = { cancelled: false };
 const latencies = [];
 
+const UPI_OUTCOMES = {
+  cleared: ["ok", "UPI ID verified", "Thank you. This UPI ID is now verified: you can pay again."],
+  escalated: ["warn", "Payment stays stopped",
+    "Your money is safe in your account. Payments to this UPI ID stay stopped until a bank officer checks it with you."],
+  declined_consent: ["warn", "Payment stays stopped",
+    "No problem. Payments to this UPI ID stay stopped and a bank officer will contact you."],
+};
+let callKind = null; // "upi" when the call is about a declined UPI payment
+
 function showOutcome(outcome, message) {
-  const [tone, title, text] = OUTCOMES[outcome] || OUTCOMES.escalated;
+  const upi = callKind === "upi";
+  const [tone, title, text] =
+    (upi && UPI_OUTCOMES[outcome]) || OUTCOMES[outcome] || OUTCOMES.escalated;
+  $("upi-pay-again").classList.toggle("hidden", !(upi && outcome === "cleared" && lastUpi));
   $("outcome-banner").className = `banner ${tone}`;
   $("outcome-banner").textContent = title;
   $("outcome-message").textContent = message || text;
@@ -345,6 +357,7 @@ function addTranscript(speaker, text, final) {
 
 function onLiveMessage(data) {
   if (data.type === "started") {
+    callKind = data.kind || null;
     $("live-status").textContent = "Connected";
     $("live-tap").classList.add("hidden"); // the voice check has started: finish it by voice
   }
@@ -420,6 +433,7 @@ async function startTap(callId, notice = "") {
   let form;
   try {
     form = await api(`/api/calls/${encodeURIComponent(callId)}/tap-check`);
+    callKind = form.kind || null;
   } catch (error) {
     $("tap-error").textContent = error.message;
     show("tap");
@@ -515,7 +529,8 @@ async function loadCustomer(id) {
 
   const payeeSelect = $("send-payee");
   payeeSelect.replaceChildren();
-  for (const p of customer.payees) {
+  renderUpiPicks();
+  for (const p of customer.payees.filter((x) => x.kind === "bank")) {
     const option = document.createElement("option");
     option.value = p.id;
     const isNew = Date.now() - new Date(p.added_at).getTime() < 24 * 3600 * 1000;
@@ -569,9 +584,76 @@ function sendMoney() {
   });
 }
 
+// --- Pay by UPI (stands in for any UPI app) -----------------------------------------------------
+
+// A made-up new UPI ID (@okdemo is not a real handle), to show the check on stage.
+const NEW_UPI = { name: "CBI Verification Cell", id: "cbi.verify@okdemo" };
+let lastUpi = null;
+
+function renderUpiPicks() {
+  const picks = $("upi-picks");
+  picks.replaceChildren();
+  // Long-known UPI IDs only (first paid more than a day ago), plus one new ID for the demo.
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+  const known = customer.payees
+    .filter((p) => p.kind === "upi" && new Date(p.added_at).getTime() < dayAgo)
+    .slice(0, 2);
+  for (const p of [...known, { name: `New: ${NEW_UPI.id}`, identifier: NEW_UPI.id, isNew: true }]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = p.name;
+    if (p.isNew) button.className = "new";
+    button.addEventListener("click", () => {
+      $("upi-id").value = p.identifier;
+      $("upi-amount").focus();
+    });
+    picks.append(button);
+  }
+}
+
+async function payUpi(payment) {
+  $("upi-error").textContent = "";
+  const body = payment || {
+    upi_id: $("upi-id").value.trim(),
+    amount: Number($("upi-amount").value),
+  };
+  if (!body.upi_id || !body.amount) {
+    $("upi-error").textContent = "Enter a UPI ID and an amount.";
+    return;
+  }
+  if (body.upi_id === NEW_UPI.id) body.name = NEW_UPI.name;
+  try {
+    const transfer = await api("/api/upi/payments", {
+      method: "POST",
+      body: JSON.stringify({ customer_id: customer.id, ...body }),
+    });
+    lastUpi = { upi_id: body.upi_id, amount: body.amount };
+    currentTransfer = transfer;
+    await loadCustomer(customer.id);
+    if (transfer.state === "executed") {
+      $("done-text").textContent = `${rupees(transfer.amount)} paid to ${body.upi_id}.`;
+      show("done");
+    } else if (transfer.state === "declined_under_review") {
+      show("home");
+      $("upi-error").textContent =
+        "Your bank has stopped payments to this UPI ID until a safety review is done. " +
+        "Your money is safe in your account.";
+    } else {
+      showPaused(transfer);
+    }
+  } catch (error) {
+    $("upi-error").textContent = error.message;
+  }
+}
+
 function showPaused(transfer) {
   const copy = PAUSE_COPY[customer.language] || PAUSE_COPY.hinglish;
   const payee = customer.payees.find((p) => p.id === transfer.payee_id);
+  const upi = transfer.kind === "upi";
+  $("paused-banner").textContent = upi
+    ? "UPI payment stopped for a safety check"
+    : "Transfer paused for a safety check";
+  $("paused-upi-note").classList.toggle("hidden", !upi);
   $("paused-amount").textContent = rupees(transfer.amount);
   $("paused-to").textContent = payee ? `to ${payee.name} (${payee.identifier})` : "FD closure";
   $("paused-question").textContent = copy.question;
@@ -633,6 +715,8 @@ async function init() {
   $("switch-customer").addEventListener("click", switchCustomer);
   $("alerts-allow").addEventListener("click", allowAlerts);
   $("send-button").addEventListener("click", sendMoney);
+  $("upi-button").addEventListener("click", () => payUpi());
+  $("upi-pay-again").addEventListener("click", () => payUpi(lastUpi));
   $("payee-button").addEventListener("click", addPayee);
   $("answer-yes").addEventListener("click", () => answerPause("yes"));
   $("answer-no").addEventListener("click", () => answerPause("no"));

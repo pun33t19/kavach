@@ -59,6 +59,18 @@
     </div>
 
     <div class="card stack">
+      <h2>Seed UPI history</h2>
+      <p class="muted">Adds earlier UPI payments for the customer, so a time-based UPI rule trips on
+        their next payment. History only: balances do not change.</p>
+      <label>Customer <select id="upi-customer"></select></label>
+      <div class="row">
+        <button id="seed-max-size">Two ₹95,000 payments yesterday</button>
+        <button id="seed-rapid">Two quick ₹5,000 payments to a new UPI ID</button>
+      </div>
+      <p id="upi-status" role="status"></p>
+    </div>
+
+    <div class="card stack">
       <h2>Reset</h2>
       <p>Drop all transfers, cases, devices and payees added during the demo and reseed the five
         customers.</p>
@@ -164,8 +176,26 @@
         option.value = c.id;
         option.textContent = `${c.name} (${c.language})`;
         $("call-customer").append(option);
+        $("upi-customer").append(option.cloneNode(true));
       }
     }
+
+    async function seedUpi(pattern) {
+      $("upi-status").textContent = "";
+      try {
+        const r = await call("/api/demo/upi-history", {
+          method: "POST",
+          body: JSON.stringify({ customer_id: $("upi-customer").value, pattern }),
+        });
+        $("upi-status").textContent = pattern === "max_size"
+          ? `Added ${r.payments} payments of ₹95,000 (to ${r.upi_id}). A third ₹90,000+ UPI payment by a customer aged 60+ now trips the rule.`
+          : `Added ${r.payments} payments of ₹5,000 to ${r.upi_id}. A third payment to it within 10 minutes now trips the rule.`;
+      } catch (error) {
+        $("upi-status").textContent = error.message;
+      }
+    }
+    $("seed-max-size").addEventListener("click", () => seedUpi("max_size"));
+    $("seed-rapid").addEventListener("click", () => seedUpi("rapid_repeat"));
 
     $("call-now").addEventListener("click", async () => {
       $("call-status").textContent = "";

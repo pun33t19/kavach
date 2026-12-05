@@ -194,8 +194,13 @@ function renderCase(c) {
   $("case-transfer").textContent =
     `${KIND_LABELS[t.kind] || t.kind} via ${t.entry_point} · ${t.state.replaceAll("_", " ")}`;
   $("case-amount").textContent = rupees(t.amount);
+  const UPI_STATE = {
+    review: " · UPI ID under review: payments to it are stopped",
+    blocked: " · UPI ID blocked by staff",
+    verified: " · UPI ID verified: the customer can pay it again",
+  };
   $("case-payee").textContent = c.payee
-    ? `${c.payee.name} (${c.payee.identifier})`
+    ? `${c.payee.name} (${c.payee.identifier})${UPI_STATE[c.payee.upi_state] || ""}`
     : "Customer's own savings account";
   $("case-contact").textContent = c.customer.trusted_contact_name
     ? `${c.customer.trusted_contact_name} (${c.customer.trusted_contact_relation})`

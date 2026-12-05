@@ -367,6 +367,7 @@ def test_participants_are_deleted_after_24_hours(app, client, whatsapp, staff_cl
         ("calls", "customer_id"),
         ("sms_outbox", "customer_id"),
         ("alerts", "customer_id"),
+        ("upi_ids", "customer_id"),
     ):
         assert db(app, f"SELECT 1 FROM {table} WHERE {column}=?", cid) == [], table
     assert db(app, "SELECT 1 FROM cases WHERE transfer_id=?", transfer["id"]) == []

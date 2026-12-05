@@ -61,6 +61,17 @@ class Settings(BaseSettings):
     rule_new_payee_amount_min: int = 50_000
     rule_senior_age: int = 60
     rule_senior_multiple_of_usual: int = 3
+    # UPI patterns (ticket #8): see bank/rules.py for what each one means.
+    rule_upi_max_size_min: int = 90_000
+    rule_upi_max_size_window_hours: int = 48
+    rule_upi_max_size_count: int = 3
+    rule_upi_new_ids_window_hours: int = 24
+    rule_upi_new_ids_count: int = 2
+    rule_fd_to_upi_window_hours: int = 72
+    rule_fd_to_upi_amount_min: int = 20_000
+    rule_upi_burst_window_minutes: int = 10
+    rule_upi_burst_count: int = 3
+    rule_upi_burst_total_min: int = 10_000
 
     # Twilio WhatsApp sandbox (ticket 08). Without a SID and token, alerts go to the demo outbox.
     twilio_account_sid: str = ""

@@ -5,6 +5,7 @@ no login (a known gap, documented in docs/learn/03-staff-signoff.md). They can c
 answer the pause screen, never touch holds or cases. Staff routes live in staff_api.py.
 """
 
+from dataclasses import fields
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -25,13 +26,8 @@ def settings_of(request: Request) -> Settings:
 
 
 def thresholds_of(settings: Settings) -> Thresholds:
-    return Thresholds(
-        fd_closure_min=settings.rule_fd_closure_min,
-        new_payee_window_hours=settings.rule_new_payee_window_hours,
-        new_payee_amount_min=settings.rule_new_payee_amount_min,
-        senior_age=settings.rule_senior_age,
-        senior_multiple_of_usual=settings.rule_senior_multiple_of_usual,
-    )
+    """Every threshold is configuration: KAVACH_RULE_<NAME> sets Thresholds.<name>."""
+    return Thresholds(**{f.name: getattr(settings, f"rule_{f.name}") for f in fields(Thresholds)})
 
 
 def run(request: Request, fn, *args, **kwargs):
@@ -97,7 +93,15 @@ def create_transfer(body: NewTransfer, request: Request):
         fd_id=body.fd_id,
         thresholds=thresholds_of(settings),
     )
+    return _after_transfer(request, transfer)
+
+
+def _after_transfer(request: Request, transfer: dict) -> dict:
+    settings = settings_of(request)
+    transfer.pop("case_id", None)  # staff-side detail
     transfer["callback_number"] = settings.callback_number_display
+    if transfer["state"] == "declined_pending_verify":
+        run(request, service.notify_upi_declined, transfer, settings.callback_number_display)
     # The bank calls back on the customer's registered phone. A branch customer is already at the
     # counter with a teller, so only app and UPI transfers ring the phone.
     if transfer["state"] in PAUSED_STATES and transfer["entry_point"] in ("app", "upi"):
@@ -110,6 +114,29 @@ def create_transfer(body: NewTransfer, request: Request):
 PAUSED_STATES = ("cooling_off", "declined_pending_verify")
 
 
+class UpiPayment(BaseModel):
+    """A UPI debit request as the bank receives it from any UPI app (the customer app stands in)."""
+
+    customer_id: str
+    upi_id: str = Field(min_length=3, max_length=100)
+    amount: int = Field(gt=0, le=service.UPI_LIMIT)
+    name: str | None = Field(default=None, max_length=80)  # as the UPI app shows the payee
+
+
+@router.post("/upi/payments", status_code=201)
+def pay_upi(body: UpiPayment, request: Request):
+    transfer = run(
+        request,
+        service.pay_upi,
+        customer_id=body.customer_id,
+        upi_id=body.upi_id,
+        amount=body.amount,
+        name=body.name,
+        thresholds=thresholds_of(settings_of(request)),
+    )
+    return _after_transfer(request, transfer)
+
+
 @router.get("/transfers/{transfer_id}")
 def get_transfer(transfer_id: str, request: Request):
     transfer = run(request, service.get_transfer, transfer_id)
@@ -120,6 +147,19 @@ def get_transfer(transfer_id: str, request: Request):
 @router.post("/transfers/{transfer_id}/pause-answer")
 def pause_answer(transfer_id: str, body: PauseAnswer, request: Request):
     return run(request, checks.record_pause_answer, transfer_id, body.answer)
+
+
+class UpiHistory(BaseModel):
+    customer_id: str
+    pattern: Literal["max_size", "rapid_repeat"]
+
+
+@router.post("/demo/upi-history", status_code=201)
+def demo_upi_history(body: UpiHistory, request: Request, staff: Staff):
+    """Demo only: earlier UPI payments, so the time-based rules can be shown live on stage."""
+    if not settings_of(request).demo_mode:
+        raise HTTPException(status_code=404, detail="Not found")
+    return run(request, service.seed_upi_history, body.customer_id, body.pattern)
 
 
 @router.post("/demo/reset")
