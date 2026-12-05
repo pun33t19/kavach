@@ -224,6 +224,10 @@ async function openCase(caseId) {
 // Only on a teller's click, never on the 5-second refresh.
 function revealCase() {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // One column (tablet, phone): the card is below the queue, so bring it into view.
+  if (window.matchMedia("(max-width: 60rem)").matches) {
+    $("case").scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }
   $("case").animate(
     still ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
     { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
@@ -347,7 +351,10 @@ function renderCase(c) {
   renderCounter(c);
   $("case-placeholder").classList.add("hidden");
   $("case").classList.remove("hidden");
-  $("case-title").textContent = `Case ${c.id}`;
+  const caseId = document.createElement("span");
+  caseId.className = "case-id"; // "K-6aa9459b" wraps as one piece, never at its hyphen
+  caseId.textContent = c.id;
+  $("case-title").replaceChildren("Case ", caseId);
   $("case-state").className = `badge ${c.state}`;
   $("case-state").textContent = STATE_LABELS[c.state] || c.state;
   $("case-customer").textContent =
@@ -592,7 +599,11 @@ function caseLinks(text) {
     link.type = "button";
     link.className = "link";
     link.textContent = match[0];
-    link.addEventListener("click", () => openCase(match[0]));
+    link.addEventListener("click", () => {
+      // On a phone the panel covers the whole screen: close it so the case is seen.
+      if (window.matchMedia("(max-width: 40rem)").matches) toggleAssistant(false);
+      openCase(match[0]);
+    });
     out.append(link);
     last = match.index + match[0].length;
   }
@@ -668,8 +679,10 @@ function addAssistantLine(who, content) {
   item.className = who === "staff" ? "from-staff" : "from-kavach";
   if (typeof content === "string") item.textContent = content;
   else item.append(content);
-  $("assistant-log").append(item);
-  item.scrollIntoView({ block: "nearest" });
+  const log = $("assistant-log");
+  log.append(item);
+  // A long answer opens at its first line, not its last; anything else keeps the log at its end.
+  log.scrollTop = who === "kavach" && typeof content !== "string" ? item.offsetTop : log.scrollHeight;
   return item;
 }
 
@@ -725,6 +738,11 @@ async function init() {
     toggleAssistant($("assistant").classList.contains("hidden")),
   );
   $("assistant-close").addEventListener("click", () => toggleAssistant(false));
+  // The panel opens just below the staff bar, whose height changes as it wraps.
+  const topbar = document.querySelector("#screen-console .topbar");
+  new ResizeObserver(() =>
+    document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`),
+  ).observe(topbar);
   $("assistant").addEventListener("keydown", (e) => {
     if (e.key === "Escape") toggleAssistant(false);
   });
