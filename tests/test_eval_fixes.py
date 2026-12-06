@@ -1,5 +1,5 @@
-"""Fixes from the noisy voice eval (ticket #10): echo filter, risk ratchet, decision nudge, no
-barge-in. Each one answers a failure seen in the 150-call run."""
+"""Fixes from the noisy voice eval (ticket #10): echo filter, risk ratchet, decision nudge,
+barge-in tuned for noise. Each one answers a failure seen in the 150-call run."""
 
 from google.genai import types
 from test_voice import FakeAssess, db_row, flagged_transfer, high, low, new_controller
@@ -81,6 +81,9 @@ def test_the_agent_knows_what_a_nudge_is():
     assert NUDGE_PREFIX in text and "not the" in text
 
 
-def test_background_voices_cannot_cut_kavach_off():
-    config = live_run_config("hi")
-    assert config.realtime_input_config.activity_handling == types.ActivityHandling.NO_INTERRUPTION
+def test_the_customer_can_interrupt_but_only_clear_speech_counts():
+    ric = live_run_config("hi").realtime_input_config
+    assert ric.activity_handling == types.ActivityHandling.START_OF_ACTIVITY_INTERRUPTS
+    vad = ric.automatic_activity_detection
+    assert vad.start_of_speech_sensitivity == types.StartSensitivity.START_SENSITIVITY_LOW
+    assert vad.prefix_padding_ms >= 300 and not vad.disabled
