@@ -7,6 +7,8 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.165.0",
     "google-adk[a2a]>=2.15.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.36",
+    "opentelemetry-resourcedetector-gcp>=1.9.0a0,<2",
     "pydantic-settings>=2.16.3",
     "pywebpush>=2.5.0",
     "twilio>=9.13.0",
@@ -18,6 +20,8 @@ kavach = "kavach.app:main"
 kavach-risk = "kavach.risk_service:main"
 kavach-eval-risk = "kavach.eval_risk:main"
 kavach-eval-voice = "kavach.evalvoice.run:main"
+kavach-demo-clip = "kavach.evalvoice.democlip:main"
+kavach-agent-token = "kavach.bank.agent_api:mint_token_cli"
 
 [build-system]
 requires = ["uv_build>=0.12.22,<0.13.0"]

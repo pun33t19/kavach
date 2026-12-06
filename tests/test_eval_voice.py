@@ -150,3 +150,35 @@ def test_a_run_that_errored_before_any_outcome_does_not_break_the_report():
         summary,
         [errored],
     )
+
+
+def test_demo_clip_waits_for_kavach_and_ends_quiet():
+    """The recorded customer for the demo fallback: silence, each line then a gap, a long tail."""
+    from array import array
+
+    from kavach.evalvoice import democlip
+    from kavach.evalvoice.audio import RATE
+
+    class OneSecondVoices:
+        def __init__(self):
+            self.said = []
+
+        def speak(self, text, language, voice):
+            self.said.append(text)
+            return array("f", [0.5] * RATE)
+
+    scenario = {
+        "language": "hinglish",
+        "turns": [
+            {"speaker": "kavach", "text": "Yeh paise kis liye hain?"},
+            {"speaker": "customer", "text": "CBI officer ne bola"},
+        ],
+    }
+    voices = OneSecondVoices()
+    samples = democlip.build(scenario, voices, voice="Charon", first=2, gap=3)
+    lines = len(voices.said)
+    assert "CBI officer ne bola" in voices.said and lines >= 2
+    assert len(samples) == RATE * (2 + lines * (1 + 3) + democlip.TAIL_SECONDS)
+    assert max(samples[: 2 * RATE]) == 0  # Kavach greets first
+    assert samples[2 * RATE] == 0.5  # then the first line
+    assert max(samples[-democlip.TAIL_SECONDS * RATE :]) == 0

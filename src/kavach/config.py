@@ -1,6 +1,8 @@
 """All runtime settings, read from environment variables (see .env.example)."""
 
+import os
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -122,6 +124,20 @@ class Settings(BaseSettings):
     call_retry_seconds: int = 600
     demo_call_retry_seconds: int = 60
 
+    # Ask Kavach in the staff console (ticket 12): the back-office agent on Agent Runtime, as
+    # projects/<project>/locations/<region>/reasoningEngines/<id>. Empty = the chat is off.
+    back_office_agent: str = ""
+    back_office_agent_timeout_seconds: float = Field(default=90, ge=5, le=300)
+    # The morning digest (Cloud Scheduler): the service account whose identity token may trigger it.
+    # Empty = the job route is off (staff can still make a digest from the Insights page).
+    scheduler_service_account: str = ""
+    # Two years of invented closed cases for the Insights charts (bank/history.py). Tests turn it
+    # off unless they need it: seeding takes about 0.1 s per fresh database.
+    synthetic_history: bool = True
+
+    # Tracing (ticket 11): "" off, "console" prints spans here, "cloud" sends them to Cloud Trace.
+    tracing: Literal["", "console", "cloud"] = ""
+
     # People who join the demo as themselves (invariant 6): deleted after this many hours.
     participant_hours: int = 24
 
@@ -129,3 +145,17 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def use_vertex_ai(settings: Settings) -> None:
+    """Point the Gen AI SDK (and so ADK) at Vertex AI in our project.
+
+    Docker Compose and Cloud Run set these variables. `uv run kavach` on a laptop does not, and the
+    SDK then calls the AI Studio API, which refuses a project and location: every voice call fails.
+    Values already in the environment win.
+    """
+    if not settings.gcp_project:
+        return
+    os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "TRUE")
+    os.environ.setdefault("GOOGLE_CLOUD_PROJECT", settings.gcp_project)
+    os.environ.setdefault("GOOGLE_CLOUD_LOCATION", settings.gcp_location or "global")

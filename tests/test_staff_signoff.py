@@ -8,8 +8,7 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import STAFF_PASSWORD, TEST_SIGNING_KEY, sign_in
-from fastapi.routing import APIRoute
+from conftest import STAFF_PASSWORD, TEST_SIGNING_KEY, api_routes, sign_in
 from fastapi.testclient import TestClient
 
 from kavach.bank import security
@@ -153,8 +152,9 @@ def test_sign_in_disabled_without_configured_password(client_factory):
 
 
 def test_every_staff_route_needs_a_session(app, client):
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api/staff"):
+    checked = 0
+    for route in api_routes(app):
+        if not route.path.startswith("/api/staff"):
             continue
         if route.path in ("/api/staff/login", "/api/staff/logout", "/api/staff/session"):
             continue
@@ -162,6 +162,8 @@ def test_every_staff_route_needs_a_session(app, client):
         for method in route.methods:
             response = client.request(method, path, json={})
             assert response.status_code == 401, (method, path, response.status_code)
+            checked += 1
+    assert checked >= 10  # the loop really saw the staff routes
 
 
 def test_tampered_session_cookie_is_refused(client, staff_client):

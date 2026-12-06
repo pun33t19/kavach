@@ -174,6 +174,26 @@ CREATE TABLE IF NOT EXISTS statement_history (  -- synthetic past entries for th
     channel TEXT NOT NULL,               -- UPI | Bank transfer | Credit | Interest
     amount INTEGER NOT NULL              -- paise-free rupees: + money in, - money out
 );
+CREATE TABLE IF NOT EXISTS history_cases (  -- synthetic past cases for Insights only (history.py)
+    id INTEGER PRIMARY KEY,
+    created_at TEXT NOT NULL,            -- India time, ISO
+    branch TEXT NOT NULL, city TEXT NOT NULL, state TEXT NOT NULL,  -- state: 2-letter code
+    entry_point TEXT NOT NULL, kind TEXT NOT NULL, amount INTEGER NOT NULL,
+    scam INTEGER NOT NULL,               -- 1 = it was a scam (and Kavach stopped it)
+    outcome TEXT NOT NULL,               -- protected | released | cleared
+    authority TEXT,                      -- who the scammer pretended to be (scams only)
+    age_band TEXT NOT NULL, language TEXT NOT NULL, channel TEXT NOT NULL,
+    risk_level TEXT NOT NULL,
+    decision_minutes REAL NOT NULL       -- flag to final decision
+);
+CREATE INDEX IF NOT EXISTS history_cases_at ON history_cases(created_at);
+CREATE TABLE IF NOT EXISTS digests (     -- morning digest: numbers from code, words from the agent
+    day TEXT PRIMARY KEY,                -- the India date it covers
+    numbers TEXT NOT NULL,               -- JSON, computed by insights.day_numbers
+    summary TEXT,                        -- the back-office agent's words; NULL if unavailable
+    created_by TEXT NOT NULL,            -- "Cloud Scheduler" or the staff member's name
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -206,7 +226,9 @@ def connect(db_path: str) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
+def init_db(
+    db_path: str, staff_password_hash: str | None = None, *, synthetic_history: bool = True
+) -> None:
     """Create tables, seed synthetic data once, and set the demo staff password (if configured)."""
     with connect(db_path) as conn:
         conn.execute("PRAGMA journal_mode = WAL")
@@ -224,10 +246,17 @@ def init_db(db_path: str, staff_password_hash: str | None = None) -> None:
             _seed(conn)
         if conn.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
             conn.executemany("INSERT INTO staff VALUES (?,?,?,?,?,NULL)", SEED_STAFF)
+        empty = conn.execute("SELECT COUNT(*) FROM history_cases").fetchone()[0] == 0
+        if synthetic_history and empty:
+            from kavach.bank import history  # imports this module
+
+            history.seed(conn)
         conn.execute("UPDATE staff SET password_hash=?", (staff_password_hash,))
 
 
-def reset_db(db_path: str, staff_password_hash: str | None = None) -> None:
+def reset_db(
+    db_path: str, staff_password_hash: str | None = None, *, synthetic_history: bool = True
+) -> None:
     """Drop everything and reseed. Demo mode only."""
     with connect(db_path) as conn:
         tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
@@ -236,7 +265,7 @@ def reset_db(db_path: str, staff_password_hash: str | None = None) -> None:
             if table.startswith("sqlite_"):  # internal (e.g. sqlite_sequence); cannot be dropped
                 continue
             conn.execute(f'DROP TABLE IF EXISTS "{table}"')  # noqa: S608 - names come from sqlite_master
-    init_db(db_path, staff_password_hash)
+    init_db(db_path, staff_password_hash, synthetic_history=synthetic_history)
 
 
 # Synthetic customers only. Phone numbers are placeholders; real WhatsApp test numbers for trusted

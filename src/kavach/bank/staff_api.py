@@ -5,20 +5,23 @@ for a seeded staff member whose role (checked against the database, not just the
 staff role. Agent roles and the customer app have no session, so they cannot reach any of this.
 """
 
+import logging
 import time
 from typing import Annotated, Literal
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from kavach import alerts, risk_client
-from kavach.bank import checks, holds, protect, security, store
+from kavach.bank import assistant, checks, holds, protect, security, store
 from kavach.bank.delivery import deliver, sender_named
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, Turn
 
 router = APIRouter(prefix="/api/staff")
+log = logging.getLogger("kavach")
 
 SESSION_COOKIE = "kavach_staff"
 MAX_LOGIN_FAILURES = 5
@@ -392,3 +395,31 @@ async def assess_risk(body: RiskAssessRequest, staff: Staff, request: Request):
     )
     result = await risk_client.assess(assessment_request, _settings(request))
     return result.model_dump() | {"can_clear": result.can_clear}
+
+
+class AssistantQuestion(BaseModel):
+    message: str = Field(min_length=1, max_length=500)
+    session_id: str | None = Field(default=None, pattern=r"^\d{1,30}$")
+
+
+@router.post("/assistant")
+async def ask_assistant(body: AssistantQuestion, staff: Staff, request: Request):
+    """Ask Kavach: a staff member's question to the read-only back-office agent (ticket 12)."""
+    settings = _settings(request)
+    if not settings.back_office_agent:
+        raise HTTPException(status_code=503, detail="Ask Kavach is not set up on this server")
+    try:
+        answer = await assistant.ask(
+            settings.back_office_agent,
+            user_id=staff["id"],
+            message=body.message,
+            session_id=body.session_id,
+            timeout=settings.back_office_agent_timeout_seconds,
+        )
+    except (assistant.AssistantError, httpx.HTTPError, KeyError, ValueError) as exc:
+        log.warning("Ask Kavach failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=502, detail="Ask Kavach is not available right now. Try again in a minute."
+        ) from exc
+    _run(request, audit, actor=staff, action="assistant_asked", detail={"tools": answer["tools"]})
+    return answer

@@ -13,8 +13,9 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from kavach.config import Settings, get_settings
+from kavach.config import Settings, get_settings, use_vertex_ai
 from kavach.risk.agent import build_agent
+from kavach.tracing import setup_tracing
 
 
 async def health(_request) -> JSONResponse:
@@ -44,4 +45,6 @@ def create_app(settings: Settings | None = None, model=None) -> Starlette:
 
 def main() -> None:
     settings = get_settings()
+    use_vertex_ai(settings)
+    setup_tracing(settings, "kavach-risk")
     uvicorn.run(create_app(settings), host=settings.host, port=settings.risk_port)

@@ -20,7 +20,7 @@ echo "1/5 Enabling APIs"
 gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com \
   run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com \
   secretmanager.googleapis.com aiplatform.googleapis.com modelarmor.googleapis.com \
-  --project "$PROJECT"
+  telemetry.googleapis.com --project "$PROJECT"
 
 echo "2/5 Artifact Registry repository '$REPO'"
 gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT" \
@@ -34,9 +34,11 @@ for name in kavach-app kavach-risk; do
     --project "$PROJECT" >/dev/null 2>&1 ||
     gcloud iam service-accounts create "$name" --display-name "Kavach $name" --project "$PROJECT"
 done
-for sa in "$APP_SA" "$RISK_SA"; do  # both call Gemini on Vertex AI
-  gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$sa" \
-    --role roles/aiplatform.user --condition None --quiet >/dev/null
+for sa in "$APP_SA" "$RISK_SA"; do  # both call Gemini on Vertex AI and send traces (ticket 11)
+  for role in roles/aiplatform.user roles/telemetry.tracesWriter; do
+    gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$sa" \
+      --role "$role" --condition None --quiet >/dev/null
+  done
 done
 
 echo "4/5 Cloud Build may push images and write logs"

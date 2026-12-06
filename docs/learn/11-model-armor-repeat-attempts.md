@@ -1,4 +1,4 @@
-# 11 · Model Armor, repeat attempts and memory across checks
+# 11 · Model Armor, repeat attempts, memory across checks and tracing
 
 Ticket: #11 · Phase 4
 
@@ -23,6 +23,10 @@ Ticket: #11 · Phase 4
 - **Memory across checks.** Kavach's voice agent gets one line from the bank's records, e.g. "This
   customer had a safety check earlier today on a FD closure of Rs 8,00,000; it went to bank staff
   and is still open". It uses this only to listen more carefully and never reads it out.
+
+- **Tracing** (added 6 Dec 2026). One voice check is one trace in Cloud Trace, across both
+  services: the gateway's `voice_check` span, the voice agent's run, the A2A call to the Risk
+  Specialist and its Gemini call. No prompt, reply or customer words are on any span.
 
 ## Concepts
 
@@ -93,6 +97,54 @@ new transfer ──► _repeat_history (SQL over cases, transfers, payees)
 - `scripts/gcp-setup.sh`: enables the API, creates the template and grants `roles/modelarmor.user`
   to the app's service account. `deploy.sh` sets `KAVACH_ARMOR_TEMPLATE=kavach-screen`.
 
+## Tracing
+
+**What a trace is.** A trace is the story of one request as a tree of timed steps (spans). Each
+span has a name, a start and end time, a parent and a few attributes. When the app calls another
+service, it sends the trace id in a `traceparent` header, so the other service's spans join the same
+tree. Cloud Trace draws that tree as a waterfall: you see where the seconds went.
+
+**Who makes which spans.** We wrote very little; the libraries already know how:
+
+| Span | Made by | Where |
+|---|---|---|
+| `WS /api/voice/{call_id}`, `POST /api/calls/{call_id}/tap-check` | FastAPI (built in) | app |
+| `voice_check` (check id, channel, language, outcome) | Kavach, `gateway.run_check` | app |
+| `invoke_agent kavach_voice` | ADK | app |
+| `SendMessage` (client), then (server) | the A2A SDK's OpenTelemetry plugin | app, then risk |
+| `invoke_workflow` / `invoke_agent risk_specialist`, `generate_content gemini-3.8-flash` (tokens) | ADK | risk |
+
+**Content stays out.** ADK puts prompts, replies and tool arguments on its spans by default
+(`ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS`, default on). Those hold what the customer said and, for a
+demo participant, their name, which must never be logged (invariant 6). `setup_tracing` forces it
+off. The A2A plugin records only ids. A test runs a call and checks that the customer's words are
+on no span attribute.
+
+**Where spans go** (`KAVACH_TRACING`, `src/kavach/tracing.py`):
+
+- empty (default, tests): nowhere;
+- `console`: printed to the terminal as JSON, for local development;
+- `cloud`: Cloud Trace through Google's Telemetry API (`telemetry.googleapis.com`), using ADK's own
+  exporter setup (`get_gcp_exporters`). `deploy.sh` sets it for both services. It needs the
+  Telemetry API enabled and `roles/telemetry.tracesWriter` on each service account (`gcp-setup.sh`).
+  Without the role, exports fail in the background and the app works as before.
+
+**Try it locally:**
+
+```bash
+KAVACH_TRACING=console uv run kavach-risk   # one terminal
+KAVACH_TRACING=console uv run kavach        # another
+```
+
+Place a call from the customer app and watch the spans print. Verified on 6 Dec 2026: a call
+printed `voice_check` (parent: the WebSocket) with `invoke_agent kavach_voice` under it; a tap
+check printed the app's A2A `SendMessage`, and the Risk Specialist's `SendMessage` (server),
+`invoke_agent risk_specialist` and `generate_content gemini-3.8-flash` spans carried the same
+trace id. No span had a prompt, reply or transcript.
+
+**On Cloud Run:** console > Trace explorer > filter by service `kavach-app` and span name
+`voice_check`.
+
 ## How to see it
 
 - **Repeat attempt:** close Mr. Sharma's FD in the app (case opens), then pay ₹500 by UPI → declined
@@ -110,11 +162,15 @@ new transfer ──► _repeat_history (SQL over cases, transfers, payees)
 | In the check | A blocked turn escalates at once as priority, with the flag stored and shown, and the Risk Specialist never sees it; screening unavailable means no clear; clean turns clear as before, each screened once |
 | Repeat attempts | App case then a UPI payment to a new ID is flagged, priority, linked; ₹500 to the long-known milkman goes through; ₹20,000 to the son's known ID is flagged but the ID stays unreviewed; no flag once the earlier case closed; a payee in another customer's held case is flagged at ₹100; a verified UPI ID is still flagged if it turns up in a victim's case |
 | Memory | The one-line note is built from records and reaches the voice agent's instruction, marked as not said by the customer; no note without an earlier case |
+| Tracing (`tests/test_tracing.py`, 3 tests) | A call makes one `voice_check` span with the check id, channel, language and outcome, and none of the customer's words; tracing off installs nothing; tracing on forces ADK's message content off and installs the A2A plugin |
 
 ## Known gaps
 
-- **Tracing** (OpenTelemetry to Cloud Trace) was not built today. ADK already emits spans; it needs
-  an exporter package and setup.
+- **Cloud Trace on the live app** needs two one-time steps by a project owner (re-run
+  `scripts/gcp-setup.sh`, or the Telemetry API plus `roles/telemetry.tracesWriter` on `kavach-app`
+  and `kavach-risk`), then `scripts/deploy.sh`. Verified locally with the console exporter only.
+- FastAPI also traces every static file request, which adds noise in Cloud Trace (well inside the
+  free allowance).
 - The malicious-URL filter is not offered in asia-south1.
 - Memory Bank is deferred (see above).
 - The tap check is not screened: its answers are fixed sentences that Kavach wrote, not free text.

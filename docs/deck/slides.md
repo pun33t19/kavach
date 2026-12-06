@@ -1,8 +1,7 @@
 # Kavach deck: slide content
 
 Source of truth for the submission deck. Each slide has the words that go on it, what to say, and
-the sources a judge can check. Slides marked "planned" are outlined here and get written with the
-demo kit (ticket #14).
+the sources a judge can check.
 
 ## Slide: Why the bank calls inside its own app
 
@@ -63,12 +62,73 @@ Revolut and Starling already do this, and TRAI's 1600 series is India moving the
 - DoT advisory to social media and app-hosting platforms (18 February 2025):
   https://dot.gov.in/sites/default/files/Advisory%20to%20Social%20media%20platform%20and%20application%20hosting%20platform%20dated%2018022025.pdf
 
-## Slide (planned): The model proposes, code decides
+## Slide: The model proposes, code decides
 
-How Gemini's judgements are verified: the citation guard, risk levels from fixed rules, a human
-signs off on every hold or release. Evidence: the text eval and the tests that prove each refusal.
+**On the slide**
 
-## Slide (planned): Real-world conditions, simulated
+> An LLM is good at understanding language but can't be trusted with facts or decisions. So Gemini
+> only proposes. Every claim is checked in code against real advisories and the customer's own
+> words, the level comes from fixed rules, and a person signs off on any hold or release.
 
-The noisy voice eval (ticket #10): 150 calls through the live voice path, with street, TV and
-branch noise over a simulated phone line. Numbers come from the committed report in `eval/out/`.
+| Gemini proposes | Code decides |
+|---|---|
+| Understands the call in 5 languages, Hinglish included | Each cited advisory exists in the list of 14 real RBI, I4C and police advisories (link and date) |
+| Names scam behaviours and quotes the customer | The advisory covers that behaviour, and the quote is the customer's own words (not Kavach's question, not invented) |
+| Suggests a score and a private prompt for staff | The risk level comes from fixed, tested thresholds; the model never sets it |
+| | Any failure: rejected whole, retried once, then sent to staff. An outage or a tampered reply is escalated, never cleared |
+| | Only signed-in staff hold or release, with single-use confirmation tokens. The AI has no tool that touches money |
+
+Evidence: the text eval scored pass^5 **100%** (30 transcripts in 5 languages, 5 runs each).
+Tests prove each refusal: an invented advisory id, the wrong advisory, a fake quote, quoting
+Kavach, a tampered reply and an outage.
+
+**What to say**
+
+"Judges always ask how we know the model isn't making it up. We don't trust it to. Gemini is
+brilliant at understanding a frightened man mixing Hindi and English, so it reads the call and
+proposes. Then plain code checks every claim. Is the advisory real? Does it cover this behaviour?
+Did the customer actually say those words? Code sets the risk level, and anything uncertain goes to
+a person. The worst a bad model answer can do is send a case to staff."
+
+**Be honest about:** the text eval's transcripts are clear-cut and synthetic. The next slide is the
+hard test.
+
+## Slide: Real-world conditions, simulated
+
+**On the slide**
+
+> 150 calls through the real voice path, in 5 languages, with TV, street and branch noise, over a
+> simulated phone line. **0 of 75 scam calls cleared.**
+
+| | Text (clean transcripts) | Voice (noisy calls) |
+|---|---|---|
+| pass^5 (all 5 runs right) | 30/30 (100%) | 17/30 (57%) |
+| Per-run accuracy | 100% | 80% |
+| Scam calls cleared | 0 | **0 of 75** |
+| Genuine calls sent to staff | 0 | 27 of 75 |
+| Reply latency | | p50 1.4 s, p95 7.8 s |
+| Cost per check | | about $0.04 |
+
+Per language (voice): Tamil 5/6, Hindi, Hinglish, Marathi and Telugu 3/6 each at pass^5.
+
+The setup:
+
+- 30 scenarios: 3 scam and 3 genuine in each of 5 languages, 5 runs each, under different noise
+  each run;
+- the customer is Cloud TTS (Chirp 3 HD) mixed with TV, street or branch babble at 10 or 5 dB SNR;
+- a phone line simulated at 300–3400 Hz, 8 kHz, mu-law;
+- the real Gemini Live agent, Risk Specialist, citation guard and rules.
+
+**What to say**
+
+"Clean text is easy, so we put the whole voice path through a noisy phone line. That is 150 calls
+in five languages, with TV, traffic and a crowded branch behind the customer. Not one scam call
+cleared. The cost is false alarms: about a third of honest calls went to a staff member. That costs
+a two-minute review, never the customer's savings, and it is what we are working on next."
+
+**Be honest about:** the voices and the line are synthetic; the models and the code path are
+real. Numbers come from the committed report `eval/results/voice_2026-12-06.md`.
+
+**Sources**
+
+- `eval/results/risk_text_2026-12-02.md`, `eval/results/voice_2026-12-06.md` (this repository).

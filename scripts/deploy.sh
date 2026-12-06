@@ -26,6 +26,8 @@ git diff --quiet HEAD -- src pyproject.toml uv.lock Dockerfile || TAG="$TAG-dirt
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/kavach/kavach:$TAG"
 VERTEX_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=$PROJECT,GOOGLE_CLOUD_LOCATION=global"
 VERTEX_ENV="$VERTEX_ENV,KAVACH_GCP_PROJECT=$PROJECT,KAVACH_GCP_LOCATION=global"
+# Spans from both services go to Cloud Trace (ticket 11; gcp-setup.sh grants the role).
+VERTEX_ENV="$VERTEX_ENV,KAVACH_TRACING=cloud"
 # Secret Manager secrets mounted as environment variables (created by scripts/gcp-setup.sh).
 SECRETS="KAVACH_SIGNING_KEY=kavach-signing-key:latest"
 SECRETS="$SECRETS,KAVACH_DEMO_STAFF_PASSWORD=kavach-demo-staff-password:latest"
@@ -71,6 +73,26 @@ if [ -n "$(env_value KAVACH_EMAIL_USER)" ]; then
   SECRETS="$SECRETS,KAVACH_EMAIL_APP_PASSWORD=kavach-email-app-password:latest"
 fi
 
+# Ask Kavach (ticket 12): the staff console's chat talks to the back-office agent, if it has been
+# deployed (scripts/deploy-agent.sh). Found by display name; without it the chat is off.
+AGENT_REGION="${AGENT_REGION:-us-central1}"
+AGENT_ENV=""
+BACK_OFFICE_AGENT="$(curl -fsS -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  "https://$AGENT_REGION-aiplatform.googleapis.com/v1/projects/$PROJECT/locations/$AGENT_REGION/reasoningEngines" 2>/dev/null |
+  python3 -c '
+import json, sys
+names = [e["name"] for e in json.load(sys.stdin).get("reasoningEngines", [])
+         if e.get("displayName") == "Kavach back office"]
+print(names[0] if names else "")' 2>/dev/null || true)"
+if [ -n "$BACK_OFFICE_AGENT" ]; then AGENT_ENV="|KAVACH_BACK_OFFICE_AGENT=$BACK_OFFICE_AGENT"; fi
+
+# Morning digest: once scripts/schedule-digest.sh has made the scheduler's service account, the
+# app accepts that account's identity token on /api/jobs/morning-digest. Without it the route is off.
+SCHEDULER_SA="kavach-scheduler@${PROJECT}.iam.gserviceaccount.com"
+if gcloud iam service-accounts describe "$SCHEDULER_SA" --project "$PROJECT" >/dev/null 2>&1; then
+  AGENT_ENV="$AGENT_ENV|KAVACH_SCHEDULER_SERVICE_ACCOUNT=$SCHEDULER_SA"
+fi
+
 echo "1/4 Building $IMAGE with Cloud Build"
 gcloud builds submit --project "$PROJECT" --region "$REGION" \
   --config cloudbuild.yaml --substitutions "_IMAGE=$IMAGE" .
@@ -88,7 +110,7 @@ gcloud run deploy kavach-app --project "$PROJECT" --region "$REGION" --image "$I
   --port 8080 --service-account "$APP_SA" --allow-unauthenticated \
   --min-instances "$MIN_INSTANCES" --max-instances 1 --cpu 1 --memory 1Gi --cpu-boost \
   --timeout 3600 \
-  --set-env-vars "^|^${VERTEX_ENV//,/|}|KAVACH_COOKIE_SECURE=true|KAVACH_DEMO_MODE=true|KAVACH_ARMOR_TEMPLATE=kavach-screen|KAVACH_ARMOR_LOCATION=$REGION|KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV$EMAIL_ENV" \
+  --set-env-vars "^|^${VERTEX_ENV//,/|}|KAVACH_COOKIE_SECURE=true|KAVACH_DEMO_MODE=true|KAVACH_ARMOR_TEMPLATE=kavach-screen|KAVACH_ARMOR_LOCATION=$REGION|KAVACH_RISK_AGENT_URL=$RISK_URL$TWILIO_ENV$META_ENV$EMAIL_ENV$AGENT_ENV" \
   --set-secrets "$SECRETS" \
   --quiet
 

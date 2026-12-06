@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kavach insights: the morning digest, and scams stopped by week, month and year.">
+  <title>Kavach · Insights</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&amp;display=swap">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/staff/insights/insights.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="row">
+      <a class="wordmark" href="/" aria-label="Kavach home"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="shield" d="M16 2 4 6v9c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V6z"/><path class="tick" d="m11 16 3.5 3.5L21 13" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</a>
+      <nav class="tabs" aria-label="Kavach sections">
+        <a href="/staff/">Case queue</a>
+        <a href="/staff/insights/" aria-current="page">Insights</a>
+        <a href="/demo/">Demo panel</a>
+        <a href="/customer/" target="_blank" rel="noopener">Customer app</a>
+      </nav>
+    </span>
+    <span class="row">
+      <span id="me" class="me"></span>
+      <button id="logout" type="button" class="hidden">Sign out</button>
+    </span>
+  </header>
+
+  <main class="insights">
+    <noscript><p class="notice">Insights draws its charts with JavaScript. Turn it on to see them.</p></noscript>
+
+    <section id="signin" class="card stack signin hidden" aria-labelledby="signin-title">
+      <h1 id="signin-title">Insights</h1>
+      <p class="muted">Insights is for bank staff. Sign in on the staff console, then come back here.</p>
+      <a class="button-link primary" href="/staff/">Sign in</a>
+    </section>
+
+    <div id="content" class="stack content hidden">
+      <div class="page-head">
+        <h1>Insights</h1>
+        <p class="muted">Two years of <strong>synthetic history</strong>: invented cases across a
+          made-up network of branches, plus the cases from this demo.</p>
+      </div>
+
+      <section id="digest" class="card digest" aria-labelledby="digest-title" aria-live="polite">
+        <div class="digest-head">
+          <div class="stack digest-title">
+            <h2 id="digest-title">Morning digest</h2>
+            <p id="digest-day" class="muted small"></p>
+          </div>
+          <button id="digest-make" type="button">Generate now</button>
+        </div>
+        <p id="digest-summary" class="digest-summary"></p>
+        <p id="digest-empty" class="muted hidden">No digest yet. Cloud Scheduler makes one at 9:00
+          each morning, or you can generate yesterday's now.</p>
+        <dl id="digest-figures" class="digest-figures"></dl>
+        <dl id="digest-facts" class="digest-facts"></dl>
+        <p id="digest-meta" class="muted small"></p>
+        <p id="digest-error" class="error" role="alert"></p>
+      </section>
+
+      <div class="filter-row">
+        <div class="segmented" role="group" aria-label="Group by">
+          <button type="button" data-period="weeks" aria-pressed="true">Weeks</button>
+          <button type="button" data-period="months" aria-pressed="false">Months</button>
+          <button type="button" data-period="years" aria-pressed="false">Years</button>
+        </div>
+        <p id="range" class="muted small" aria-live="polite"></p>
+      </div>
+      <p id="load-error" class="error" role="alert"></p>
+
+      <div id="board" class="board">
+        <section class="kpis" aria-labelledby="kpi-title">
+          <h2 id="kpi-title" class="kpi-title"></h2>
+          <div id="kpis" class="kpi-grid"></div>
+        </section>
+
+        <div class="grid">
+          <section class="card chart span-8" id="c-outcomes" aria-labelledby="t-outcomes">
+            <div class="chart-head"><h2 id="t-outcomes"></h2><button type="button" class="link" data-table>Show table</button></div>
+            <ul class="legend"></ul>
+            <div class="plot"></div>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-4" id="c-mix" aria-labelledby="t-mix">
+            <div class="chart-head"><h2 id="t-mix">How cases ended</h2><button type="button" class="link" data-table>Show table</button></div>
+            <div class="plot donut-plot"></div>
+            <ul class="legend legend-values"></ul>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-8" id="c-money" aria-labelledby="t-money">
+            <div class="chart-head"><h2 id="t-money"></h2><button type="button" class="link" data-table>Show table</button></div>
+            <div class="plot"></div>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-4" id="c-entry" aria-labelledby="t-entry">
+            <div class="chart-head"><h2 id="t-entry">Where transfers started</h2><button type="button" class="link" data-table>Show table</button></div>
+            <div class="plot donut-plot"></div>
+            <ul class="legend legend-values"></ul>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-7" id="c-heat" aria-labelledby="t-heat">
+            <div class="chart-head"><h2 id="t-heat">When transfers get flagged</h2><button type="button" class="link" data-table>Show table</button></div>
+            <p class="muted small">Day of the week and hour, India time. Darker means more flagged
+              transfers.</p>
+            <div class="plot"></div>
+            <div class="scale" aria-hidden="true"></div>
+            <dl class="facts"></dl>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-5" id="c-map" aria-labelledby="t-map">
+            <div class="chart-head"><h2 id="t-map">Cases by state</h2><button type="button" class="link" data-table>Show table</button></div>
+            <p class="muted small">One square per state, placed roughly where it lies. Grey states
+              have no Kavach branches yet.</p>
+            <div class="plot map-plot"></div>
+            <div class="scale" aria-hidden="true"></div>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-4" id="c-authority" aria-labelledby="t-authority">
+            <div class="chart-head"><h2 id="t-authority">Who scammers posed as</h2><button type="button" class="link" data-table>Show table</button></div>
+            <div class="plot"></div>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-4" id="c-age" aria-labelledby="t-age">
+            <div class="chart-head"><h2 id="t-age">Flagged customers by age</h2><button type="button" class="link" data-table>Show table</button></div>
+            <ul class="legend"></ul>
+            <div class="plot"></div>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-4" id="c-channel" aria-labelledby="t-channel">
+            <div class="chart-head"><h2 id="t-channel">How customers answered</h2><button type="button" class="link" data-table>Show table</button></div>
+            <div class="plot"></div>
+            <div class="table-view" hidden></div>
+          </section>
+
+          <section class="card chart span-12" id="c-rank" aria-labelledby="t-rank">
+            <div class="chart-head">
+              <h2 id="t-rank">Busiest branches</h2>
+              <div class="segmented segmented-s" role="group" aria-label="Rank by">
+                <button type="button" data-rank="branches" aria-pressed="true">Branches</button>
+                <button type="button" data-rank="cities" aria-pressed="false">Cities</button>
+              </div>
+            </div>
+            <div class="plot rank-plot"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="tip" class="tip" aria-hidden="true" hidden></div>
+  <script type="module" src="/staff/insights/insights.js"></script>
+</body>
+</html>

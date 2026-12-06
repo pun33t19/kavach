@@ -225,3 +225,76 @@
 - Learner asked whether SMS/email need templates (no). Learner's decision: both SMS (Twilio trial)
   and email (Gmail SMTP). AI: one `deliver` step sends on every live channel, one alert row each;
   optional emails on the join form under invariant 6 (masked, never logged, 24 h deletion). ADR 0004.
+
+## Back-office agent (ticket #12, 6 Dec 2026)
+- Learner asked to build the back-office agent and complete #12. The session was compacted before
+  the design questions were asked, so the AI chose the recommended options and recorded them for
+  the learner to confirm or change:
+  - its own signed agent credential (ADR 0005) rather than a Google identity token;
+  - data minimisation (no contacts, quotes or transcripts; participants shown as "Demo
+    participant");
+  - Agent Runtime in us-central1 so the Gemini Enterprise app can be "us" (schedules need a
+    multi-region app);
+  - Gemini on the global endpoint.
+- Built: read-only /api/agent (4 GETs, audited), an ADK agent with 4 read tools, deploy and
+  registration scripts, and 17 tests. Found and fixed a vacuous staff-route test (FastAPI 0.165
+  wraps included routers). Tested locally with the real model: listed holds, refused a release,
+  gave the digest and the trend brief.
+- Learner approved both deploys and asked the AI to do the Gemini Enterprise setup in Chrome.
+  Deployed: app kavach-app-00020-zbh and Agent Runtime reasoningEngines/8855377864543961088
+  (us-central1). The deployed agent answered "show today's Kavach holds" from live data and refused
+  a release. The Gemini Enterprise trial started, but creating the app failed: Google requires
+  additional account verification (tracking c6947204817362211). Registration and Workflow Builder
+  wait on that.
+- Concepts to quiz later:
+  - why three walls (no tool, GET-only API, separate key) protect the money and the prompt does
+    not;
+  - why a separate key purpose stops token confusion;
+  - why the Gemini Enterprise app's location limits the agent's region.
+- Follow-up (6 Dec 2026): learner asked to bring the agent into the bank's app. Learner's
+  decisions: a staff console panel, not the customer app (the agent reads every customer's cases),
+  and calling the deployed Agent Runtime agent rather than running it inside the app. Built Ask
+  Kavach:
+  - a side panel;
+  - POST /api/staff/assistant, which calls the REST :query and :streamQuery endpoints;
+  - one agent session per staff member, with each question audited;
+  - a safe Markdown renderer, with case-id links.
+
+  Turned thinking off (38 s down to 8–15 s). Verified in headless Chrome against the deployed
+  agent: answers, follow-up, refusal, Escape, no console errors.
+- Concept to quiz later: why the session's user id must come from the server-side session, not
+  from the browser.
+
+## Tracing (ticket #11 follow-up, 6 Dec 2026, overnight while the learner slept)
+- The learner asked the AI to finish pending issues overnight; no checkpoint was possible, so the AI
+  chose and records here for review:
+  - KAVACH_TRACING = "" | console | cloud; cloud uses ADK's own Telemetry API exporter
+    (get_gcp_exporters) plus opentelemetry-exporter-otlp-proto-http;
+  - one Kavach span per check (`voice_check`, ids + outcome only); ADK and the A2A SDK's plugin make
+    the rest, and the A2A plugin joins app and risk spans into one trace;
+  - ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS forced false (invariant 6: no names or words in traces).
+- Verified locally with the console exporter (call and tap check). Cloud Trace not yet live: the
+  IAM grant was blocked by the auto-mode guard; the learner runs gcp-setup.sh, then deploy.sh.
+- Concepts to quiz later: what a span and a trace are; how `traceparent` joins two services; why
+  observability data is also personal data.
+
+## Insights and the morning digest (ticket #12 follow-up, 6 Dec 2026)
+- The learner asked for a daily digest and an Insights UI with statistics by week, month and
+  year: graphs, hotspots, pie charts and animation. Learner's decisions: seed synthetic history;
+  the digest as a card in the console; "the agent writes, code counts"; hotspots as a day × hour
+  heatmap, a branch and city ranking, and an India map by state. The AI used a tile map (no map
+  file download without permission).
+- The AI chose and records here for review:
+  - KPIs compare complete days only. The learner then changed this: compare this period so far
+    with ALL of the last period. Counts are shown as a share of last period's total, in neutral
+    colour; rates and medians compare directly;
+  - Cloud Scheduler at 9:00 IST with an OIDC token checked in the app;
+  - the `synthetic_history` setting, off in tests;
+  - live cases counted at the demo branch;
+  - chart palettes validated with the dataviz script; the first palette failed and was re-picked.
+- Verified: 380 tests pass. Headless Chrome at 1280, 1024, 768 and 390 wide: no overflow and no
+  console errors; tooltips, keyboard, filters, table views and Generate now all work. Generate now
+  was tested against the deployed agent. Learning note 16.
+- Not yet live: the learner runs scripts/schedule-digest.sh and deploys.
+- Concepts to quiz later: fair comparisons (complete days); OIDC audience and email checks; why
+  the agent gets formatted facts; one colour, one meaning.

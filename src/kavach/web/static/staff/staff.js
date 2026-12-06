@@ -102,6 +102,9 @@ function showScreen(name) {
 function signedOut(message = "") {
   me = null;
   selectedCaseId = null;
+  assistantSession = null; // the next person starts their own conversation
+  $("assistant-log").replaceChildren();
+  $("assistant").classList.add("hidden");
   lastQueue = "";
   clearInterval(pollTimer);
   $("login-error").textContent = message;
@@ -221,6 +224,10 @@ async function openCase(caseId) {
 // Only on a teller's click, never on the 5-second refresh.
 function revealCase() {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // One column (tablet, phone): the card is below the queue, so bring it into view.
+  if (window.matchMedia("(max-width: 60rem)").matches) {
+    $("case").scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }
   $("case").animate(
     still ? [{ opacity: 0.4 }, { opacity: 1 }] : [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
     { duration: 180, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
@@ -344,7 +351,10 @@ function renderCase(c) {
   renderCounter(c);
   $("case-placeholder").classList.add("hidden");
   $("case").classList.remove("hidden");
-  $("case-title").textContent = `Case ${c.id}`;
+  const caseId = document.createElement("span");
+  caseId.className = "case-id"; // "K-6aa9459b" wraps as one piece, never at its hyphen
+  caseId.textContent = c.id;
+  $("case-title").replaceChildren("Case ", caseId);
   $("case-state").className = `badge ${c.state}`;
   $("case-state").textContent = STATE_LABELS[c.state] || c.state;
   $("case-customer").textContent =
@@ -543,6 +553,165 @@ async function runAction(button, action, extra) {
   }
 }
 
+// --- Ask Kavach: chat with the read-only back-office agent (ticket #12) -------------------------
+
+let assistantSession = null; // the agent's session id for this signed-in staff member
+const CASE_ID = /\bK-[0-9a-f]{8}\b/g;
+
+function toggleAssistant(open) {
+  $("assistant").classList.toggle("hidden", !open);
+  $("assistant-open").setAttribute("aria-expanded", String(open));
+  if (open) $("assistant-input").focus();
+  else $("assistant-open").focus();
+}
+
+// Inline text: **bold**, `code`, and case ids as links that open the case. Text only, never HTML.
+function inline(text) {
+  const out = document.createDocumentFragment();
+  for (const piece of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+    if (!piece) continue;
+    if (piece.startsWith("**") && piece.endsWith("**")) {
+      const strong = document.createElement("strong");
+      strong.append(inline(piece.slice(2, -2))); // the inside has no "**", so this ends
+      out.append(strong);
+    } else if (piece.startsWith("`") && piece.endsWith("`")) {
+      const code = piece.slice(1, -1);
+      if (/^K-[0-9a-f]{8}$/.test(code)) {
+        out.append(caseLinks(code)); // a case id in backticks is still a link to the case
+        continue;
+      }
+      const element = document.createElement("code");
+      element.textContent = code;
+      out.append(element);
+    } else {
+      out.append(caseLinks(piece));
+    }
+  }
+  return out;
+}
+
+function caseLinks(text) {
+  const out = document.createDocumentFragment();
+  let last = 0;
+  for (const match of text.matchAll(CASE_ID)) {
+    out.append(text.slice(last, match.index));
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "link";
+    link.textContent = match[0];
+    link.addEventListener("click", () => {
+      // On a phone the panel covers the whole screen: close it so the case is seen.
+      if (window.matchMedia("(max-width: 40rem)").matches) toggleAssistant(false);
+      openCase(match[0]);
+    });
+    out.append(link);
+    last = match.index + match[0].length;
+  }
+  out.append(text.slice(last));
+  return out;
+}
+
+// The agent answers in Markdown. This draws the parts
+// it uses (headings, lists, tables, paragraphs) with DOM nodes, so nothing it says runs as HTML.
+function renderAnswer(text) {
+  const out = document.createDocumentFragment();
+  let list = null;
+  let table = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const cells = line.startsWith("|") ? line.slice(1, line.endsWith("|") ? -1 : undefined).split("|") : null;
+    if (!cells) table = null;
+    const bullet = /^([*-]|\d+\.)\s+(.*)$/.exec(line);
+    if (!bullet) list = null;
+    if (!line || /^-{3,}$/.test(line)) continue;
+    if (cells) {
+      if (cells.every((c) => /^\s*:?-{2,}:?\s*$/.test(c))) continue; // the header rule
+      const header = !table;
+      if (header) {
+        table = document.createElement("table");
+        out.append(table);
+      }
+      const row = table.insertRow();
+      for (const cell of cells) {
+        const td = document.createElement(header ? "th" : "td");
+        for (const [i, part] of cell.trim().split(/<br\s*\/?>/i).entries()) {
+          if (i) td.append(document.createElement("br"));
+          td.append(inline(part));
+        }
+        row.append(td);
+      }
+    } else if (bullet) {
+      const ordered = /\d/.test(bullet[1][0]);
+      const item = document.createElement("li");
+      item.append(inline(bullet[2]));
+      // An indented bullet belongs to the item above it, so "1." and "2." stay one list.
+      const parent = raw.length - raw.trimStart().length >= 2 && list?.lastElementChild;
+      if (parent) {
+        let sub = parent.querySelector(":scope > ul, :scope > ol");
+        if (!sub) {
+          sub = document.createElement(ordered ? "ol" : "ul");
+          parent.append(sub);
+        }
+        sub.append(item);
+        continue;
+      }
+      if (!list || list.tagName !== (ordered ? "OL" : "UL")) {
+        list = document.createElement(ordered ? "ol" : "ul");
+        if (ordered) list.start = Number.parseInt(bullet[1], 10); // a list split by a blank line
+        out.append(list);
+      }
+      list.append(item);
+    } else if (/^#{1,6}\s/.test(line)) {
+      const heading = document.createElement("h4");
+      heading.append(inline(line.replace(/^#+\s*/, "")));
+      out.append(heading);
+    } else {
+      const paragraph = document.createElement("p");
+      paragraph.append(inline(line));
+      out.append(paragraph);
+    }
+  }
+  return out;
+}
+
+function addAssistantLine(who, content) {
+  const item = document.createElement("li");
+  item.className = who === "staff" ? "from-staff" : "from-kavach";
+  if (typeof content === "string") item.textContent = content;
+  else item.append(content);
+  const log = $("assistant-log");
+  log.append(item);
+  // A long answer opens at its first line, not its last; anything else keeps the log at its end.
+  log.scrollTop = who === "kavach" && typeof content !== "string" ? item.offsetTop : log.scrollHeight;
+  return item;
+}
+
+async function askAssistant(question) {
+  const message = question.trim();
+  if (!message || $("assistant-send").disabled) return;
+  $("assistant-error").textContent = "";
+  $("assistant-input").value = "";
+  addAssistantLine("staff", message);
+  const waiting = addAssistantLine("kavach", "Looking it up…");
+  waiting.classList.add("is-waiting");
+  for (const b of document.querySelectorAll("#assistant button[data-ask], #assistant-send")) b.disabled = true;
+  try {
+    const answer = await api("/api/staff/assistant", {
+      method: "POST",
+      body: JSON.stringify({ message, session_id: assistantSession }),
+    });
+    assistantSession = answer.session_id;
+    waiting.remove();
+    addAssistantLine("kavach", renderAnswer(answer.reply));
+  } catch (error) {
+    waiting.remove();
+    $("assistant-error").textContent = error.message;
+  } finally {
+    for (const b of document.querySelectorAll("#assistant button[data-ask], #assistant-send")) b.disabled = false;
+    $("assistant-input").focus();
+  }
+}
+
 async function init() {
   $("login-form").addEventListener("submit", login);
   $("logout").addEventListener("click", logout);
@@ -565,6 +734,25 @@ async function init() {
     }
     runAction(e.currentTarget, "release", { reason });
   });
+  $("assistant-open").addEventListener("click", () =>
+    toggleAssistant($("assistant").classList.contains("hidden")),
+  );
+  $("assistant-close").addEventListener("click", () => toggleAssistant(false));
+  // The panel opens just below the staff bar, whose height changes as it wraps.
+  const topbar = document.querySelector("#screen-console .topbar");
+  new ResizeObserver(() =>
+    document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`),
+  ).observe(topbar);
+  $("assistant").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") toggleAssistant(false);
+  });
+  $("assistant-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    askAssistant($("assistant-input").value);
+  });
+  for (const button of document.querySelectorAll("#assistant [data-ask]")) {
+    button.addEventListener("click", () => askAssistant(button.dataset.ask));
+  }
   $("counter-start").addEventListener("click", startCounterCheck);
   $("counter-stop").addEventListener("click", () => counterCall?.hangUp());
   $("counter-on-call").addEventListener("change", markOnCall);

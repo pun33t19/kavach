@@ -4,8 +4,9 @@ Pure functions only: no database, no HTTP. The same `sign`/`unsign` pair produce
 token, each with its own key derived from KAVACH_SIGNING_KEY:
 
 - the staff session cookie (who is signed in),
-- the confirmation token (one staff decision on one case, single use, short expiry), and
-- the customer device cookie (which customer a registered phone belongs to).
+- the confirmation token (one staff decision on one case, single use, short expiry),
+- the customer device cookie (which customer a registered phone belongs to), and
+- the back-office agent credential (read-only access to cases for the fraud team's agent).
 
 Separate keys mean no token can be passed off as another kind.
 """
@@ -37,6 +38,7 @@ PURPOSE_SESSION = "kavach/staff-session/v1"
 PURPOSE_CONFIRM = "kavach/confirmation-token/v1"
 PURPOSE_DEVICE = "kavach/customer-device/v1"
 PURPOSE_OTP = "kavach/registration-code/v1"
+PURPOSE_AGENT = "kavach/back-office-agent/v1"
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 
@@ -47,6 +49,7 @@ class Keys:
     confirm: bytes
     device: bytes
     otp: bytes
+    agent: bytes
 
     @classmethod
     def from_signing_key(cls, signing_key: str) -> "Keys":
@@ -55,6 +58,7 @@ class Keys:
             confirm=derive_key(signing_key, PURPOSE_CONFIRM),
             device=derive_key(signing_key, PURPOSE_DEVICE),
             otp=derive_key(signing_key, PURPOSE_OTP),
+            agent=derive_key(signing_key, PURPOSE_AGENT),
         )
 
 
@@ -120,3 +124,13 @@ def unsign(token: str, key: bytes, now: float | None = None) -> dict | None:
 
 def new_token_id() -> str:
     return secrets.token_urlsafe(16)
+
+
+def agent_credential(keys: Keys, role: str, days: int, now: float | None = None) -> str:
+    """A credential for one software agent. Only agent roles: a staff role here is a bug."""
+    if role not in AGENT_ROLES:
+        raise ValueError(f"not an agent role: {role}")
+    issued = int(time.time() if now is None else now)
+    return sign(
+        {"typ": "agent", "role": role, "iat": issued, "exp": issued + days * 86400}, keys.agent
+    )

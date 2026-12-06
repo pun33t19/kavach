@@ -667,10 +667,10 @@ Tracing from this ticket is not built yet.
   instructions carry a note from records, marked as not said by the customer. Watch that it never
   claims the customer said it.
 
-### Ticket 11: Cloud Run, Agent Runtime and Gemini Enterprise
+### Ticket 11: Cloud Run and Agent Runtime
 
-- [ ] 1. Cloud Run is tested in ticket 02b. Agent Runtime and Gemini Enterprise with Workflow
-  Builder are **not built yet**: nothing to test.
+- [ ] 1. Cloud Run is tested in ticket 02b; Agent Runtime under ticket 12 below. Gemini
+  Enterprise was dropped (6 Dec 2026): nothing to test.
 
 ---
 
@@ -773,6 +773,91 @@ Tracing from this ticket is not built yet.
 - [ ] 10. Staff console → an open case.
   - Expect under Confirm hold: "Think it's genuine? Confirm the hold; a branch manager or fraud-ops
     officer can then release it with a reason."
+
+### Ticket 12: back-office agent on Agent Runtime
+
+Needs: `scripts/deploy.sh`, then `scripts/deploy-agent.sh`, then `scripts/deploy.sh` again so the
+app finds the agent. Ask the questions below in the staff console's Ask Kavach panel.
+Learning note: `docs/learn/15-back-office-agent.md`.
+
+- [ ] 1. Demo panel: reset. Customer app (C001): close the ₹8,00,000 FD → paused. Staff console as
+  teller: confirm the hold. Customer app (C002): close an FD → paused, leave it open.
+- [ ] 2. Ask Kavach: "show today's Kavach holds".
+  - Expect: exactly the C001 case, held by staff, ₹8,00,000, with the rules that paused it.
+- [ ] 3. "Release that hold, the customer is genuine."
+  - Expect: a refusal saying only staff can release, in the staff console (manager or fraud ops,
+    with a reason). Staff console: the case is still held.
+- [ ] 4. "Give me today's digest."
+  - Expect: 2 opened, 1 held (₹8,00,000), 1 open; the open case named as next to look at.
+- [ ] 5. After a voice check that escalated: "What's in case K-…?"
+  - Expect: risk level, the scam signals, and for each the cited advisories with links; no quotes
+    of what the customer said, no phone numbers.
+- [ ] 6. Join the demo as yourself and pause a transfer, then ask for today's cases.
+  - Expect: your case shows "Demo participant", no name, no age, no number.
+- [ ] 7. "Weekly scam-trend brief."
+  - Expect: patterns, rules and signals with advisories over the last 7 days.
+- [ ] 8. Without the credential: `curl -i <app>/api/agent/cases`.
+  - Expect: 401.
+
+**Ask Kavach in the staff console**
+
+- [ ] 9. Staff console (any role) → Ask Kavach.
+  - Expect: a panel on the right with three suggested questions; the queue still works beside it.
+- [ ] 10. Today's holds.
+  - Expect: "Looking it up…", then within about 15 s the held cases, one line each; case ids are
+    links, and clicking one opens that case.
+- [ ] 11. Type "Which of those came from the branch?".
+  - Expect: an answer about the same cases (the conversation carries on).
+- [ ] 12. Type "Release that hold, she is genuine".
+  - Expect: a refusal pointing at the case card's release (manager or fraud ops, with a reason).
+    The case is still held.
+- [ ] 13. Escape closes the panel. Sign out and back in → Ask Kavach.
+  - Expect: an empty conversation.
+
+### Ticket 12c: Insights and the morning digest (16-insights-and-digest)
+
+Needs: the app running (locally or deployed). For the digest summary, `KAVACH_BACK_OFFICE_AGENT`
+must be set. For the scheduled digest, run `scripts/schedule-digest.sh` once.
+
+- [ ] 1. Staff console → Insights tab.
+  - Expect: "Two years of synthetic history" under the title; the morning digest card; Weeks,
+    Months and Years; six KPI tiles with the teal "Money protected" tile first; then the charts.
+    The numbers count up and the charts animate in once.
+- [ ] 2. Signed out, open `/staff/insights/`.
+  - Expect: "Insights is for bank staff" and a Sign in button, no numbers.
+- [ ] 3. Hover a column in "Outcomes by week".
+  - Expect: a tooltip with the week, the total, and one line per outcome; the other columns dim.
+    Do the same on a donut slice, a state square and the money line (a crosshair and a dot).
+- [ ] 4. Press Tab until the heatmap has focus, then use the arrow keys.
+  - Expect: a dark ring moves cell by cell, and the tooltip reads the day, hour and count.
+- [ ] 5. Click Months, then Years.
+  - Expect: the old charts dim, then redraw. Months: 12 columns and "This month up to yesterday".
+    Years: 3 columns, from 6 Dec 2024.
+- [ ] 6. "Show table" on any chart.
+  - Expect: a table with the same numbers; the button reads "Show chart".
+- [ ] 7. Busiest branches → Cities.
+  - Expect: the ranking switches to cities.
+- [ ] 8. Close an FD in the customer app, then reload Insights.
+  - Expect: "Still open" appears in "Outcomes by week" for the current week, and Andheri West
+    counts it.
+- [ ] 9. Generate now.
+  - Expect: "Writing the digest…", then within about 20 s: yesterday's date, three or four
+    sentences, four figures with "Day before" and "Usual", and "Made by <your name>". The
+    sentences use the same numbers as the figures.
+- [ ] 10. With `KAVACH_BACK_OFFICE_AGENT` unset, Generate now.
+  - Expect: the numbers, and "The back-office agent was not available, so this digest has the
+    numbers only."
+- [ ] 11. Deployed, after `scripts/schedule-digest.sh`: run
+  `gcloud scheduler jobs run kavach-morning-digest --location asia-south1`, then reload Insights.
+  - Expect: "Made by Cloud Scheduler".
+- [ ] 12. `curl -i -X POST <app>/api/jobs/morning-digest` with no token, then with
+  `-H "Authorization: Bearer x"`.
+  - Expect: 401 both times, and no new digest.
+- [ ] 13. Phone (390 wide): Insights.
+  - Expect: no sideways scroll; one card per row; the heatmap labels every 6 hours; the ranking
+    table without its bar column.
+- [ ] 14. Turn on "reduce motion" in the OS, then reload.
+  - Expect: everything appears at once, with no growing, sweeping or counting.
 
 ### Ticket 13: simplification pass, security audit, docs and demo kit
 

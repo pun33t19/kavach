@@ -79,7 +79,7 @@
 .queue button .muted { font-size: var(--text-sm); }
 
 /* The case card: facts, why, the check, the decision, the audit trail. */
-#case { padding: var(--space-xl); gap: 0; }
+#case { padding: var(--space-xl); gap: 0; scroll-margin-top: calc(var(--topbar-h, 64px) + var(--space-sm)); }
 #case > * + * { margin-top: var(--space-lg); }
 #case > section, #case > .facts { padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
 #case h2 { font-size: var(--text-display-s); letter-spacing: var(--tracking-display); }
@@ -99,7 +99,15 @@
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-xs) var(--space-lg); margin: 0; }
 .facts dt { color: var(--color-muted); font-size: var(--text-sm); padding-top: 1px; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
-.facts dd.money { font-size: var(--text-section); line-height: 1.2; }
+.facts dd.money { font-size: var(--text-section); line-height: 1.2; overflow-wrap: normal; white-space: nowrap; }
+.case-id { white-space: nowrap; }
+/* Phones: the case card loses its deep padding and its facts stack, label over value. */
+@media (max-width: 40rem) {
+  #case { padding: var(--space-md); scroll-margin-top: var(--space-sm); }
+  .case-head { flex-wrap: wrap; }
+  .facts { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .facts dd + dt { margin-top: var(--space-sm); }
+}
 
 #case-reasons, .signals, .alerts { margin: 0; padding-left: var(--space-lg); display: grid; gap: var(--space-xs); }
 .signals li::marker, #case-reasons li::marker { color: var(--color-edge); }
@@ -167,3 +175,60 @@
 .login:not(.hidden) form { animation: pop-in 320ms var(--ease-out) backwards; }
 .counter-transcript li { animation: rise-in 180ms var(--ease-out) backwards; }
 .queue button { transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
+
+/* Ask Kavach: a side panel over the console's right edge, so the queue stays usable beside it.
+   It opens on a click a few times a day, so it gets a short settle-in (220ms) and no more. */
+.assistant {
+  position: fixed;
+  top: calc(var(--topbar-h, 64px) + var(--space-sm)); /* staff.js keeps --topbar-h current */
+  right: var(--gutter);
+  bottom: var(--space-md);
+  z-index: var(--z-raised);
+  width: min(440px, calc(100vw - 2 * var(--gutter)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-pop);
+  animation: assistant-in var(--dur-short) var(--ease-out);
+}
+.assistant h2 { font-size: var(--text-title); }
+@keyframes assistant-in { from { opacity: 0; transform: translateX(16px); } }
+.assistant-log {
+  position: relative; /* so an answer's offsetTop is measured within the log */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.assistant-log > li { max-width: 92%; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-control); overflow-wrap: anywhere; }
+.assistant-log > li.from-staff { align-self: flex-end; background: var(--color-mint); color: var(--color-mint-ink); }
+.assistant-log > li.from-kavach { align-self: flex-start; background: var(--color-paper-2); }
+.assistant-log > li.is-waiting { color: var(--color-muted); animation: assistant-wait 1.2s var(--ease-in-out) infinite alternate; }
+@keyframes assistant-wait { from { opacity: 0.55; } to { opacity: 1; } }
+.assistant-log p, .assistant-log ul, .assistant-log ol { margin: 0 0 var(--space-2xs); }
+.assistant-log ul, .assistant-log ol { padding-left: var(--space-md); }
+.assistant-log h4 { font-size: var(--text-md); margin: var(--space-2xs) 0; }
+.assistant-log table { border-collapse: collapse; font-size: var(--text-sm); margin-block: var(--space-2xs); display: block; overflow-x: auto; }
+.assistant-log th, .assistant-log td { border-bottom: var(--rule-hair) solid var(--color-rule); padding: var(--space-3xs) var(--space-xs); text-align: left; vertical-align: top; }
+.assistant-log button.link { font-weight: var(--weight-medium); }
+.assistant-suggestions button { font-size: var(--text-sm); min-height: var(--control-height-s); }
+.assistant-form input { flex: 1; min-width: 0; }
+/* Phones: the staff bar scrolls away with the page instead of pinning a third of the screen, and
+   Ask Kavach takes the whole screen, its Close button always in view. */
+@media (max-width: 40rem) {
+  #screen-console .topbar { position: static; gap: var(--space-xs); }
+  #screen-console .topbar > .row { gap: var(--space-xs) var(--space-sm); }
+  #screen-console .me { order: -1; flex-basis: 100%; }
+  .assistant { inset: 0; width: auto; z-index: var(--z-modal); border-radius: 0; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant { animation: assistant-fade var(--dur-short) ease; }
+  @keyframes assistant-fade { from { opacity: 0; } }
+  .assistant-log > li.is-waiting { animation: none; }
+}
