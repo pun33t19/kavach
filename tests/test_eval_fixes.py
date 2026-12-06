@@ -87,3 +87,20 @@ def test_the_customer_can_interrupt_but_only_clear_speech_counts():
     vad = ric.automatic_activity_detection
     assert vad.start_of_speech_sensitivity == types.StartSensitivity.START_SENSITIVITY_LOW
     assert vad.prefix_padding_ms >= 300 and not vad.disabled
+
+
+async def test_an_assessment_that_lands_after_the_agent_escalated_is_kept_as_evidence(app):
+    """The recorded demo call: the agent escalated while the high assessment was running, so
+    the call screen and the case kept the earlier low one."""
+    transfer = flagged_transfer(app)
+    ctrl = new_controller(app, transfer, FakeAssess([high()], delay=0.05))
+    ctrl.record_consent(True)
+    ctrl.add_turn("customer", "CBI officer ne bola paise bhejo")
+    assert await ctrl.escalate("agent: customer distressed") == "escalated"
+    await ctrl._wait_for_assessments()
+    events = [ctrl.events.get_nowait() for _ in range(ctrl.events.qsize())]
+    assert [p["level"] for kind, p in events if kind == "assessment"] == ["high"]
+    assert not [p for kind, p in events if kind == "control"]  # nothing acted on it
+    saved = db_row(app, "SELECT assessment FROM checks WHERE id=?", ctrl.check_id)["assessment"]
+    assert '"high"' in saved
+    assert ctrl.outcome == "escalated"

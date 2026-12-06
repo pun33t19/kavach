@@ -8,13 +8,13 @@ the customer had said. The PS03 brief asks the demo to show "at least one interr
 judges know barge-in is a core Live API feature, so it is back on, tuned for noise.
 
 ```python
-realtime_input_config=types.RealtimeInputConfig(
+realtime_input_config = types.RealtimeInputConfig(
     activity_handling=types.ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,
     automatic_activity_detection=types.AutomaticActivityDetection(
         start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
         prefix_padding_ms=300,
     ),
-),
+)
 ```
 
 ## Why it was off, and why this is safe now
@@ -53,3 +53,13 @@ Three filters now stand between background noise and an interruption:
   `eval/results/voice_2026-12-06.md`.
 - On a phone: start a check and say "Haan ji, poochhiye" loudly while Kavach reads the consent line.
   Kavach stops and carries on from your answer.
+
+## A related fix: a late assessment still shows
+
+Interruptions make calls shorter, so the agent sometimes escalates (`escalate_case`) while the Risk
+Specialist is still scoring the customer's last answer. The controller used to drop an assessment
+that came back after the outcome was set. In the recorded demo call, the call screen therefore said
+"low (verified)" right after the customer described a CBI officer, and the case kept the earlier low
+assessment. Now a late assessment is still saved and shown, but nothing acts on it: the outcome is
+already final. `test_an_assessment_that_lands_after_the_agent_escalated_is_kept_as_evidence`
+covers it.
