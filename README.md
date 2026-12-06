@@ -1,93 +1,237 @@
-# Kavach
+<p align="center">
+  <img src="docs/images/banner.png" alt="Kavach: a bank-side voice agent that stops digital-arrest scams before the money leaves. The model proposes, code decides, a person owns the money." width="100%">
+</p>
 
-A bank-side voice agent that stops "digital arrest" scams before the money leaves.
+<p align="center">
+  <a href="https://github.com/pun33t19/kavach/actions/workflows/ci.yml"><img src="https://github.com/pun33t19/kavach/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://kavach-app-286953050063.asia-south1.run.app"><img src="https://img.shields.io/badge/live_demo-Cloud_Run-4285F4?logo=googlecloud&logoColor=white" alt="Live demo on Cloud Run"></a>
+  <a href="https://youtu.be/G81CzwWp6wo"><img src="https://img.shields.io/badge/demo_video-YouTube-FF0000?logo=youtube&logoColor=white" alt="Demo video on YouTube"></a>
+  <a href="https://kavach-docs-286953050063.asia-south1.run.app"><img src="https://img.shields.io/badge/docs-full_guide-0B5D4B" alt="Documentation"></a>
+  <img src="https://img.shields.io/badge/tests-384-2FB383" alt="384 tests">
+  <img src="https://img.shields.io/badge/scam_calls_cleared-0_of_75-0B5D4B" alt="0 of 75 scam calls cleared in the noisy voice eval">
+</p>
 
-Built for the Build with Google Gemini hackathon (PS03: Customer and Frontline Voice Agents), team
-GodofCode.
+<p align="center">
+  <img src="https://img.shields.io/badge/Gemini_Live-gemini--3.8--live-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini Live">
+  <img src="https://img.shields.io/badge/Gemini_Flash-gemini--3.8--flash-8E75B2?logo=googlegemini&logoColor=white" alt="Gemini Flash">
+  <img src="https://img.shields.io/badge/Agent_Development_Kit-2.15-4285F4?logo=google&logoColor=white" alt="Agent Development Kit 2.15">
+  <img src="https://img.shields.io/badge/A2A-protocol-4285F4" alt="A2A">
+  <img src="https://img.shields.io/badge/Agent_Runtime-Vertex_AI-4285F4?logo=googlecloud&logoColor=white" alt="Agent Runtime">
+  <img src="https://img.shields.io/badge/Model_Armor-4285F4?logo=googlecloud&logoColor=white" alt="Model Armor">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+</p>
+
+<p align="center">
+  <b><a href="https://kavach-app-286953050063.asia-south1.run.app">Live demo</a></b> ·
+  <b><a href="https://youtu.be/G81CzwWp6wo">Demo video</a></b> ·
+  <b><a href="https://kavach-docs-286953050063.asia-south1.run.app">Documentation</a></b> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#architecture-on-google-cloud">Architecture</a> ·
+  <a href="#evaluation">Evaluation</a> ·
+  <a href="docs/learn/">Build log</a>
+</p>
+
+<p align="center"><sub>Built solo by <b>Puneet Shetty</b> (team GodofCode) · Build with Google Gemini · PS03: Customer &amp; Frontline Voice Agents</sub></p>
+
+---
+
+**Kavach stops "digital arrest" scams at the one place the scammer can't reach: inside the bank,
+before the money leaves.**
+
+In a digital arrest, scammers posing as CBI, police or customs officers keep a frightened person,
+often a senior citizen, on a video call for hours, forbid them to tell anyone, and make them move
+their own savings. The customer authorises every transfer, so the bank's fraud systems see nothing
+wrong. India lost **₹1,935.51 crore across 1,23,672 cases in 2024**. Until now, the only defence
+has been a branch employee's instinct.
+
+When the bank's own rules flag a risky transfer, Kavach pauses it and **the bank calls the customer
+inside its own app**. A Gemini Live agent talks to them in Hindi, Hinglish, Marathi, Tamil or
+Telugu. A second agent, the Risk Specialist, checks every claim against 14 public advisories and the
+customer's own words. **Code decides the risk level, and a person at the bank decides about the
+money.**
+
+> The model proposes. Code decides. A person owns the money.
+
+<p align="center">
+  <img src="docs/images/customer-flow.png" alt="Five phone screens: the transfer is paused, the bank calls inside its app, the customer talks or taps, code decides, and honest customers go on." width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/images/call-answer.gif" alt="A real, locked Android phone answering the bank's in-app call and hearing the consent line." width="260"><br><sub><b>A real phone.</b> The bank's call wakes a locked Android phone; the customer answers and hears the consent line.</sub></td>
+    <td width="50%" align="center"><img src="docs/images/call-interrupt.gif" alt="The customer talks over Kavach mid-sentence and it stops at once to listen." width="260"><br><sub><b>Barge-in.</b> The customer cuts Kavach off mid-sentence; it stops at once and answers.</sub></td>
+  </tr>
+</table>
+
+<p align="center">▶ <b><a href="https://youtu.be/G81CzwWp6wo">Watch the 2-minute demo</a></b> · or read the <a href="https://kavach-docs-286953050063.asia-south1.run.app">full documentation</a></p>
+
+## Contents
+
+- [Highlights](#highlights)
+- [The problem](#the-problem)
+- [How it works](#how-it-works)
+- [A tour of the app](#a-tour-of-the-app)
+- [Architecture on Google Cloud](#architecture-on-google-cloud)
+- [Safety invariants](#safety-invariants)
+- [Evaluation](#evaluation)
+- [Research behind it](#research-behind-it)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Deploy](#deploy)
+- [Project layout](#project-layout)
+- [Design principles](#design-principles)
+- [Status and limits](#status-and-limits)
+- [Builder](#builder)
+
+## Highlights
+
+- **The bank calls inside its own app.** Never on the phone line, which anyone can spoof. The call
+  names the exact transfer and amount, wakes a locked phone through Web Push, and a customer who
+  can't talk freely answers by tapping.
+- **Five languages, by voice.** Gemini Live with ADK `run_live`: consent first, then up to three
+  calm questions. It never says "scam" to someone a scammer may be listening to.
+- **Two agents over A2A.** The voice agent talks; a private Risk Specialist on Gemini Flash judges.
+  Every signal must cite one of 14 public RBI, I4C, MHA, DoT, TRAI, ED, CBIC or CBI advisories and
+  quote the customer's own words, or code rejects it.
+- **Code sets the level, not the model.** Fixed, tested thresholds turn verified signals into
+  low, medium or high. A call that showed concern once can never clear.
+- **The AI never touches money.** The voice agent has four tools and none of them moves money.
+  Holds need a staff member and a single-use confirmation token; releases need a manager or
+  fraud-ops officer and a written reason.
+- **Three entry points, one check.** App transfers, UPI payments (declined first, verified after)
+  and a counter check on the teller's tablet all run the same agent, rules and sign-off.
+- **Measured under noise.** 150 calls through the real voice path in five languages, with TV,
+  street and branch noise over a simulated phone line: **0 of 75 scam calls cleared**.
+- **A back office that only reads.** Ask Kavach on Agent Runtime answers the fraud team with four
+  read-only tools; Cloud Scheduler triggers a 9:00 morning digest written from code-counted numbers.
+- **About four cents a check.** $0.0424 in model usage per voice check, measured.
 
 ## The problem
 
-"Digital arrest" scammers pose as CBI, police or customs officers. They keep a frightened customer,
-often a senior citizen, on a video call for hours, forbid them to tell anyone, and make them move
-their own savings: break an FD, send NEFT/RTGS to a new payee, or pay by UPI. The customer
-authorises every transfer, so the bank's rules see nothing wrong. India lost ₹1,935.51 crore across
-1,23,672 such cases in 2024 (MHA reply in Parliament). Today the only defence is a teller's
-instinct, and only at the branch.
+<p align="center">
+  <img src="docs/images/problem.gif" alt="Animated: ₹1,935 crore lost in 2024 across 1,23,672 cases; a fake CBI officer calls, a digital arrest on video, the victim moves their own savings, and no bank rule stops it." width="100%">
+</p>
 
-## What Kavach does
+The scam follows the same steps every time: a fake officer calls about a seized parcel or a
+laundering case, moves to video for a "digital arrest", isolates the victim, and has them break
+FDs or send money "for verification". Every recorded rescue so far came from a person at a branch
+noticing: SBI Hyderabad held a ₹13 lakh withdrawal for three days; a Bank of Baroda clerk in
+Ahmedabad saved ₹27 lakh, the fifth major rescue there in a month. Kavach makes that instinct run
+every time, on every channel.
 
-1. **The bank's own rules flag the transfer.** Ordinary code in core banking, not AI. For example,
-   a premature FD closure of ₹2,00,000 or more, a new payee, or a senior moving 3x their usual amount.
-   App and branch transfers wait in a cooling-off state; a risky UPI payment is declined first.
-2. **The bank calls inside its own app.** It does not use the phone line, which anyone can spoof.
-   The call names the exact transfer and amount. A customer who cannot talk freely answers by
-   tapping.
-3. **Kavach talks to the customer**, in Hindi, Hinglish, Marathi, Tamil or Telugu (Gemini Live).
-   It asks for consent first and asks a few calm questions. It never says "scam" to someone who may
-   have a scammer listening.
-4. **A Risk Specialist agent scores the conversation**, over A2A (Gemini Flash). Every signal must
-   cite a public RBI, I4C or police advisory, or code rejects it. Code, not the model, decides the
-   risk level.
-5. **People decide about money.** A genuine customer's check clears in about a minute. Anything
-   else goes to the staff console. There a teller confirms a hold, and only a manager or fraud-ops
-   officer can release it, with a written reason. Staff can alert the trusted contact and prepare
-   the 1930 complaint packet for a person to submit.
+Number rules like the 1600 series help when a scammer pretends to be the bank. A digital-arrest
+scammer pretends to be the police, usually on WhatsApp video, so the moment the scam touches the
+bank is when the victim moves money. More in [the problem](https://kavach-docs-286953050063.asia-south1.run.app/problem.html)
+and [research](https://kavach-docs-286953050063.asia-south1.run.app/research.html) pages.
 
-The same check runs at the branch, on the teller's tablet. In the staff console, a read-only
-back-office agent answers the fraud team's questions ("show today's Kavach holds"), and an Insights
-page charts scams stopped by week, month and year. Every morning at 9:00, Cloud Scheduler asks for
-a digest of the day before: code counts the numbers, and the agent writes a short summary of them.
-
-## Architecture
+## How it works
 
 ```mermaid
-flowchart LR
-  subgraph Phone["Customer's phone"]
-    PWA["Customer app (PWA)<br/>pause screen, in-app call, tap check"]
+sequenceDiagram
+  autonumber
+  participant C as Customer app
+  participant A as kavach-app
+  participant L as Gemini Live
+  participant R as Risk Specialist (A2A)
+  participant S as Staff console
+  C->>A: Close FD of ₹4,00,000
+  A->>A: Rules fire: transfer paused, check created
+  A-->>C: In-app call rings (Web Push, full screen)
+  C->>L: Answers; consent line, then calm questions
+  loop After each customer answer
+    A->>A: Model Armor screens the turn
+    A->>R: Transcript so far
+    R-->>A: Signals + advisory citations + quotes
+    A->>A: Citation guard, then code sets the level
   end
-  subgraph Branch["Branch and back office"]
-    Staff["Staff console<br/>case queue, holds, counter check,<br/>Ask Kavach, Insights"]
-  end
-  subgraph Run["Cloud Run, asia-south1"]
-    App["kavach-app (FastAPI)<br/>mock core banking + risk rules<br/>voice gateway: ADK Live agent<br/>staff and agent APIs, SQLite"]
-    Risk["kavach-risk (private)<br/>ADK Risk Specialist over A2A<br/>citation guard"]
-  end
-  subgraph Google["Google Cloud"]
-    Live["Gemini Live<br/>gemini-3.8-live"]
-    Flash["Gemini Flash<br/>gemini-3.8-flash"]
-    Armor["Model Armor<br/>prompt-injection screen"]
-    BO["Agent Runtime, us-central1<br/>back-office agent (read-only)"]
-    Sched["Cloud Scheduler<br/>9:00 morning digest"]
-    Ops["Secret Manager, Cloud Trace"]
-  end
-  PWA <-- "WebSocket audio" --> App
-  Staff <-- "HTTPS, signed session" --> App
-  App <-- "Live API" --> Live
-  App -- "screen each turn" --> Armor
-  App -- "A2A, identity token" --> Risk
-  Risk --> Flash
-  Staff -- "Ask Kavach" --> App
-  App -- "streamQuery" --> BO
-  Sched -- "OIDC identity token" --> App
-  BO -- "GET /api/agent, read-only credential" --> App
-  BO --> Flash
-  App -.-> Ops
-  Risk -.-> Ops
+  L->>A: clear_check()
+  A->>A: cleared, clear_pending_ack or escalated
+  A-->>S: Case with evidence, if not cleared
+  S->>A: Teller confirms hold (staff token)
 ```
 
-- **kavach-app** is one FastAPI service. It holds the mock core banking system and its risk
-  rules, the customer app, the staff console and demo panel, and the voice gateway. The gateway
-  streams audio between the phone and an ADK agent on Gemini Live. The browser never holds Google
-  credentials.
-- **kavach-risk** is the Risk Specialist, an ADK agent served over A2A. It is private: only the
-  app's service account may call it.
-- **The back-office agent** runs on Agent Runtime. It answers Ask Kavach in the staff console and
-  writes the morning digest's summary. It can call four read-only views and nothing else (see
-  [ADR 0005](docs/adr/0005-back-office-agent-credential.md)).
-- **Cloud Scheduler** calls the app at 9:00 India time for the morning digest. The app accepts the
-  call only with a Google-signed identity token from the scheduler's own service account.
-- Each service has its own service account with least privilege. Secrets live in Secret Manager.
-  Traces go to Cloud Trace, with no prompts or customer words in them.
+1. **The bank's rules flag the transfer.** Plain code, not AI: a premature FD closure of
+   ₹2,00,000 or more, ₹50,000 or more to a payee added in the last 24 hours, a senior moving three
+   times their usual largest transfer, UPI patterns, repeat attempts, or a payee already in another
+   customer's case. App and branch transfers wait in cooling-off; a risky UPI payment is declined
+   first.
+2. **The bank calls inside its own app.** A full-screen call with a verified badge, the transfer
+   and the amount. "Can't talk right now?" switches to a tap check.
+3. **Kavach talks to the customer.** Consent first. If they decline, staff verify by hand and the
+   money stays paused.
+4. **The Risk Specialist scores every answer**, in the background. A citation guard checks that
+   each cited advisory exists, covers that behaviour, and that the quote is the customer's own
+   words. Failures are retried once, then escalated.
+5. **An outcome, decided by code.** `cleared` (up to ₹5,00,000), `clear_pending_ack` (above it,
+   waits for one staff acknowledgement), `escalated` or `declined_consent`. Anything uncertain goes
+   to a person: a timeout, a bad citation, a Model Armor block, the risk service being down.
+
+The full flow, every rule threshold and every outcome are in
+[How Kavach works](https://kavach-docs-286953050063.asia-south1.run.app/how-it-works.html).
+
+## A tour of the app
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/staff-case.png" alt="A staff console case: the transfer, the rules that fired, the risk level, each signal with its advisory and the customer's quote, and a suggested question."><br><b>The case card.</b> Each signal with the advisory it cites and the customer's own words, plus a private prompt for the teller.</td>
+    <td width="50%"><img src="docs/images/staff-case-held.png" alt="A held case: release needs a manager or fraud-ops officer and a written reason; alert the trusted contact; prepare the 1930 packet."><br><b>Held, by a person.</b> Release needs a manager or fraud-ops officer and a reason. Alert the trusted contact; prepare the 1930 packet.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/insights.png" alt="Insights: money protected, scams stopped, outcomes over time, a day-by-hour heatmap and a tile map of India."><br><b>Insights.</b> Money protected, scams stopped and hotspots by week, month or year, over two years of labelled synthetic history.</td>
+    <td><img src="docs/images/packet-1930.png" alt="The pre-filled 1930 complaint packet."><br><b>The 1930 packet.</b> Every field a person needs to report on 1930 or cybercrime.gov.in. Kavach prepares it and never files it.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/demo-panel.png" alt="The demo panel: start a bank call, a counter check, UPI history, the SMS inbox, join the demo as yourself, reset."><br><b>Demo panel.</b> Start a bank call or a counter check, build UPI history, read the simulated SMS inbox, or join the demo as yourself.</td>
+    <td><img src="docs/images/landing.png" alt="The landing page with links to the customer app, staff console, Insights and the demo panel."><br><b>Landing page.</b> One place to reach the customer app, the staff console, Insights and the demo panel.</td>
+  </tr>
+</table>
+
+## Architecture on Google Cloud
+
+<p align="center">
+  <img src="docs/images/architecture.gif" alt="Animated architecture: the customer app, UPI app, branch tablet and staff console talk to kavach-app on Cloud Run; it calls Gemini Live, Model Armor, the private kavach-risk service over A2A with Gemini Flash, and the back-office agent on Agent Runtime." width="100%">
+</p>
+
+```mermaid
+flowchart TB
+  PWA["Customer app (PWA)<br/>pause screen, in-app call, tap check"]
+  Tablet["Branch tablet<br/>counter check"]
+  Staff["Staff console<br/>cases, holds, Ask Kavach, Insights"]
+  Sched["Cloud Scheduler<br/>9:00 morning digest"]
+  App["kavach-app on Cloud Run, asia-south1<br/>mock core banking + rules · voice gateway (ADK run_live)<br/>staff and agent APIs · SQLite"]
+  Live["Gemini Live<br/>gemini-3.8-live"]
+  Armor["Model Armor<br/>screens every turn"]
+  Risk["kavach-risk on Cloud Run (private)<br/>ADK Risk Specialist + citation guard"]
+  BO["Agent Runtime, us-central1<br/>back-office agent, 4 read-only tools"]
+  Flash["Gemini Flash<br/>gemini-3.8-flash"]
+  Ops["Secret Manager · Cloud Trace"]
+  PWA -- "WebSocket audio" --> App
+  Tablet -- "WebSocket audio" --> App
+  Staff -- "HTTPS, signed session" --> App
+  Sched -- "OIDC identity token" --> App
+  App -- "Live API" --> Live
+  App -- "screen" --> Armor
+  App -- "A2A + identity token" --> Risk
+  App -- "streamQuery (reads back via GET /api/agent)" --> BO
+  Risk --> Flash
+  BO --> Flash
+  App -.-> Ops
+```
+
+| Component | What it does |
+|---|---|
+| **kavach-app** (Cloud Run, asia-south1) | One FastAPI service: mock core banking and its rules, the customer PWA, the staff console, the demo panel, and the voice gateway that streams audio between the phone and an ADK agent on Gemini Live. The browser never holds a Google credential. |
+| **kavach-risk** (Cloud Run, private) | The Risk Specialist: an ADK agent served over A2A on Gemini Flash, with the citation guard. Only the app's service account may invoke it. |
+| **Back-office agent** (Agent Runtime) | Answers Ask Kavach and writes the morning digest's summary. Four read-only views and nothing else ([ADR 0005](docs/adr/0005-back-office-agent-credential.md)). |
+| **Model Armor** | Screens every customer turn for prompt injection before the Risk Specialist sees it. If it's down, the check can't clear. |
+| **Cloud Scheduler** | Calls the app at 9:00 India time; accepted only with a Google-signed identity token from its own service account. |
+| **Secret Manager, Cloud Trace** | Secrets out of the image and repo; one trace per call across both services, with no customer words on any span. |
+
+Each service has its own least-privilege service account. Details:
+[architecture](https://kavach-docs-286953050063.asia-south1.run.app/architecture.html),
+[the voice agent](https://kavach-docs-286953050063.asia-south1.run.app/voice-agent.html),
+[the Risk Specialist](https://kavach-docs-286953050063.asia-south1.run.app/risk-specialist.html).
 
 ## Safety invariants
 
@@ -103,54 +247,86 @@ These are rules in code, each proven by tests (`uv run pytest`), not prompt inst
 | 6 | **Synthetic data only**, except people who opt in to join the demo as themselves. Their numbers and emails are masked everywhere and never logged, and their records are deleted after 24 hours. | `kavach.bank.devices`, `kavach.alerts` | `test_participants_are_masked_and_no_contact_details_leave`, `test_participants_are_deleted_after_24_hours`, `test_the_scheduler_deletes_participants_on_a_quiet_day` |
 | 7 | **Every risk flag cites an advisory.** Unknown or mismatched citations are rejected, retried once, then escalated. | citation guard, `kavach.risk.assessment` | `test_guard_rejects_an_invented_advisory`, `test_guard_rejects_a_signal_without_citations` |
 
-The model proposes; code decides. Gemini never sets the risk level, never chooses an outcome
-without the verified assessment, and can never clear a check on its own say-so. Anything
-uncertain goes to a person: a timeout, a bad citation, a Model Armor block, the risk service being
-down, or a declined consent.
+Gemini never sets the risk level, never chooses an outcome without the verified assessment, and
+can never clear a check on its own say-so. The worst a bad model answer can do is send a case to a
+staff member. See [Safety and trust](https://kavach-docs-286953050063.asia-south1.run.app/safety.html).
 
 ## Evaluation
 
+<p align="center">
+  <img src="docs/images/evaluation.gif" alt="Animated evaluation: 150 noisy calls in five languages; no scam call cleared; honest customers mostly cleared, the rest went to staff." width="100%">
+</p>
+
 **Risk Specialist, text** ([report](eval/results/risk_text_2026-12-02.md)): 30 transcripts (3 scam
-and 3 genuine in each of 5 languages), 5 runs each. pass^5 was **100%**: every transcript got the
-right level in all five runs.
+and 3 genuine in each of 5 languages), 5 runs each. **pass^5 100%**: every transcript got the right
+level in all five runs.
 
-**Full voice path under call noise** ([report](eval/results/voice_2026-12-06.md)): 150 calls
-through the real `/api/voice` gateway. That is 30 scenarios x 5 runs, with Cloud TTS customers in 5
-languages, TV, street or branch-babble noise at 10 or 5 dB SNR, and a simulated phone line
-(300–3400 Hz, 8 kHz, mu-law).
+**The whole voice path under call noise**: 150 calls through the real `/api/voice` gateway, 30
+scenarios × 5 runs, with Cloud TTS customers in 5 languages, TV, street or branch-babble noise at 10
+or 5 dB SNR, and a simulated phone line (300–3400 Hz, 8 kHz, mu-law). The first run found four
+failure causes; each got a fix and a test, then I ran it again.
 
-| Measure | Result |
+| Measure | First run ([5 Dec](eval/results/voice_2026-12-05.md)) | After the fixes ([6 Dec](eval/results/voice_2026-12-06.md)) |
+|---|---|---|
+| Scam calls that cleared | 1 of 75 | **0 of 75** (74 escalated, 1 declined consent) |
+| Genuine calls cleared | 35 of 75 | **46 of 75** (12 after one staff acknowledgement) |
+| Genuine calls sent to staff (false alarms) | 36 of 75 | 27 of 75 |
+| pass^5 (all five runs right) | 11 of 30 | **17 of 30** |
+| Per-run accuracy | 71% | 80% |
+| Reply latency, p50 / p95 | 1.6 s / 11.8 s | **1.4 s / 7.8 s** |
+| Cost per check | $0.077 | **$0.0424** |
+
+| Fix | What the first run showed |
 |---|---|
-| Scam calls that cleared | **0 of 75**: 74 escalated to staff, 1 declined consent (money stays paused) |
-| Genuine calls cleared | 46 of 75 (12 of them after one staff acknowledgement, for large amounts) |
-| Genuine calls sent to staff (false alarms) | 27 of 75. They cost a staff review, not the customer's money |
-| pass^5 (all five runs right) | 17 of 30 scenarios |
-| Reply latency | p50 1.4 s, p95 7.8 s |
-| Cost per check | about $0.04 (Live session plus Risk Specialist) |
+| Echo filter | The recogniser heard Kavach's own question as the customer's answer |
+| Decision nudge | Kavach talked on and never called `record_consent` or `clear_check` |
+| Risk ratchet | The one cleared scam went medium, medium, then low |
+| Barge-in tuned for noise | A TV or a busy branch kept interrupting Kavach |
 
-The system fails safe by design: every error lands on the side of a human looking at the transfer.
-False alarms are the open problem; [learning note 09](docs/learn/09-noisy-voice-eval.md) breaks down
-where they come from.
+Barge-in came back for the demo with low start sensitivity, 300 ms prefix padding and the app's echo
+gate. A Hinglish re-run kept pass^5 at 3/6 with 0 of 15 scams cleared. The system fails safe by
+design: every error lands on the side of a person looking at the transfer. False alarms are the open
+problem. Full details: [Evaluation](https://kavach-docs-286953050063.asia-south1.run.app/evaluation.html).
+
+## Research behind it
+
+Before writing code I researched seven questions for PS03, each finding with a source:
+customer-service pain in India, frontline workers, voice-AI evidence, fraud data, regulation,
+competitors, and five candidate ideas ranked against the judging rubric.
+
+- **Branch staff are the last barrier.** Every reported rescue follows the same steps: notice
+  distress, ask, delay, bring in family or police, call 1930.
+- **AI assist helps novices most** (+34% issues resolved per hour; Brynjolfsson et al., QJE 2025),
+  and **companies are liable for what their bots say** (Moffatt v. Air Canada, 2024). So every flag
+  is grounded and checked.
+- **Code-switched speech raises ASR error rates by 30–50%** relative, so I tested in five languages
+  under noise instead of assuming it works.
+- **The DPDP Rules 2025** treat voice as personal data needing a plain, purpose-specific notice. So:
+  spoken consent first, and no recordings.
+- **Monzo, Revolut and Starling** already confirm calls inside their apps, and India's 1600 series
+  is the same idea on the phone network.
+
+The condensed research, sources and gaps are on the
+[research page](https://kavach-docs-286953050063.asia-south1.run.app/research.html).
 
 ## Quick start
 
 Needs Docker and a Google Cloud project with Vertex AI enabled.
 
 ```bash
+git clone https://github.com/pun33t19/kavach.git && cd kavach
 gcloud auth application-default login   # once: credentials are mounted, never copied
 cp .env.example .env                     # set KAVACH_GCP_PROJECT, KAVACH_SIGNING_KEY,
                                          # KAVACH_DEMO_STAFF_PASSWORD
-docker compose up --build
+docker compose up --build                # http://localhost:8080
 ```
 
-Then open http://localhost:8080:
-
-- `/customer/`: the customer app. Register a customer with the code from the demo panel's SMS
-  inbox, then close an FD.
-- `/staff/`: the staff console. Sign in as `teller`, `manager` or `fraudops` with the demo staff
-  password.
-- `/staff/insights/`: the morning digest and charts over two years of synthetic history.
-- `/demo/`: the demo panel, for starting a bank call, a counter check, UPI history or a reset.
+| Path | What is there |
+|---|---|
+| `/customer/` | The customer app. Register with the code from the demo panel's SMS inbox, then close an FD. |
+| `/staff/` | The staff console. Sign in as `teller`, `manager` or `fraudops` with the demo staff password. |
+| `/staff/insights/` | The morning digest and charts over two years of synthetic history. |
+| `/demo/` | The demo panel: start a bank call, a counter check, UPI history or a reset. |
 
 The demo script is in [docs/demo-script.md](docs/demo-script.md).
 
@@ -158,56 +334,91 @@ The demo script is in [docs/demo-script.md](docs/demo-script.md).
 
 ```bash
 uv sync
-uv run kavach-risk    # Risk Specialist on :8081
+uv run kavach-risk    # Risk Specialist (A2A) on :8081
 uv run kavach         # app on :8080
 ```
 
 `KAVACH_TRACING=console` prints OpenTelemetry spans to the terminal.
 
-### Tests and checks
+### Tests and evals
 
 ```bash
-uv run pytest                                          # 380 tests, no network
+uv run pytest                                           # 384 tests, no network
 uv run ruff check . && uv run ruff format --check .
-uv run kavach-eval-risk                                # text eval (calls Gemini)
+uv run kavach-eval-risk                                 # text eval (calls Gemini)
+uv run kavach-eval-voice --languages hinglish --runs 5  # noisy voice eval, one language
 ```
 
-### Deploy
+## Configuration
+
+All settings are `KAVACH_*` environment variables; [`.env.example`](.env.example) explains each.
+
+| Variable | What it does |
+|---|---|
+| `KAVACH_GCP_PROJECT`, `KAVACH_GCP_LOCATION` | Vertex AI project, and the endpoint for Gemini Flash (`global`) |
+| `KAVACH_LIVE_MODEL`, `KAVACH_FLASH_MODEL` | `gemini-3.8-live` and `gemini-3.8-flash` |
+| `KAVACH_SIGNING_KEY` | Signs staff sessions and confirmation tokens |
+| `KAVACH_DEMO_STAFF_PASSWORD` | Shared password for the seeded staff; empty turns staff sign-in off |
+| `KAVACH_CONFIRMATION_TOKEN_SECONDS` | How long a hold or release token is valid (default 120) |
+| `KAVACH_VAPID_PRIVATE_KEY` | Web Push for the bank call; empty means the in-app banner only |
+| `KAVACH_ARMOR_TEMPLATE` | Model Armor template; empty turns screening off locally |
+| `KAVACH_META_*`, `KAVACH_TWILIO_*`, `KAVACH_EMAIL_*` | Live WhatsApp, SMS and email for opted-in demo participants only |
+
+## Deploy
 
 ```bash
-scripts/gcp-setup.sh                  # once: APIs, service accounts, secrets, roles
+scripts/gcp-setup.sh                  # once: APIs, service accounts, secrets, roles, Model Armor
 MIN_INSTANCES=1 scripts/deploy.sh     # both services to Cloud Run (resets demo data)
 scripts/deploy-agent.sh               # the back-office agent to Agent Runtime
-scripts/schedule-digest.sh            # once: the 9:00 morning digest job (Cloud Scheduler)
+scripts/schedule-digest.sh            # once: the 9:00 morning digest (Cloud Scheduler)
+scripts/deploy-docs.sh                # the documentation site (nginx on Cloud Run)
 ```
 
-## Repository map
+## Project layout
 
 | Path | What is there |
 |---|---|
-| `src/kavach/bank/` | Mock core banking: transfers, risk rules, cases, holds, staff and agent APIs, alerts, the 1930 packet |
+| `src/kavach/bank/` | Mock core banking: transfers, risk rules, cases, holds, staff and agent APIs, alerts, the 1930 packet, Insights |
 | `src/kavach/voice/` | The voice agent (ADK, Gemini Live), the check controller and the WebSocket gateway |
 | `src/kavach/risk/` | The Risk Specialist agent, the advisory corpus and the citation guard |
 | `agents/kavach_back_office/` | The read-only back-office agent, deployed to Agent Runtime |
 | `src/kavach/web/static/` | Customer PWA, staff console, demo panel, landing page (plain HTML, CSS, JS) |
-| `eval/` | Eval transcripts and committed results |
-| `docs/learn/` | One learning note per ticket: what was built, why, how it works, how to verify it |
+| `eval/` | Eval scenarios and committed results |
+| `docs/learn/` | 18 learning notes, one per ticket: what was built, why, how it works, how to verify it |
 | `docs/adr/` | Architecture decisions |
+| `docs/site/` | The documentation site, built from this repository's Markdown |
 | `docs/testing/manual-test-plan.md` | Step-by-step checks on a real phone |
 
-## Built with
+## Design principles
 
-Gemini Live (`gemini-3.8-live`) and Gemini Flash (`gemini-3.8-flash`) on Vertex AI · Agent
-Development Kit 2.15 · A2A · Agent Runtime · Model Armor · Cloud Run · Cloud Scheduler · Secret
-Manager · Cloud Trace · Cloud Text-to-Speech (eval voices).
+1. **The model proposes, code decides, a person owns the money.** Gemini understands and suggests;
+   plain code checks every claim and sets the level; only staff hold or release.
+2. **Every flag cites a public advisory** and quotes the customer. No citation, no flag.
+3. **Fail towards a person.** Timeouts, outages, bad citations and injections all escalate. Nothing
+   uncertain clears.
+4. **Don't tip off the scammer.** Kavach never says "scam", never says the money is frozen, and
+   never says what raised a concern.
+5. **Consent first, no recordings.** Spoken consent before analysis; signals and short quotes only.
+6. **Measure on the real path.** Evals run through the real gateway and models, under noise, and the
+   reports are committed with their failures.
 
 ## Status and limits
 
 A hackathon prototype on synthetic data.
 
-- Core banking is a mock (SQLite).
-- The bank call is in-app only. A 1600-series phone number through a streaming bridge is the next
-  step, and the agent would not change.
+- Core banking is a mock (SQLite) with invented customers.
+- The bank call is in-app only. A 1600-series number through a Twilio or Exotel streaming bridge is
+  the next step, and the agent would not change.
+- The eval voices and phone line are synthetic; the models and code path are real.
+- False alarms on honest calls in heavy noise are still too frequent.
 - The Insights charts run on two years of invented history, labelled "synthetic history" on the
   page.
-- False alarms on genuine calls under heavy noise are still too frequent.
+
+More in [Limits and next steps](https://kavach-docs-286953050063.asia-south1.run.app/roadmap.html).
+
+## Builder
+
+Designed and built solo by **Puneet Shetty** ([@pun33t19](https://github.com/pun33t19)), team
+GodofCode, for the Build with Google Gemini hackathon (PS03: Customer & Frontline Voice Agents),
+26 November to 6 December 2026. Every ticket has a learning note in [`docs/learn/`](docs/learn/),
+and the whole story is on the [documentation site](https://kavach-docs-286953050063.asia-south1.run.app).

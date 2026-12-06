@@ -1,0 +1,54 @@
+<!-- title: Safety and trust -->
+<!-- eyebrow: 07 · The model proposes, code decides -->
+<!-- lede: A language model is good at understanding a frightened person mixing Hindi and English. It can't be trusted with facts or decisions about someone's savings. So Kavach lets Gemini propose, checks every claim in code, and leaves the money to people. These rules live in code and tests, not in a prompt. -->
+
+<h2 id="who-decides-what">Who decides what</h2>
+<div class="table"><table>
+<thead><tr><th>Gemini proposes</th><th>Code decides</th><th>A person decides</th></tr></thead>
+<tbody>
+<tr><td>Understands the call in five languages, Hinglish included</td><td>Whether a check runs at all (the rules)</td><td>Confirming a hold</td></tr>
+<tr><td>Names scam behaviours and quotes the customer</td><td>Whether each cited advisory exists, covers that behaviour, and whether the quote is the customer's own words</td><td>Releasing a hold, with a written reason (manager or fraud ops only)</td></tr>
+<tr><td>Suggests a score and a private prompt for staff</td><td>The risk level, from fixed tested thresholds</td><td>Acknowledging a large cleared transfer above ₹5,00,000</td></tr>
+<tr><td>Asks to clear or escalate the check</td><td>The outcome, from the verified assessments; a call that showed concern can't clear</td><td>Alerting the trusted contact</td></tr>
+<tr><td></td><td>Escalating on any failure: bad citation after a retry, timeout, outage, Model Armor block, declined consent</td><td>Submitting the 1930 complaint</td></tr>
+</tbody></table></div>
+<p>The worst a bad model answer can do is send a case to a staff member.</p>
+
+<h2 id="seven-invariants">Seven invariants</h2>
+<p>These came from the judges' feedback on my submission. The project's rules say they must never be weakened, and every change that touches one needs a test.</p>
+<div class="table"><table>
+<thead><tr><th>#</th><th>Invariant</th><th>Where it is enforced</th><th>Proven by</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>The AI never moves, holds, releases or blocks money.</strong></td><td>The voice agent has exactly four tools, none touching money. The hold executor refuses to run without a staff-minted, single-use confirmation token. The back-office agent's credential works only on GET routes.</td><td><code>test_tools_are_exactly_the_four_and_none_moves_money</code>, <code>test_hold_without_a_token_is_refused</code>, <code>test_agent_routes_are_read_only</code></td></tr>
+<tr><td>2</td><td><strong>Releasing a hold needs a manager or fraud-ops officer and a written reason.</strong> Every staff action is audited with the person's identity.</td><td><code>kavach.bank.holds</code></td><td><code>test_teller_cannot_release</code>, <code>test_release_needs_a_written_reason</code></td></tr>
+<tr><td>3</td><td><strong>Kavach never submits a 1930 complaint itself.</strong> It prepares a packet; a person submits it.</td><td><code>kavach.bank.protect</code></td><td><code>test_kavach_never_submits_a_complaint_itself</code></td></tr>
+<tr><td>4</td><td><strong>No raw audio is stored.</strong> Cases keep risk signals and short evidence snippets.</td><td>Voice gateway (<code>save_live_blob=False</code>)</td><td><code>test_no_audio_is_ever_saved</code></td></tr>
+<tr><td>5</td><td><strong>Consent first.</strong> Nothing is analysed before the customer agrees. If they decline, staff verify by hand and the money stays paused.</td><td><code>kavach.voice.check</code></td><td><code>test_nothing_is_analysed_before_consent</code>, <code>test_declining_consent_escalates_and_keeps_money_paused</code></td></tr>
+<tr><td>6</td><td><strong>Synthetic data only</strong>, except people who opt in to join the demo as themselves. Their numbers and emails are masked everywhere and never logged, and their records are deleted after 24 hours.</td><td><code>kavach.bank.devices</code>, <code>kavach.alerts</code></td><td><code>test_participants_are_masked_and_no_contact_details_leave</code>, <code>test_participants_are_deleted_after_24_hours</code>, <code>test_the_scheduler_deletes_participants_on_a_quiet_day</code></td></tr>
+<tr><td>7</td><td><strong>Every risk flag cites an advisory.</strong> Unknown or mismatched citations are rejected, retried once, then escalated.</td><td>Citation guard, <code>kavach.risk.assessment</code></td><td><code>test_guard_rejects_an_invented_advisory</code>, <code>test_guard_rejects_a_signal_without_citations</code></td></tr>
+</tbody></table></div>
+
+<h2 id="holds">Holds behind two locks</h2>
+<p>A hold or a release needs both a signed-in staff member with the right role and a single-use confirmation token minted for that exact case and action. The token is signed, expires after two minutes, and can be used only once. Even a bug that let the voice agent reach the hold function would fail without a token, because the agent has no way to mint one. See <a href="decisions/0002-confirmation-tokens-for-holds.html">ADR 0002</a>.</p>
+
+<h2 id="fail-safe">Errors fail towards a person</h2>
+<div class="cards">
+  <div class="card"><h4>Risk service down</h4><p>Escalated. An outage can never clear a check.</p></div>
+  <div class="card"><h4>Invented citation</h4><p>Rejected, retried once with the reasons, then escalated.</p></div>
+  <div class="card"><h4>Tampered reply</h4><p>The app re-runs the guard and the level rule; the reply is escalated.</p></div>
+  <div class="card"><h4>Prompt injection</h4><p>Model Armor blocks it; the case escalates as priority with a red safety flag.</p></div>
+  <div class="card"><h4>Slow answer</h4><p>Hedged at 6 s. Still nothing verified at the deadline: escalated.</p></div>
+  <div class="card"><h4>Customer says no</h4><p>declined_consent: the money stays paused and staff verify by hand.</p></div>
+</div>
+
+<h2 id="privacy">Privacy</h2>
+<ul>
+<li><strong>Consent before analysis</strong>, spoken in the customer's language, matching the DPDP Rules' demand for a plain, purpose-specific notice.</li>
+<li><strong>No recordings.</strong> Live audio is streamed, never saved. Cases keep signals and short quotes.</li>
+<li><strong>No customer words in logs or traces.</strong> ADK's span content capture is forced off; a test checks that the customer's words are on no span.</li>
+<li><strong>Demo participants</strong> who join as themselves tick an explicit consent box. Their numbers and emails are masked in every screen, never logged, and deleted on demo reset or after 24 hours. Only they get real WhatsApp, SMS or email messages.</li>
+<li><strong>No real bank data.</strong> Customers, accounts and the two-year history are invented. The advisories are public.</li>
+</ul>
+
+<h2 id="what-the-customer-is-never-told">What the customer is never told</h2>
+<p>Kavach never says "scam", "fraud" or "suspicious", never says the money is frozen, and never says what raised a concern. If a scammer is listening, the call sounds like a routine bank confirmation, and the decision happens where the scammer can't see it: on the staff console.</p>

@@ -1,0 +1,29 @@
+<!-- title: Limits and next steps -->
+<!-- eyebrow: 13 · Honest status -->
+<!-- lede: Kavach is a hackathon prototype on synthetic data, built in ten days. It works end to end on real phones and real Google Cloud services. Here is what it doesn't do yet, and what I'd build next. -->
+
+<h2 id="limits">Limits today</h2>
+<div class="table"><table>
+<thead><tr><th>Limit</th><th>Why it matters</th></tr></thead>
+<tbody>
+<tr><td><strong>False alarms in heavy noise</strong></td><td>27 of 75 honest calls in the noisy eval went to staff. They cost a short review, not the customer's money, but too many would wear out staff and annoy customers.</td></tr>
+<tr><td><strong>Core banking is a mock</strong></td><td>SQLite with synthetic customers. A bank would connect the rules to its own core system and transaction monitoring.</td></tr>
+<tr><td><strong>The call is in-app only</strong></td><td>Customers without the app, or who don't open it, can only be reached at the branch.</td></tr>
+<tr><td><strong>Synthetic voices and a simulated line</strong></td><td>The eval proves the code path and the models, not real customers' accents, real phones or real rooms.</td></tr>
+<tr><td><strong>No native-speaker review</strong></td><td>The consent line and closings in Marathi, Tamil and Telugu should be checked by native speakers.</td></tr>
+<tr><td><strong>Invented history</strong></td><td>The Insights charts run on two years of made-up cases, labelled as such.</td></tr>
+<tr><td><strong>One app instance</strong></td><td>Fine for a demo; a bank would run many, with a managed database.</td></tr>
+<tr><td><strong>A stored credential for the back-office agent</strong></td><td>A Google identity token from its service account would remove the secret (<a href="decisions/0005-back-office-agent-credential.html">ADR 0005</a>).</td></tr>
+</tbody></table></div>
+
+<h2 id="next">What I'd build next</h2>
+<ol class="steps">
+  <li><strong>Fewer false alarms.</strong> Look at what Kavach heard in each false alarm, tune the questions and the Risk Specialist's instructions on genuine stories, and re-run the full noisy eval. The goal is far fewer honest calls going to staff, with still zero scams cleared.</li>
+  <li><strong>A 1600 phone number.</strong> The bank's 1600-series number through a Twilio or Exotel media-streaming bridge into the same voice gateway. The agent, the checks and the staff console don't change.</li>
+  <li><strong>Native-speaker review</strong> of every fixed line, and more scenarios per language from real (anonymised) branch rescue stories.</li>
+  <li><strong>Real phones in real rooms.</strong> A small study with bank staff role-playing customers on their own phones, in a branch and at home.</li>
+  <li><strong>More languages.</strong> More Indian languages, each one added only with its own scenarios, eval run and native-speaker review.</li>
+  <li><strong>A pilot integration.</strong> The rules as a hook in a bank's transaction monitoring, and the staff console inside its fraud-ops tooling.</li>
+</ol>
+
+<div class="callout teal"><span class="t">What won't change</span>The AI never touches money, every flag cites an advisory, consent comes first, nothing is recorded, and anything uncertain goes to a person.</div>

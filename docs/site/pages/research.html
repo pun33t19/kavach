@@ -1,0 +1,87 @@
+<!-- title: Research -->
+<!-- eyebrow: 02 · Evidence before code -->
+<!-- lede: Before writing any code I spent a day on research for problem statement PS03: seven questions about Indian customer service, frontline work, voice AI, fraud, regulation and competitors. Every figure carries a source, and every gap is written down. This page is the condensed version; the numbers that shaped Kavach are in bold. -->
+
+<div class="callout teal"><span class="t">How I worked</span>Notes compiled on 26 November 2026, with data from 2023 to 2026. Each question gets a takeaway, cited findings, my own inferences (marked as such) and a list of gaps. Where sources conflict, I report a range instead of picking one.</div>
+
+<h2 id="q1-customer-service-pain">Q1. Customer-service pain in India</h2>
+<ul>
+<li>The RBI Integrated Ombudsman Scheme received <strong>13.34 lakh complaints in FY 2024-25</strong>, up 13.55%. Loans and credit cards led. These are only the escalated tip: customers must go to their bank first. (<a href="https://rbi.org.in/Scripts/PublicationsView.aspx?id=23441" target="_blank" rel="noopener">RBI Ombudsman annual report</a>)</li>
+<li>The National Consumer Helpline averaged about 1.08 lakh dockets a month in early FY25. (<a href="https://consumeraffairs.nic.in/sites/default/files/24-July-2024_1.pdf" target="_blank" rel="noopener">Dept. of Consumer Affairs</a>)</li>
+<li>TRAI logged <strong>31.09 lakh spam complaints in 2025</strong> and disconnected 1,84,482 telecom resources. (<a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2193548" target="_blank" rel="noopener">PIB</a>)</li>
+<li>Indians spent about 30.7 hours on hold in 2023, and 47% said service staff lack the power to decide. (<a href="https://newsroom.servicenow.com/press-releases/details/2024/Indians-lost-over-15-billion-hours-on-hold-to-customer-service-in-2023-resulting-in-55-billion-in-economic-loss-output--07-31-2024-traffic/default.aspx" target="_blank" rel="noopener">ServiceNow, vendor survey</a>)</li>
+<li>64% of customers would prefer companies not use AI for service; the top fear is losing a human. Gartner advises AI "as a facilitator", not a replacement. (<a href="https://www.gartner.com/en/newsroom/press-releases/2024-07-09-gartner-survey-finds-64-percent-of-customers-would-prefer-that-companies-didnt-use-ai-for-customer-service" target="_blank" rel="noopener">Gartner</a>)</li>
+</ul>
+<p><em>What I took from it:</em> spam fatigue makes any outbound phone bot suspect, and people want a human reachable. Kavach calls inside the bank's app, not on the phone line, and always ends with a person.</p>
+
+<h2 id="q2-frontline-workers">Q2. Frontline workers</h2>
+<p>I looked at electricity linemen (more than 18,000 electricity-related deaths in 2023), factory workers (about three deaths a day in registered factories), ASHA health workers (83% of a sample worked more than 30 hours a week against a 16-hour guideline) and bank branch staff.</p>
+<p>The branch staff stood out. They are <strong>the last human barrier against digital-arrest scams</strong>, with nothing but instinct. SBI Hyderabad held a ₹13 lakh withdrawal for three days. A Bank of Baroda clerk in Ahmedabad saved ₹27 lakh, the fifth major rescue in a month. Every rescue follows the same steps: notice distress, ask, delay, bring in family or police, call 1930. That pattern can be written down and run every time.</p>
+
+<h2 id="q3-voice-ai-evidence">Q3. Voice AI and agent-assist evidence</h2>
+<div class="stats">
+  <div class="stat"><div class="v">+<span data-count="34">34</span>%</div><div class="l">issues resolved per hour for novice agents with AI assist (+14% overall)</div></div>
+  <div class="stat"><div class="v"><span data-count="30">30</span>–50%</div><div class="l">relative rise in ASR word error rate on code-switched Hinglish</div></div>
+  <div class="stat"><div class="v">CA$812</div><div class="l">Air Canada had to pay for a refund policy its chatbot invented</div></div>
+</div>
+<ul>
+<li>Brynjolfsson, Li and Raymond, "Generative AI at Work" (QJE 2025): 5,179 agents, 3 million chats. AI suggestions lifted novices most and reduced escalations and turnover. (<a href="https://www.nber.org/papers/w31161" target="_blank" rel="noopener">NBER w31161</a>)</li>
+<li>Code-switched speech raises ASR error rates by 30–50% relative (HiACC, 2025), and standard WER misleads for Indic scripts. (<a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12329218/" target="_blank" rel="noopener">HiACC</a>, <a href="https://arxiv.org/pdf/2603.00941" target="_blank" rel="noopener">AI4Bharat and Sarvam</a>)</li>
+<li><em>Moffatt v. Air Canada</em> (2024): a company is liable for what its chatbot says. The tribunal rejected the idea that the bot is a "separate legal entity". (<a href="https://www.americanbar.org/groups/business_law/resources/business-law-today/2024-february/bc-tribunal-confirms-companies-remain-liable-information-provided-ai-chatbot/" target="_blank" rel="noopener">ABA</a>)</li>
+</ul>
+<p><em>What I took from it:</em> the model has to be grounded and checked, not trusted. That became Kavach's rule that <a href="safety.html">every risk flag cites an advisory and quotes the customer</a>, checked in code. The Hinglish error rates are why I tested Kavach in five languages under noise instead of assuming it works.</p>
+
+<h2 id="q4-fraud-and-scam-calls">Q4. Fraud and scam calls in India</h2>
+<ul>
+<li><strong>Digital arrest: 39,925 cases in 2022, 1,23,672 in 2024, ₹1,935.51 crore lost in 2024.</strong> 17,718 more cases and ₹210.21 crore in January and February 2025. (<a href="https://inc42.com/buzz/indians-lost-inr-1935-cr-to-digital-arrest-scams-in-2024-govt" target="_blank" rel="noopener">Inc42</a>)</li>
+<li>Total reported cyber-fraud losses: about ₹19,800–22,800 crore a year in 2024 and 2025. The sources conflict, so this is a range. About 45% of complaints trace to Cambodia, Myanmar and Laos.</li>
+<li>The defences are number-level: 1600-series numbers for bank calls (RBI, January 2025; mandatory for commercial banks from 1 January 2026 by a TRAI direction of 19 November 2025) and DLT spam blocking.</li>
+</ul>
+<p><em>What I took from it:</em> number rules don't stop a scammer posing as the police on WhatsApp video. The checkpoint that's left is the moment the victim moves money, which is inside the bank.</p>
+
+<h2 id="q5-regulation">Q5. Regulation: RBI, TRAI and DPDP</h2>
+<ul>
+<li>The <strong>DPDP Rules 2025</strong> were notified on 13 or 14 November 2025 (sources differ). Notice must be plain-language, specific to the purpose and not bundled. Voice recordings are personal data in scope. Compliance is phased over about 18 months.</li>
+<li>Bank calls to customers must move to the 1600 series (see Q4).</li>
+</ul>
+<p><em>What I took from it:</em> a spoken consent line before any analysis, in the customer's language, and no raw audio stored, only risk signals and short evidence snippets. Both became <a href="safety.html">non-negotiable invariants</a>.</p>
+
+<h2 id="q6-competitors">Q6. Competitors and the Gemini platform</h2>
+<div class="table"><table>
+<thead><tr><th>Product</th><th>What it does</th><th>Where Kavach differs</th></tr></thead>
+<tbody>
+<tr><td>Google Agent Assist</td><td>Real-time coaching, knowledge assist, summaries, translation for contact-center seats</td><td>Kavach targets a specific workflow, the scam checkpoint, in the app and at the branch counter</td></tr>
+<tr><td>Sarvam Voice Agents</td><td>Voice agents in 11 Indian languages, also on WhatsApp</td><td>A general platform, not a fraud protocol with human sign-off</td></tr>
+<tr><td>Gnani.ai</td><td>Voice automation at scale, agent builder</td><td>Same: automation, not a guarded check</td></tr>
+<tr><td>Observe.AI</td><td>QA, coaching, agent assistance</td><td>Works on calls already in a contact center</td></tr>
+<tr><td>Transaction and mule analytics</td><td>Look at the money, not the conversation</td><td>Kavach adds the conversation the money can't show</td></tr>
+</tbody></table></div>
+<p>On the platform side, the Gemini Live API offers native audio, voice activity detection, barge-in, tool calling, affective dialog and multilingual switching in one session. The Agent Development Kit and A2A make it natural to split listening from judging.</p>
+
+<h2 id="q7-five-ideas">Q7. Five ideas, ranked</h2>
+<p>I drafted five ideas and scored them against the judging rubric. The ranking is my own judgment.</p>
+<div class="table"><table>
+<thead><tr><th>Idea</th><th>Business impact (20)</th><th>Gemini depth (25)</th><th>Feasibility (25)</th><th>Innovation (20)</th><th>Social (10)</th></tr></thead>
+<tbody>
+<tr><td><strong>A. Kavach Counter</strong>: scam interrupter for bank staff <span class="pill ok">picked</span></td><td>Very high</td><td>High</td><td>High</td><td>Very high</td><td>Very high</td></tr>
+<tr><td>B. Promise Guard: stops contact-center agents making promises policy doesn't allow</td><td>High</td><td>High</td><td>High</td><td>Medium</td><td>Medium</td></tr>
+<tr><td>C. Line Saathi: voice and camera safety partner for linemen</td><td>High</td><td>Very high</td><td>Medium</td><td>High</td><td>High</td></tr>
+<tr><td>D. ASHA Bol: speak-once voice registers for health workers</td><td>Medium</td><td>Medium-high</td><td>High</td><td>High</td><td>Very high</td></tr>
+<tr><td>E. Desk Dubash: live interpreter for public counters</td><td>Low-medium</td><td>Medium</td><td>High</td><td>Low-medium</td><td>Medium</td></tr>
+</tbody></table></div>
+<p>Idea A won on rupee impact, novelty and a clear 2-minute demo. It changed in one big way during the build: the research imagined a tablet at the counter. The judges' feedback and the in-app call precedent moved the main path to <a href="#in-app-calls">a call inside the bank's own app</a>, with the counter as a second entry point.</p>
+
+<h2 id="in-app-calls">Why the bank calls inside its own app</h2>
+<p>A digital arrest starts with a phone call from a number anyone can fake. If the bank's safety call also arrives on the phone line, the customer can't tell it from the scammer. A call inside the signed-in bank app can only come from the bank, it can name the exact paused transfer, and a customer who can't talk can answer by tapping.</p>
+<p>Banks already do this: <a href="https://android-developers.googleblog.com/2024/03/battling-impersonation-scams-monzo-innovative-approach.html" target="_blank" rel="noopener">Monzo's Call Status</a>, <a href="https://www.revolut.com/news/revolut_amps_up_fight_against_impersonation_scams_with_new_call_identification_feature/" target="_blank" rel="noopener">Revolut's in-app calls and call identification</a>, and <a href="https://www.which.co.uk/news/article/new-nationwide-call-checker-tool-how-is-your-bank-fighting-fraud-aMLGG7M1ASS7" target="_blank" rel="noopener">Starling's call status</a>. India's 1600 series is the same idea on the phone network. A 1600 number can join later through a streaming bridge into the same agent.</p>
+
+<h2 id="the-advisory-corpus-method">How I built the advisory corpus</h2>
+<p>The Risk Specialist may only flag behaviour that a public authority has warned about. I read and summarised 14 advisories from the RBI, I4C, MHA, DoT, TRAI, ED, CBIC and CBI (read on 2 December 2026). Each one records its issuer, date, URL and the scam behaviours it covers. Where the official page wasn't reachable, I used a news report of the advisory and marked it <code>report</code> instead of <code>official</code>. The full list is on <a href="risk-specialist.html#the-advisory-corpus">the Risk Specialist page</a>.</p>
+
+<h2 id="gaps">Gaps I couldn't close</h2>
+<ul>
+<li>No public data on what share of digital-arrest losses goes through branches versus apps.</li>
+<li>No RBI circular that requires branch staff to intervene in a suspected digital arrest.</li>
+<li>No published accuracy figures for automated scam-call detection in Indian languages, and no Gemini benchmark on Hinglish or Tamil-English. I measured my own instead: see <a href="evaluation.html">Evaluation</a>.</li>
+<li>No interviews with bank staff. The design is inferred from news reports and statistics, and native-speaker review of the five languages is still pending.</li>
+</ul>

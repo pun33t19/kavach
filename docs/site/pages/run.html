@@ -1,0 +1,79 @@
+<!-- title: Run it yourself -->
+<!-- eyebrow: 12 · Hands on -->
+<!-- lede: Kavach runs on a laptop with Docker and a Google Cloud project that has Vertex AI enabled. The tests need neither: they run offline with fake models. -->
+
+<h2 id="try-the-live-app">Try the live app first</h2>
+<p>The deployed app is at <a href="https://kavach-app-286953050063.asia-south1.run.app" target="_blank" rel="noopener">kavach-app-286953050063.asia-south1.run.app</a>. Open the demo panel at <code>/demo/</code>, start a bank call to a demo customer, and answer it in the customer app at <code>/customer/</code>. The staff console needs the demo staff password, shared with the judges in the submission notes. Redeploys reset the demo data.</p>
+
+<h2 id="quick-start">Quick start with Docker</h2>
+<div class="code"><span class="lang">bash</span><pre><code>git clone https://github.com/pun33t19/kavach.git &amp;&amp; cd kavach
+gcloud auth application-default login   # once: credentials are mounted, never copied
+cp .env.example .env                     # set KAVACH_GCP_PROJECT, KAVACH_SIGNING_KEY,
+                                         # KAVACH_DEMO_STAFF_PASSWORD
+docker compose up --build                # app on http://localhost:8080</code></pre></div>
+<div class="table"><table>
+<thead><tr><th>Path</th><th>What is there</th></tr></thead>
+<tbody>
+<tr><td><code>/customer/</code></td><td>The customer app. Register with the code from the demo panel's SMS inbox, then close an FD.</td></tr>
+<tr><td><code>/staff/</code></td><td>The staff console. Sign in as <code>teller</code>, <code>manager</code> or <code>fraudops</code> with the demo staff password.</td></tr>
+<tr><td><code>/staff/insights/</code></td><td>The morning digest and charts over two years of synthetic history.</td></tr>
+<tr><td><code>/demo/</code></td><td>The demo panel: start a bank call, a counter check, UPI history or a reset.</td></tr>
+</tbody></table></div>
+<p>The step-by-step demo is in <a href="https://github.com/pun33t19/kavach/blob/main/docs/demo-script.md" target="_blank" rel="noopener"><code>docs/demo-script.md</code></a>.</p>
+
+<h2 id="without-docker">Without Docker</h2>
+<div class="code"><span class="lang">bash</span><pre><code>uv sync
+uv run kavach-risk    # Risk Specialist (A2A) on :8081
+uv run kavach         # app on :8080</code></pre></div>
+<p><code>KAVACH_TRACING=console</code> prints OpenTelemetry spans to the terminal.</p>
+
+<h2 id="configuration">Configuration</h2>
+<p>Everything is set through <code>KAVACH_*</code> environment variables; <code>.env.example</code> explains each one.</p>
+<div class="table"><table>
+<thead><tr><th>Variable</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>KAVACH_GCP_PROJECT</code>, <code>KAVACH_GCP_LOCATION</code></td><td>The Vertex AI project, and the endpoint for Gemini Flash (<code>global</code>)</td></tr>
+<tr><td><code>KAVACH_LIVE_MODEL</code>, <code>KAVACH_FLASH_MODEL</code></td><td>Model ids: <code>gemini-3.8-live</code> and <code>gemini-3.8-flash</code></td></tr>
+<tr><td><code>KAVACH_SIGNING_KEY</code></td><td>Signs staff sessions and confirmation tokens. Empty in demo mode means a random key per start</td></tr>
+<tr><td><code>KAVACH_DEMO_STAFF_PASSWORD</code></td><td>The shared password for the seeded staff. Empty turns staff sign-in off</td></tr>
+<tr><td><code>KAVACH_CONFIRMATION_TOKEN_SECONDS</code></td><td>How long a hold or release token is valid (default 120)</td></tr>
+<tr><td><code>KAVACH_VAPID_PRIVATE_KEY</code></td><td>Web Push for the bank call. Empty means the in-app banner only</td></tr>
+<tr><td><code>KAVACH_DEMO_MODE</code></td><td>Short retry timers and the reset panel</td></tr>
+<tr><td><code>KAVACH_ARMOR_TEMPLATE</code></td><td>The Model Armor template. Empty turns screening off locally</td></tr>
+<tr><td><code>KAVACH_META_*</code>, <code>KAVACH_TWILIO_*</code>, <code>KAVACH_EMAIL_*</code></td><td>Live WhatsApp, SMS and email for demo participants. Empty means simulated messages only</td></tr>
+</tbody></table></div>
+
+<h2 id="tests-and-checks">Tests and checks</h2>
+<div class="code"><span class="lang">bash</span><pre><code>uv run pytest                                          # 384 tests, no network
+uv run ruff check . &amp;&amp; uv run ruff format --check .
+uv run kavach-eval-risk                                # text eval (calls Gemini)
+uv run kavach-eval-voice --languages hinglish --runs 5 # noisy voice eval, one language
+uv run kavach-eval-voice                               # all 150 calls (about 50 minutes)</code></pre></div>
+<p>Reports land in <code>eval/results/</code>. The voice eval caches its synthetic speech in <code>eval/cache/</code> and can finish an interrupted run with <code>--resume</code>.</p>
+
+<h2 id="deploy">Deploy to Google Cloud</h2>
+<div class="code"><span class="lang">bash</span><pre><code>scripts/gcp-setup.sh                  # once: APIs, service accounts, secrets, roles, Model Armor
+MIN_INSTANCES=1 scripts/deploy.sh     # both services to Cloud Run, asia-south1 (resets demo data)
+scripts/deploy-agent.sh               # the back-office agent to Agent Runtime
+scripts/schedule-digest.sh            # once: the 9:00 morning digest (Cloud Scheduler)</code></pre></div>
+
+<h2 id="this-site">This documentation site</h2>
+<p>This site is built from the repository by a standard-library Python script: the hand-written guide pages, plus every learning note, ADR, eval report, the glossary and the test plan rendered from their Markdown. It is served by nginx on Cloud Run.</p>
+<div class="code"><span class="lang">bash</span><pre><code>python3 docs/site/build.py                               # writes docs/site/dist/
+python3 -m http.server -d docs/site/dist/public 8090     # preview on :8090
+scripts/deploy-docs.sh                                   # deploy the kavach-docs service</code></pre></div>
+
+<h2 id="repository-map">Repository map</h2>
+<div class="table"><table>
+<thead><tr><th>Path</th><th>What is there</th></tr></thead>
+<tbody>
+<tr><td><code>src/kavach/bank/</code></td><td>Mock core banking: transfers, rules, cases, holds, staff and agent APIs, alerts, the 1930 packet, Insights</td></tr>
+<tr><td><code>src/kavach/voice/</code></td><td>The voice agent (ADK, Gemini Live), the check controller and the WebSocket gateway</td></tr>
+<tr><td><code>src/kavach/risk/</code></td><td>The Risk Specialist, the advisory corpus and the citation guard</td></tr>
+<tr><td><code>agents/kavach_back_office/</code></td><td>The read-only back-office agent for Agent Runtime</td></tr>
+<tr><td><code>src/kavach/web/static/</code></td><td>Customer PWA, staff console, demo panel, landing page</td></tr>
+<tr><td><code>eval/</code></td><td>Eval scenarios and committed results</td></tr>
+<tr><td><code>docs/learn/</code></td><td>One learning note per ticket (the <a href="build/01-walking-skeleton.html">build log</a>)</td></tr>
+<tr><td><code>docs/adr/</code></td><td>Architecture decisions</td></tr>
+<tr><td><code>docs/site/</code></td><td>This documentation site</td></tr>
+</tbody></table></div>

@@ -1,0 +1,45 @@
+<!-- title: Design decisions -->
+<!-- eyebrow: 11 · Why it is built this way -->
+<!-- lede: The big choices behind Kavach, with the alternatives I turned down. Five are written up as architecture decision records; the rest shaped the whole design and are explained here. -->
+
+<h2 id="architecture-decision-records">Architecture decision records</h2>
+<div class="cards">
+  <a class="card" href="decisions/0001-sqlite-for-mock-core-banking.html"><div class="k">ADR 0001 · 30 Nov</div><h3>SQLite for the mock core banking system</h3><p>The standard library's <code>sqlite3</code>, one file, one short transaction per request, WAL mode. No database server to run for a prototype.</p><span class="go">Read →</span></a>
+  <a class="card" href="decisions/0002-confirmation-tokens-for-holds.html"><div class="k">ADR 0002 · 1 Dec</div><h3>Confirmation tokens for holds</h3><p>Role checks and a single-use token minted by a signed-in person for one case and one action, valid for 120 seconds.</p><span class="go">Read →</span></a>
+  <a class="card" href="decisions/0003-whatsapp-through-meta-cloud-api.html"><div class="k">ADR 0003 · 4 Dec</div><h3>WhatsApp through Meta's Cloud API</h3><p>Plain-text messages from the free test number, with delivery status on a signed webhook.</p><span class="go">Read →</span></a>
+  <a class="card" href="decisions/0004-sms-and-email-alongside-whatsapp.html"><div class="k">ADR 0004 · 4 Dec</div><h3>SMS and email alongside WhatsApp</h3><p>Every message goes on every configured channel: Twilio SMS and email as well as WhatsApp.</p><span class="go">Read →</span></a>
+  <a class="card" href="decisions/0005-back-office-agent-credential.html"><div class="k">ADR 0005 · 6 Dec</div><h3>A read-only credential for the back-office agent</h3><p>Its own HMAC credential under a separate key, accepted only on four GET routes.</p><span class="go">Read →</span></a>
+</div>
+
+<h2 id="the-big-choices">The choices that shaped everything</h2>
+
+<h3 id="rules-first">Rules decide when to check, not AI</h3>
+<p>Whether a check runs is decided by plain code over the transfer and the customer's history. It is fast, explainable to a regulator, tested threshold by threshold, and costs nothing. AI only joins once a person's money is already safe in cooling-off.</p>
+
+<h3 id="in-app-call">The bank calls inside its own app</h3>
+<p>The first idea was a tablet at the counter. The scam itself is a phone call, though, and a safety call on the phone line can't be told apart from the scammer's. A call inside the signed-in app can't be spoofed, can name the exact transfer, and lets a customer answer by tapping. Monzo, Revolut and Starling already do this. The counter stayed as a second entry point, running the same check. See <a href="research.html#in-app-calls">Research</a>.</p>
+
+<h3 id="two-agents">Two agents over A2A</h3>
+<p>The agent that talks must be warm; the agent that judges must be strict and cite evidence. Splitting them keeps the verdict away from the voice that a scammer might be listening to, lets the judge be evaluated on its own, and makes it a private service with its own identity. See <a href="architecture.html#why-two-agents">Architecture</a>.</p>
+
+<h3 id="citations">Every flag cites a public advisory</h3>
+<p>The Air Canada ruling says a company owns what its AI says. So the Risk Specialist can only flag what an RBI, I4C, MHA, DoT, TRAI, ED, CBIC or CBI advisory warns about, with the customer's own words as evidence, and code checks both.</p>
+
+<h3 id="upi">UPI: decline first, verify after</h3>
+<p>A UPI payment must be approved or declined in seconds, so there is no time to call first. A risky one is declined at once, the UPI ID goes under review, and the bank calls. If the check clears, the customer pays again and it goes through. No money moves on a release, because nothing was taken. See <a href="build/10-upi-decline-and-verify.html">build note 10</a>.</p>
+
+<h3 id="ratchet">A call that showed concern can't clear</h3>
+<p>The one scam that cleared in the first noisy eval went medium, medium, then low. Now any verified medium or high in the call means a person decides.</p>
+
+<h3 id="no-recordings">No recordings</h3>
+<p>Under the DPDP Rules, voice is personal data. Kavach streams audio and keeps only signals and short quotes, which is enough evidence for staff and the 1930 packet.</p>
+
+<h3 id="plain-web">Plain HTML, CSS and JavaScript</h3>
+<p>No front-end framework and no build step. The customer app, staff console, demo panel and Insights are static files served by FastAPI. Fewer moving parts for a solo build, and the PWA still installs and receives push on Android and iPhone.</p>
+
+<h3 id="dropped">What I dropped</h3>
+<ul>
+<li><strong>Gemini Enterprise</strong> as a second home for the back-office agent: planned, then dropped on 6 December to keep the deadline. Ask Kavach in the staff console covers the same questions.</li>
+<li><strong>Memory Bank</strong> for "this customer was checked before": a one-line note from the bank's own records does the job with exact facts and no setup.</li>
+<li><strong>A real 1600 phone number</strong>: next, through a streaming bridge into the same agent. See <a href="roadmap.html">Limits and next steps</a>.</li>
+</ul>
