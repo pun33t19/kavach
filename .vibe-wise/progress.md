@@ -298,3 +298,17 @@
 - Not yet live: the learner runs scripts/schedule-digest.sh and deploys.
 - Concepts to quiz later: fair comparisons (complete days); OIDC audience and email checks; why
   the agent gets formatted facts; one colour, one meaning.
+
+## Security audit and simplification pass (ticket #14, 6 Dec 2026)
+- The learner chose a focused audit in this session. The AI read every trust boundary and wrote a
+  ranked report (6 findings); the learner chose to fix 1, 2, 3 and 5, plus option A for 4, and to
+  document 6. For finding 3 the AI recommended keying by username and address; the learner's reply
+  accepted the recommended set.
+- Fixed: the join limit now uses the real client address (last X-Forwarded-For entry; on Cloud Run
+  every request came from 169.254.169.126, seen in live logs); participant ids carry 64 random
+  bits; sign-in lockout counts per username and address; the 9:00 job also deletes expired
+  participants; one shared `run` helper instead of three copies.
+- Documented, not fixed: sign-out does not end the session on the server; three smaller issues.
+- Verified: 383 tests pass, ruff clean. Not yet live: needs a deploy (resets demo data).
+- Concepts to quiz later: trusting the last X-Forwarded-For entry; id entropy against guessing;
+  lockouts as denial of service; why Cloud Run cannot rely on timers.

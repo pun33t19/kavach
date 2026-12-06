@@ -12,7 +12,7 @@ from conftest import sign_in
 from test_back_office import bearer
 from test_protect import flagged
 
-from kavach.bank import assistant, digest, history, insights, insights_api, store
+from kavach.bank import assistant, digest, history, insights, insights_api, protect, store
 from kavach.bank.store import INDIA
 
 SCHEDULER_SA = "kavach-scheduler@test-project.iam.gserviceaccount.com"
@@ -262,6 +262,26 @@ def test_the_job_route_refuses_anyone_but_the_scheduler(
     headers = {"Authorization": header} if header else {}
     assert client.post("/api/jobs/morning-digest", headers=headers).status_code == status
     assert rows(client.app, "SELECT COUNT(*) AS n FROM digests")[0]["n"] == 0
+
+
+def test_the_scheduler_deletes_participants_on_a_quiet_day(client_factory, monkeypatch):
+    """Nobody polls the app, so only the 9:00 job runs: it still deletes expired participants."""
+    claims = {"email": SCHEDULER_SA, "email_verified": True}
+    client, _ = scheduler_client(client_factory, monkeypatch, claims)
+    with store.connect(client.app.state.settings.db_path) as conn:
+        cid = protect.create_participant(
+            conn,
+            name="Asha Rao",
+            phone="+919876500001",
+            language="ta",
+            age=67,
+            contact_name="Ravi Rao",
+            contact_phone="+919876500002",
+            hours=0,  # already expired
+        )
+    assert client.get(f"/api/customers/{cid}").status_code == 200  # a read alone deletes nothing
+    client.post("/api/jobs/morning-digest", headers={"Authorization": "Bearer t"})
+    assert client.get(f"/api/customers/{cid}").status_code == 404
 
 
 def test_the_scheduler_makes_the_digest(client_factory, monkeypatch):

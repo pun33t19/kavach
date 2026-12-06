@@ -15,7 +15,7 @@ from kavach.alerts import mask
 from kavach.bank import checks, service, store
 from kavach.bank.device_api import ring_customer
 from kavach.bank.rules import Thresholds
-from kavach.bank.staff_api import Staff
+from kavach.bank.staff_api import Staff, run
 from kavach.config import Settings
 
 router = APIRouter(prefix="/api")
@@ -28,15 +28,6 @@ def settings_of(request: Request) -> Settings:
 def thresholds_of(settings: Settings) -> Thresholds:
     """Every threshold is configuration: KAVACH_RULE_<NAME> sets Thresholds.<name>."""
     return Thresholds(**{f.name: getattr(settings, f"rule_{f.name}") for f in fields(Thresholds)})
-
-
-def run(request: Request, fn, *args, **kwargs):
-    """Run one bank operation in one DB transaction and map BankError to an HTTP error."""
-    try:
-        with store.connect(settings_of(request).db_path) as conn:
-            return fn(conn, *args, **kwargs)
-    except service.BankError as exc:
-        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
 
 
 class NewPayee(BaseModel):

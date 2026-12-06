@@ -145,6 +145,18 @@ def test_repeated_failures_are_rate_limited(client):
     assert response.status_code == 429
 
 
+def test_a_strangers_wrong_passwords_never_lock_out_staff(client):
+    """The demo usernames are public: failures count per username and address together."""
+    stranger, manager = {"X-Forwarded-For": "203.0.113.9"}, {"X-Forwarded-For": "198.51.100.1"}
+    for _ in range(5):
+        client.post(
+            "/api/staff/login", json={"username": "manager", "password": "x"}, headers=stranger
+        )
+    right = {"username": "manager", "password": STAFF_PASSWORD}
+    assert client.post("/api/staff/login", json=right, headers=stranger).status_code == 429
+    assert client.post("/api/staff/login", json=right, headers=manager).status_code == 200
+
+
 def test_sign_in_disabled_without_configured_password(client_factory):
     client = client_factory(demo_staff_password="")
     response = client.post("/api/staff/login", json={"username": "teller", "password": "x"})
