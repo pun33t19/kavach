@@ -264,3 +264,16 @@
   agent: answers, follow-up, refusal, Escape, no console errors.
 - Concept to quiz later: why the session's user id must come from the server-side session, not
   from the browser.
+
+## Tracing (ticket #11 follow-up, 6 Dec 2026, overnight while the learner slept)
+- The learner asked the AI to finish pending issues overnight; no checkpoint was possible, so the AI
+  chose and records here for review:
+  - KAVACH_TRACING = "" | console | cloud; cloud uses ADK's own Telemetry API exporter
+    (get_gcp_exporters) plus opentelemetry-exporter-otlp-proto-http;
+  - one Kavach span per check (`voice_check`, ids + outcome only); ADK and the A2A SDK's plugin make
+    the rest, and the A2A plugin joins app and risk spans into one trace;
+  - ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS forced false (invariant 6: no names or words in traces).
+- Verified locally with the console exporter (call and tap check). Cloud Trace not yet live: the
+  IAM grant was blocked by the auto-mode guard; the learner runs gcp-setup.sh, then deploy.sh.
+- Concepts to quiz later: what a span and a trace are; how `traceparent` joins two services; why
+  observability data is also personal data.
