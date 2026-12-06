@@ -76,6 +76,7 @@ money.**
 - [Safety invariants](#safety-invariants)
 - [Evaluation](#evaluation)
 - [Research behind it](#research-behind-it)
+- [Try the live demo](#try-the-live-demo)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Deploy](#deploy)
@@ -308,6 +309,26 @@ competitors, and five candidate ideas ranked against the judging rubric.
 
 The condensed research, sources and gaps are on the
 [research page](https://kavach-docs-286953050063.asia-south1.run.app/research.html).
+
+## Try the live demo
+
+The app runs at **https://kavach-app-286953050063.asia-south1.run.app**. Every customer, account and
+case in it is synthetic, and a redeploy resets it.
+
+1. Open the demo panel at [`/demo/`](https://kavach-app-286953050063.asia-south1.run.app/demo/) and
+   start a bank call to a demo customer.
+2. Answer the call in the customer app at
+   [`/customer/`](https://kavach-app-286953050063.asia-south1.run.app/customer/). Register with the
+   code from the demo panel's SMS inbox.
+3. Sign in to the staff console at
+   [`/staff/`](https://kavach-app-286953050063.asia-south1.run.app/staff/) to see the case, the
+   signals and the customer's own words.
+
+| Role | Username | Password | Can do |
+|---|---|---|---|
+| Teller | `teller` | `CPA5kJCcEdC30a7O` | Review cases, confirm a hold, alert a family member, Ask Kavach, Insights |
+| Branch manager | `manager` | `CPA5kJCcEdC30a7O` | Everything a teller can, plus release a hold with a written reason |
+| Fraud-ops officer | `fraudops` | `CPA5kJCcEdC30a7O` | The same as a branch manager |
 
 ## Quick start
 
