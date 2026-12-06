@@ -33,9 +33,10 @@ instinct, and only at the branch.
    officer can release it, with a written reason. Staff can alert the trusted contact and prepare
    the 1930 complaint packet for a person to submit.
 
-The same check runs at the branch, on the teller's tablet. A read-only back-office agent answers
-the fraud team's questions ("show today's Kavach holds"), both in the staff console and in Gemini
-Enterprise.
+The same check runs at the branch, on the teller's tablet. In the staff console, a read-only
+back-office agent answers the fraud team's questions ("show today's Kavach holds"), and an Insights
+page charts scams stopped by week, month and year. Every morning at 9:00, Cloud Scheduler asks for
+a digest of the day before: code counts the numbers, and the agent writes a short summary of them.
 
 ## Architecture
 
@@ -45,7 +46,7 @@ flowchart LR
     PWA["Customer app (PWA)<br/>pause screen, in-app call, tap check"]
   end
   subgraph Branch["Branch and back office"]
-    Staff["Staff console<br/>case queue, holds, counter check, Ask Kavach"]
+    Staff["Staff console<br/>case queue, holds, counter check,<br/>Ask Kavach, Insights"]
   end
   subgraph Run["Cloud Run, asia-south1"]
     App["kavach-app (FastAPI)<br/>mock core banking + risk rules<br/>voice gateway: ADK Live agent<br/>staff and agent APIs, SQLite"]
@@ -56,7 +57,7 @@ flowchart LR
     Flash["Gemini Flash<br/>gemini-3.8-flash"]
     Armor["Model Armor<br/>prompt-injection screen"]
     BO["Agent Runtime, us-central1<br/>back-office agent (read-only)"]
-    GE["Gemini Enterprise"]
+    Sched["Cloud Scheduler<br/>9:00 morning digest"]
     Ops["Secret Manager, Cloud Trace"]
   end
   PWA <-- "WebSocket audio" --> App
@@ -67,7 +68,7 @@ flowchart LR
   Risk --> Flash
   Staff -- "Ask Kavach" --> App
   App -- "streamQuery" --> BO
-  GE --> BO
+  Sched -- "OIDC identity token" --> App
   BO -- "GET /api/agent, read-only credential" --> App
   BO --> Flash
   App -.-> Ops
@@ -80,8 +81,11 @@ flowchart LR
   credentials.
 - **kavach-risk** is the Risk Specialist, an ADK agent served over A2A. It is private: only the
   app's service account may call it.
-- **The back-office agent** runs on Agent Runtime. It can call four read-only views and nothing
-  else (see [ADR 0005](docs/adr/0005-back-office-agent-credential.md)).
+- **The back-office agent** runs on Agent Runtime. It answers Ask Kavach in the staff console and
+  writes the morning digest's summary. It can call four read-only views and nothing else (see
+  [ADR 0005](docs/adr/0005-back-office-agent-credential.md)).
+- **Cloud Scheduler** calls the app at 9:00 India time for the morning digest. The app accepts the
+  call only with a Google-signed identity token from the scheduler's own service account.
 - Each service has its own service account with least privilege. Secrets live in Secret Manager.
   Traces go to Cloud Trace, with no prompts or customer words in them.
 
@@ -145,6 +149,7 @@ Then open http://localhost:8080:
   inbox, then close an FD.
 - `/staff/`: the staff console. Sign in as `teller`, `manager` or `fraudops` with the demo staff
   password.
+- `/staff/insights/`: the morning digest and charts over two years of synthetic history.
 - `/demo/`: the demo panel, for starting a bank call, a counter check, UPI history or a reset.
 
 The demo script is in [docs/demo-script.md](docs/demo-script.md).
@@ -162,7 +167,7 @@ uv run kavach         # app on :8080
 ### Tests and checks
 
 ```bash
-uv run pytest                                          # 358 tests, no network
+uv run pytest                                          # 380 tests, no network
 uv run ruff check . && uv run ruff format --check .
 uv run kavach-eval-risk                                # text eval (calls Gemini)
 ```
@@ -173,6 +178,7 @@ uv run kavach-eval-risk                                # text eval (calls Gemini
 scripts/gcp-setup.sh                  # once: APIs, service accounts, secrets, roles
 MIN_INSTANCES=1 scripts/deploy.sh     # both services to Cloud Run (resets demo data)
 scripts/deploy-agent.sh               # the back-office agent to Agent Runtime
+scripts/schedule-digest.sh            # once: the 9:00 morning digest job (Cloud Scheduler)
 ```
 
 ## Repository map
@@ -182,7 +188,7 @@ scripts/deploy-agent.sh               # the back-office agent to Agent Runtime
 | `src/kavach/bank/` | Mock core banking: transfers, risk rules, cases, holds, staff and agent APIs, alerts, the 1930 packet |
 | `src/kavach/voice/` | The voice agent (ADK, Gemini Live), the check controller and the WebSocket gateway |
 | `src/kavach/risk/` | The Risk Specialist agent, the advisory corpus and the citation guard |
-| `agents/kavach_back_office/` | The read-only back-office agent for Agent Runtime and Gemini Enterprise |
+| `agents/kavach_back_office/` | The read-only back-office agent, deployed to Agent Runtime |
 | `src/kavach/web/static/` | Customer PWA, staff console, demo panel, landing page (plain HTML, CSS, JS) |
 | `eval/` | Eval transcripts and committed results |
 | `docs/learn/` | One learning note per ticket: what was built, why, how it works, how to verify it |
@@ -192,7 +198,7 @@ scripts/deploy-agent.sh               # the back-office agent to Agent Runtime
 ## Built with
 
 Gemini Live (`gemini-3.8-live`) and Gemini Flash (`gemini-3.8-flash`) on Vertex AI · Agent
-Development Kit 2.15 · A2A · Agent Runtime · Gemini Enterprise · Model Armor · Cloud Run · Secret
+Development Kit 2.15 · A2A · Agent Runtime · Model Armor · Cloud Run · Cloud Scheduler · Secret
 Manager · Cloud Trace · Cloud Text-to-Speech (eval voices).
 
 ## Status and limits
@@ -202,5 +208,6 @@ A hackathon prototype on synthetic data.
 - Core banking is a mock (SQLite).
 - The bank call is in-app only. A 1600-series phone number through a streaming bridge is the next
   step, and the agent would not change.
-- The Gemini Enterprise registration waits on Google's account verification.
+- The Insights charts run on two years of invented history, labelled "synthetic history" on the
+  page.
 - False alarms on genuine calls under heavy noise are still too frequent.

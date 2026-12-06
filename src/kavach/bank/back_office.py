@@ -1,6 +1,6 @@
 """Read-only views of Kavach cases for the back-office agent (ticket 12).
 
-The fraud team asks the agent questions in Gemini Enterprise ("show today's Kavach holds"); the
+The fraud team asks the agent questions in the staff console ("show today's Kavach holds"); the
 agent calls these views through /api/agent. Nothing here writes to the bank, and each view carries
 less than the staff case card:
 

@@ -4,7 +4,8 @@ Status: accepted (6 Dec 2026, ticket #12). Builds on ADR 0002.
 
 ## Context
 
-The back-office agent runs on Agent Runtime and answers the fraud team in Gemini Enterprise. It
+The back-office agent runs on Agent Runtime and answers the fraud team in the staff console (Ask
+Kavach; Gemini Enterprise was planned too, then dropped on 6 Dec 2026). It
 needs case data from the Kavach app, a public Cloud Run service. Staff routes take a signed-in
 person's session cookie, and holds and releases need a confirmation token. The agent must be able
 to read cases and nothing more (invariant 1).

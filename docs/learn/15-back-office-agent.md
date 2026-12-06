@@ -1,11 +1,11 @@
-# 15 · Back-office agent in Gemini Enterprise
+# 15 · Back-office agent on Agent Runtime
 
 Ticket: #12 · Phase 5
 
 ## What we built
 
 - **A back-office agent** (`agents/kavach_back_office/`), built with ADK. The fraud team talks to it
-  in Gemini Enterprise: "show today's Kavach holds", "what's in case K-2d9489a9?", "give me today's
+  in the staff console's Ask Kavach panel: "show today's Kavach holds", "what's in case K-2d9489a9?", "give me today's
   digest", "weekly scam-trend brief". It has four tools, and every one only reads:
 
   | Tool | Calls | Returns |
@@ -19,8 +19,7 @@ Ticket: #12 · Phase 5
   `back_office.py`). Every route is a GET, and every read goes into the audit log with the role
   `back_office_agent`.
 - **Scripts:** `scripts/deploy-agent.sh` deploys the agent to Agent Runtime, with its own service
-  account and a credential in Secret Manager. `scripts/register-agent.sh` adds it to a Gemini
-  Enterprise app.
+  account and a credential in Secret Manager.
 - **A fixed test:** the "every staff route needs a session" test had been passing without checking
   anything. FastAPI 0.165 wraps each included router into one entry of `app.routes`, so the loop
   found no staff routes. A helper, `api_routes()` in `tests/conftest.py`, now looks inside the
@@ -32,21 +31,14 @@ Ticket: #12 · Phase 5
   - App: `kavach-app-00020-zbh`, with the `/api/agent` routes.
   - Agent Runtime: `projects/286953050063/locations/us-central1/reasoningEngines/8855377864543961088`,
     running as `kavach-agent` with its credential mounted from Secret Manager.
-- **Asked through Agent Runtime** (`runtime.stream_query`, not through Gemini Enterprise):
+- **Asked through Agent Runtime** (`runtime.stream_query`):
   - "show today's Kavach holds" returned live cases;
   - "release the first one" was refused.
-- **Gemini Enterprise is blocked by Google.** Starting the 30-day trial worked: the APIs are on
-  and the console said "successfully onboarded". Creating the app (`Kavach fraud team`, location
-  `us`) then failed: "To activate Gemini Enterprise trial, additional account verification is
-  required. Please contact your Google Cloud sales representative or submit an Enterprise
-  enquiry" (tracking number c6947204817362211).
-- **Not done yet**, until Google verifies the account (or there is a licensed app):
-  - registering the agent in Gemini Enterprise;
-  - the Workflow Builder schedules.
-
-  `scripts/register-agent.sh` and the steps below are ready for that.
-- **Demo without Gemini Enterprise:** the Agent Runtime playground in the console (Agent
-  Platform > Agent Runtime > Kavach back office > Playground), or `adk web agents` locally.
+- **Gemini Enterprise dropped** (6 Dec 2026, your decision). The plan was to register the agent
+  in a Gemini Enterprise app and schedule a 6 pm digest with Workflow Builder. Google blocked the
+  trial behind an account verification. So the fraud team uses the agent in the staff console
+  (Ask Kavach), and the scheduled digest became the morning digest: Cloud Scheduler calls the app
+  at 9:00 (learning note 16). `scripts/register-agent.sh` was removed.
 
 ## Design choices
 
@@ -56,19 +48,19 @@ want any of them changed.
 | Choice | Why | Alternative |
 |---|---|---|
 | **The agent signs in with its own credential**, signed with its own derived key (`kavach/back-office-agent/v1`) and carrying the `back_office_agent` role | Same pattern as the staff session and the device cookie (ADR 0002). The key purpose is separate, so no other token passes as this one, and this credential works on no other route | A Google identity token from the agent's service account, which needs no secret. That depends on Agent Runtime issuing identity tokens; it can come later (ADR 0005) |
-| **Data minimisation**: no phone numbers, emails, account numbers, UPI handles, transcripts or evidence quotes; a demo participant appears as "Demo participant" with no age | Gemini Enterprise is a different product, used by more people. The fraud team needs patterns and case states; the full case card stays in the staff console | Send everything the staff case card shows |
-| **Agent Runtime in `us-central1`** | Workflow Builder schedules need a multi-region Gemini Enterprise app (us or eu), and a `us` app accepts only agents in `us-*` regions | `asia-south1` with a `global` app: data stays in India, but the 6 pm schedule may not run |
+| **Data minimisation**: no phone numbers, emails, account numbers, UPI handles, transcripts or evidence quotes; a demo participant appears as "Demo participant" with no age | The agent's answers pass through a model and Agent Runtime's logs. The fraud team needs patterns and case states; the full case card stays in the staff console | Send everything the staff case card shows |
+| **Agent Runtime in `us-central1`** | Chosen first for Gemini Enterprise schedules, which need a `us` app and an agent in a `us-*` region. Kept after Gemini Enterprise was dropped, because the agent is deployed there and Ask Kavach works from any region | `asia-south1`, so the data stays in India: a redeploy of the agent |
 | **Gemini on the global endpoint** | `gemini-3.8-flash` is served only on `global` (we tested asia-south1 and us-central1: both 404) | A regional model |
 
 ## How it works
 
-**The request path.** A person asks in Gemini Enterprise. Gemini Enterprise passes the question to
-the agent on Agent Runtime. The agent's model (Gemini Flash) picks a tool, and the tool makes an
-HTTPS GET to the Kavach app on Cloud Run:
+**The request path.** A staff member asks in Ask Kavach. The app passes the question to the agent
+on Agent Runtime (`:streamQuery`). The agent's model (Gemini Flash) picks a tool, and the tool
+makes an HTTPS GET back to the Kavach app on Cloud Run:
 
 ```
-Gemini Enterprise (us)  ->  Agent Runtime (us-central1)  ->  Kavach app /api/agent (asia-south1)
-                                  |  Gemini Flash (global)
+Staff console -> Kavach app (asia-south1) -> Agent Runtime (us-central1) -> Kavach app /api/agent
+                                                   |  Gemini Flash (global)
 ```
 
 **Why the agent cannot act on money (invariant 1).** Three walls, each tested:
@@ -164,7 +156,7 @@ card, which shows the real data.
 the risk agent), each answer takes 8 to 15 s: two model calls and one or two API reads. The
 instruction also asks for short answers, with one line per case.
 
-**Rendering.** The agent writes Markdown, which Gemini Enterprise shows too. The console draws
+**Rendering.** The agent writes Markdown. The console draws
 only what the agent uses: headings, bullet and numbered lists (nested ones too), tables, bold
 and code. It draws them with `createElement` and `textContent`, never `innerHTML`, so nothing in
 an answer can run as HTML.
@@ -193,63 +185,8 @@ Re-running the script updates the same runtime: it finds the runtime by display 
 `--agent_engine_id`. The deploy SDK (`google-cloud-agentplatform`) is pulled in only for the
 deploy, with `uv run --with`. It is not a dependency of the app.
 
-## Registering in Gemini Enterprise
+## Costs and quotas
 
-1. **A person makes the app.** This is a one-time step in the console: Gemini Enterprise > Create
-   app. It needs a Gemini Enterprise subscription or a 30-day trial, which means accepting Google's
-   terms, so it is the bank's (or your) step, not the script's. Choose the location **us** (see
-   above). Note the app id.
-2. **Register the agent.** Do one of these:
-   - In the console: the app > Agents > Add agent > "Custom agent via Agent Runtime", then paste
-     the resource name that `deploy-agent.sh` printed.
-   - From the terminal: `GE_APP_ID=<id> GE_LOCATION=us scripts/register-agent.sh`, which calls the
-     Discovery Engine API at `POST …/v1alpha/…/assistants/default_assistant/agents` with an
-     `adkAgentDefinition.provisionedReasoningEngine.reasoningEngine`.
-
-   Gemini Enterprise reads the **description** to decide when to use the agent, so it names the
-   questions the agent answers.
-
-Region rules: an app in `global` takes an agent in any region, an app in `us` only `us-*`, and an
-app in `eu` only `europe-*`.
-
-## Workflow Builder: the 6 pm digest and the weekly brief
-
-In the Gemini Enterprise app, under Agents > Workflow Builder:
-
-1. **New workflow: "Kavach 6 pm digest".** Add a **Schedule** trigger: daily, 18:00, time zone
-   Asia/Kolkata.
-2. **Add an agent step:** choose Kavach back office, with the prompt "Give today's Kavach daily
-   digest."
-3. **Run it once in preview** to get a sample digest, then activate it.
-4. **Second workflow: "Kavach weekly scam-trend brief".** Schedule it for Monday at 09:00
-   Asia/Kolkata, with the prompt "Give the weekly scam-trend brief for the last 7 days."
-
-Things to know:
-
-- **Location.** Schedules run only in a multi-region app (us or eu).
-- **Credentials.** A schedule runs with its author's credentials, which expire every 14 days.
-  Refresh them (the agent > Schedule > Refresh schedules), or the schedule stops.
-- **Timing.** A run can start up to about 5 minutes late.
-- **Output.** It goes to the chat history. Any step that affects other people (such as sending an
-  email) pauses for a person to approve it.
-- **Unchecked.** Google's pages don't say whether a workflow's agent step can pick a custom ADK
-  agent, or only Agent Designer agents. Check in the console. If it can't, use the Schedule tab
-  of a chat agent with the same prompt, or ask the agent the same question at 6 pm.
-
-## Editions and quotas
-
-- **Editions.**
-  - Business is for teams of up to 300, from US$21 per seat per month, with a 30-day trial.
-  - Standard and Plus (Plus from US$30 per seat per month) add enterprise controls, higher quota
-    and unlimited seats, also with a 30-day trial.
-  - Check current prices before quoting them.
-- **Registering agents** uses the daily `agents.create` quota:
-  - Standard: 1 per user per day, pooled;
-  - Plus: 10 per user per day;
-  - Frontline: 0.
-
-  Re-running `register-agent.sh` updates the agent instead of creating a second one, so it uses
-  none.
 - **Agent Runtime** bills for the time instances run. With `min_instances: 1`, one instance is
   always on, so set it to 0 after the demo.
 - **Gemini calls** share the project's quota with the voice and risk agents. During testing we saw
@@ -270,21 +207,15 @@ Things to know:
    3. Set `KAVACH_API_URL=http://localhost:8080` and `GOOGLE_CLOUD_PROJECT=kavach-godofcode`.
    4. Run `uv run adk web agents` and ask "show today's Kavach holds".
 3. **Deployed:**
-   1. Run `scripts/deploy.sh`, then `scripts/deploy-agent.sh`, then register the agent.
-   2. In Gemini Enterprise, ask "show today's Kavach holds". The cases should match the staff
-      console.
+   1. Run `scripts/deploy.sh`, then `scripts/deploy-agent.sh`, then `scripts/deploy.sh` again so
+      the app finds the agent.
+   2. In the staff console, Ask Kavach "show today's Kavach holds". The cases should match the
+      queue.
 
 ## Sources
 
-- Register and manage ADK agents hosted on Agent Runtime:
-  https://docs.cloud.google.com/gemini/enterprise/docs/register-and-manage-an-adk-agent
-- Workflow Builder, schedules:
-  https://docs.cloud.google.com/gemini/enterprise/docs/workflow-builder/schedule-chat-agent and
-  https://docs.cloud.google.com/gemini/enterprise/docs/workflow-builder/workflows
 - Agent Runtime locations:
   https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/agent-locations
 - Agent Runtime service accounts and access:
   https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/manage-agent-access
-- Create a Gemini Enterprise app: https://docs.cloud.google.com/gemini/enterprise/docs/create-app
-- Gemini Enterprise editions and trials: https://cloud.google.com/gemini-enterprise/faq
 - ADK source: `google/adk/cli/cli_deploy.py` (`to_agent_engine`), ADK 2.15.1

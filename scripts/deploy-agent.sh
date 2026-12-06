@@ -4,10 +4,9 @@
 #   scripts/deploy-agent.sh                       # first deploy creates the runtime; re-runs update it
 #   AGENT_REGION=asia-south1 scripts/deploy-agent.sh
 #
-# AGENT_REGION must suit the Gemini Enterprise app it is registered in: an app in "us" takes only
-# us-* regions, an app in "eu" only europe-*, a "global" app any region. Workflow Builder schedules
-# need a multi-region app (us or eu), so the default is us-central1. The agent reads case data from
-# the Kavach app in asia-south1 and calls Gemini on the global endpoint wherever it runs.
+# The default region is us-central1, where the agent was first deployed. Any Agent Runtime region
+# works: the agent reads case data from the Kavach app in asia-south1 and calls Gemini on the
+# global endpoint wherever it runs. Changing the region creates a new runtime.
 #
 # Needs: scripts/gcp-setup.sh and scripts/deploy.sh run first (the app must be deployed), gcloud
 # signed in as a project owner, and KAVACH_SIGNING_KEY in .env (the same key as in Secret Manager).
@@ -93,5 +92,4 @@ uv run --quiet --with "$SDK" adk deploy agent_engine "${args[@]}" "$PWD/agents/k
 
 RUNTIME="$(runtime_name)"
 echo "Agent Runtime: $RUNTIME"
-echo "Next: register it in the Gemini Enterprise app (docs/learn/15-back-office-agent.md), or"
-echo "      GE_APP_ID=<app id> GE_LOCATION=us scripts/register-agent.sh"
+echo "Next: scripts/deploy.sh, so the app finds the agent for Ask Kavach and the morning digest"

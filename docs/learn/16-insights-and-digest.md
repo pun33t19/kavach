@@ -116,7 +116,7 @@ Anyone else gets 401 or 403. With no account configured, the route returns 404.
 | A setting, `KAVACH_SYNTHETIC_HISTORY` (on by default), which tests turn off | Seeding takes about 0.1 s per fresh database. With it on, the test suite went from 26 s to 44 s | Always seed |
 | Live demo cases count at the demo staff's branch (Andheri West, Mumbai) | Demo customers have no branch of their own | Leave live cases off the map |
 | The digest stores the maker's name ("Arjun Mehta" or "Cloud Scheduler"); the audit log keeps the id | The card is for people; the audit log is the record | Store the id and look the name up |
-| Scheduler at 9:00, the job in asia-south1 | The fraud team's morning, India time | 18:00, as the old Gemini Enterprise plan had it |
+| Scheduler at 9:00, the job in asia-south1 | The fraud team's morning, India time | 18:00, the time first planned |
 
 ## How to verify
 

@@ -1,7 +1,8 @@
-"""Kavach back-office agent (ticket 12): the fraud team's read-only assistant in Gemini Enterprise.
+"""Kavach back-office agent (ticket 12): the fraud team's read-only assistant.
 
-Deployed to Agent Runtime with scripts/deploy-agent.sh and registered in the Gemini Enterprise app
-with scripts/register-agent.sh. It answers questions such as "show today's Kavach holds" by calling
+Deployed to Agent Runtime with scripts/deploy-agent.sh; staff ask it through Ask Kavach in the
+staff console, and it writes the morning digest's summary. It answers questions such as "show
+today's Kavach holds" by calling
 the Kavach app's read-only agent API (/api/agent). It has four tools and every one only reads:
 there is no tool that holds, releases or moves money, and the credential it carries is refused by
 every route that could (invariant 1). Staff act in the Kavach staff console.

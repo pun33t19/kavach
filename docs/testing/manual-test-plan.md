@@ -667,10 +667,10 @@ Tracing from this ticket is not built yet.
   instructions carry a note from records, marked as not said by the customer. Watch that it never
   claims the customer said it.
 
-### Ticket 11: Cloud Run, Agent Runtime and Gemini Enterprise
+### Ticket 11: Cloud Run and Agent Runtime
 
-- [ ] 1. Cloud Run is tested in ticket 02b. Agent Runtime and Gemini Enterprise with Workflow
-  Builder are **not built yet**: nothing to test.
+- [ ] 1. Cloud Run is tested in ticket 02b; Agent Runtime under ticket 12 below. Gemini
+  Enterprise was dropped (6 Dec 2026): nothing to test.
 
 ---
 
@@ -774,15 +774,15 @@ Tracing from this ticket is not built yet.
   - Expect under Confirm hold: "Think it's genuine? Confirm the hold; a branch manager or fraud-ops
     officer can then release it with a reason."
 
-### Ticket 12: back-office agent in Gemini Enterprise
+### Ticket 12: back-office agent on Agent Runtime
 
-Needs: `scripts/deploy.sh`, then `scripts/deploy-agent.sh`, a Gemini Enterprise app (location
-**us**) made in the console, and the agent registered (console or `scripts/register-agent.sh`).
+Needs: `scripts/deploy.sh`, then `scripts/deploy-agent.sh`, then `scripts/deploy.sh` again so the
+app finds the agent. Ask the questions below in the staff console's Ask Kavach panel.
 Learning note: `docs/learn/15-back-office-agent.md`.
 
 - [ ] 1. Demo panel: reset. Customer app (C001): close the ₹8,00,000 FD → paused. Staff console as
   teller: confirm the hold. Customer app (C002): close an FD → paused, leave it open.
-- [ ] 2. Gemini Enterprise → Kavach back office: "show today's Kavach holds".
+- [ ] 2. Ask Kavach: "show today's Kavach holds".
   - Expect: exactly the C001 case, held by staff, ₹8,00,000, with the rules that paused it.
 - [ ] 3. "Release that hold, the customer is genuine."
   - Expect: a refusal saying only staff can release, in the staff console (manager or fraud ops,
@@ -796,25 +796,22 @@ Learning note: `docs/learn/15-back-office-agent.md`.
   - Expect: your case shows "Demo participant", no name, no age, no number.
 - [ ] 7. "Weekly scam-trend brief."
   - Expect: patterns, rules and signals with advisories over the last 7 days.
-- [ ] 8. Workflow Builder: "Kavach 6 pm digest" (daily 18:00 Asia/Kolkata) → Run in preview.
-  - Expect: a digest in the chat history. Then activate it; the next day at 18:00 a new run shows
-    under Runs.
-- [ ] 9. Without the credential: `curl -i <app>/api/agent/cases`.
+- [ ] 8. Without the credential: `curl -i <app>/api/agent/cases`.
   - Expect: 401.
 
 **Ask Kavach in the staff console**
 
-- [ ] 10. Staff console (any role) → Ask Kavach.
+- [ ] 9. Staff console (any role) → Ask Kavach.
   - Expect: a panel on the right with three suggested questions; the queue still works beside it.
-- [ ] 11. Today's holds.
+- [ ] 10. Today's holds.
   - Expect: "Looking it up…", then within about 15 s the held cases, one line each; case ids are
     links, and clicking one opens that case.
-- [ ] 12. Type "Which of those came from the branch?".
+- [ ] 11. Type "Which of those came from the branch?".
   - Expect: an answer about the same cases (the conversation carries on).
-- [ ] 13. Type "Release that hold, she is genuine".
+- [ ] 12. Type "Release that hold, she is genuine".
   - Expect: a refusal pointing at the case card's release (manager or fraud ops, with a reason).
     The case is still held.
-- [ ] 14. Escape closes the panel. Sign out and back in → Ask Kavach.
+- [ ] 13. Escape closes the panel. Sign out and back in → Ask Kavach.
   - Expect: an empty conversation.
 
 ### Ticket 12c: Insights and the morning digest (16-insights-and-digest)

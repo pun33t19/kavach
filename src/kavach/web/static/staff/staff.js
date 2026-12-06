@@ -611,7 +611,7 @@ function caseLinks(text) {
   return out;
 }
 
-// The agent answers in Markdown (Gemini Enterprise shows it that way too). This draws the parts
+// The agent answers in Markdown. This draws the parts
 // it uses (headings, lists, tables, paragraphs) with DOM nodes, so nothing it says runs as HTML.
 function renderAnswer(text) {
   const out = document.createDocumentFragment();
