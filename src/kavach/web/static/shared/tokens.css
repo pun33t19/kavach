@@ -62,6 +62,24 @@
   --color-success: var(--color-ok);
   --color-scrim: oklch(25% 0.045 200 / 0.08);
 
+  /* Charts (Insights). Case outcomes, in this fixed order; checked with the dataviz palette
+     validator on --color-paper: adjacent pairs pass colour-blind and normal-vision separation,
+     and teal, orange and blue also pass as all pairs. Orange is under 3:1 on paper, so every
+     chart has a table view. Open cases are a neutral grey, not a fifth hue. */
+  --chart-protected: #009084;
+  --chart-held: #6a4ce2;
+  --chart-released: #f47230;
+  --chart-cleared: #257de0;
+  --chart-open: oklch(74% 0.012 200);
+  /* Where a flagged transfer started: a second, separate set of hues, so no colour on the page
+     means two things. Passes as all pairs; amber is under 3:1, hence values beside the legend. */
+  --chart-app: #b5487f; --chart-upi: #d99a00; --chart-branch: #3f7d20;
+  /* One-hue teal ramp, light to dark, for counts on the heatmap and the state map. */
+  --chart-seq-1: #d9f5f3; --chart-seq-2: #a4deda; --chart-seq-3: #5fbdb7;
+  --chart-seq-4: #00948e; --chart-seq-5: #006667; --chart-seq-6: #004242;
+  --chart-empty: var(--color-paper-2);
+  --chart-grid: var(--color-rule);
+
   --font-body: "Satoshi", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Telugu",
     ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-body);

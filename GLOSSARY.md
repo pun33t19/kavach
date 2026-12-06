@@ -40,3 +40,5 @@ Use these terms exactly in code, tickets, tests and docs.
 | **Voice agent** | The ADK live agent that talks to the customer during a Kavach check. | bot |
 | **Risk Specialist** | The separate ADK agent, served over A2A, that produces risk assessments. | risk model |
 | **Back-office agent** | The ADK agent on Agent Runtime, registered in the Gemini Enterprise app, that answers fraud-team questions and writes digests. | orchestrator (deck term) |
+| **Morning digest** | Yesterday's numbers, counted by code, with a few sentences by the back-office agent. Cloud Scheduler makes one at 9:00 India time; staff can make one on the Insights page. | daily report |
+| **Synthetic history** | The two years of invented closed cases (`history_cases`) behind the Insights charts. Never read by the case queue, the rules or the agent. | historical data, past cases |

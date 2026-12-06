@@ -14,6 +14,7 @@ def make_settings(tmp_path, **overrides) -> Settings:
         "db_path": str(tmp_path / "kavach.db"),
         "signing_key": TEST_SIGNING_KEY,
         "demo_staff_password": STAFF_PASSWORD,
+        "synthetic_history": False,  # tests/test_insights.py turns it on
     }
     return Settings(_env_file=None, **(defaults | overrides))
 

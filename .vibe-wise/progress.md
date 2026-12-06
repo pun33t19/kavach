@@ -277,3 +277,22 @@
   IAM grant was blocked by the auto-mode guard; the learner runs gcp-setup.sh, then deploy.sh.
 - Concepts to quiz later: what a span and a trace are; how `traceparent` joins two services; why
   observability data is also personal data.
+
+## Insights and the morning digest (ticket #12 follow-up, 6 Dec 2026)
+- The learner asked for a daily digest and an Insights UI with statistics by week, month and
+  year: graphs, hotspots, pie charts and animation. Learner's decisions: seed synthetic history;
+  the digest as a card in the console; "the agent writes, code counts"; hotspots as a day × hour
+  heatmap, a branch and city ranking, and an India map by state. The AI used a tile map (no map
+  file download without permission).
+- The AI chose and records here for review:
+  - KPIs compare complete days only;
+  - Cloud Scheduler at 9:00 IST with an OIDC token checked in the app;
+  - the `synthetic_history` setting, off in tests;
+  - live cases counted at the demo branch;
+  - chart palettes validated with the dataviz script; the first palette failed and was re-picked.
+- Verified: 380 tests pass. Headless Chrome at 1280, 1024, 768 and 390 wide: no overflow and no
+  console errors; tooltips, keyboard, filters, table views and Generate now all work. Generate now
+  was tested against the deployed agent. Learning note 16.
+- Not yet live: the learner runs scripts/schedule-digest.sh and deploys.
+- Concepts to quiz later: fair comparisons (complete days); OIDC audience and email checks; why
+  the agent gets formatted facts; one colour, one meaning.

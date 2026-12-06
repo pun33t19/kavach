@@ -128,6 +128,12 @@ class Settings(BaseSettings):
     # projects/<project>/locations/<region>/reasoningEngines/<id>. Empty = the chat is off.
     back_office_agent: str = ""
     back_office_agent_timeout_seconds: float = Field(default=90, ge=5, le=300)
+    # The morning digest (Cloud Scheduler): the service account whose identity token may trigger it.
+    # Empty = the job route is off (staff can still make a digest from the Insights page).
+    scheduler_service_account: str = ""
+    # Two years of invented closed cases for the Insights charts (bank/history.py). Tests turn it
+    # off unless they need it: seeding takes about 0.1 s per fresh database.
+    synthetic_history: bool = True
 
     # Tracing (ticket 11): "" off, "console" prints spans here, "cloud" sends them to Cloud Trace.
     tracing: Literal["", "console", "cloud"] = ""

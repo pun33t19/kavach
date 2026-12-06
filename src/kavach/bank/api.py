@@ -168,5 +168,9 @@ def demo_reset(request: Request, staff: Staff):
     settings = settings_of(request)
     if not settings.demo_mode:
         raise HTTPException(status_code=404, detail="Not found")
-    store.reset_db(settings.db_path, request.app.state.staff_password_hash)
+    store.reset_db(
+        settings.db_path,
+        request.app.state.staff_password_hash,
+        synthetic_history=settings.synthetic_history,
+    )
     return {"status": "reset"}

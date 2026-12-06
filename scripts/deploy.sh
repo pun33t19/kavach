@@ -86,6 +86,13 @@ names = [e["name"] for e in json.load(sys.stdin).get("reasoningEngines", [])
 print(names[0] if names else "")' 2>/dev/null || true)"
 if [ -n "$BACK_OFFICE_AGENT" ]; then AGENT_ENV="|KAVACH_BACK_OFFICE_AGENT=$BACK_OFFICE_AGENT"; fi
 
+# Morning digest: once scripts/schedule-digest.sh has made the scheduler's service account, the
+# app accepts that account's identity token on /api/jobs/morning-digest. Without it the route is off.
+SCHEDULER_SA="kavach-scheduler@${PROJECT}.iam.gserviceaccount.com"
+if gcloud iam service-accounts describe "$SCHEDULER_SA" --project "$PROJECT" >/dev/null 2>&1; then
+  AGENT_ENV="$AGENT_ENV|KAVACH_SCHEDULER_SERVICE_ACCOUNT=$SCHEDULER_SA"
+fi
+
 echo "1/4 Building $IMAGE with Cloud Build"
 gcloud builds submit --project "$PROJECT" --region "$REGION" \
   --config cloudbuild.yaml --substitutions "_IMAGE=$IMAGE" .

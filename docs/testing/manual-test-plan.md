@@ -817,6 +817,51 @@ Learning note: `docs/learn/15-back-office-agent.md`.
 - [ ] 14. Escape closes the panel. Sign out and back in → Ask Kavach.
   - Expect: an empty conversation.
 
+### Ticket 12c: Insights and the morning digest (16-insights-and-digest)
+
+Needs: the app running (locally or deployed). For the digest summary, `KAVACH_BACK_OFFICE_AGENT`
+must be set. For the scheduled digest, run `scripts/schedule-digest.sh` once.
+
+- [ ] 1. Staff console → Insights tab.
+  - Expect: "Two years of synthetic history" under the title; the morning digest card; Weeks,
+    Months and Years; six KPI tiles with the teal "Money protected" tile first; then the charts.
+    The numbers count up and the charts animate in once.
+- [ ] 2. Signed out, open `/staff/insights/`.
+  - Expect: "Insights is for bank staff" and a Sign in button, no numbers.
+- [ ] 3. Hover a column in "Outcomes by week".
+  - Expect: a tooltip with the week, the total, and one line per outcome; the other columns dim.
+    Do the same on a donut slice, a state square and the money line (a crosshair and a dot).
+- [ ] 4. Press Tab until the heatmap has focus, then use the arrow keys.
+  - Expect: a dark ring moves cell by cell, and the tooltip reads the day, hour and count.
+- [ ] 5. Click Months, then Years.
+  - Expect: the old charts dim, then redraw. Months: 12 columns and "This month up to yesterday".
+    Years: 3 columns, from 6 Dec 2024.
+- [ ] 6. "Show table" on any chart.
+  - Expect: a table with the same numbers; the button reads "Show chart".
+- [ ] 7. Busiest branches → Cities.
+  - Expect: the ranking switches to cities.
+- [ ] 8. Close an FD in the customer app, then reload Insights.
+  - Expect: "Still open" appears in "Outcomes by week" for the current week, and Andheri West
+    counts it.
+- [ ] 9. Generate now.
+  - Expect: "Writing the digest…", then within about 20 s: yesterday's date, three or four
+    sentences, four figures with "Day before" and "Usual", and "Made by <your name>". The
+    sentences use the same numbers as the figures.
+- [ ] 10. With `KAVACH_BACK_OFFICE_AGENT` unset, Generate now.
+  - Expect: the numbers, and "The back-office agent was not available, so this digest has the
+    numbers only."
+- [ ] 11. Deployed, after `scripts/schedule-digest.sh`: run
+  `gcloud scheduler jobs run kavach-morning-digest --location asia-south1`, then reload Insights.
+  - Expect: "Made by Cloud Scheduler".
+- [ ] 12. `curl -i -X POST <app>/api/jobs/morning-digest` with no token, then with
+  `-H "Authorization: Bearer x"`.
+  - Expect: 401 both times, and no new digest.
+- [ ] 13. Phone (390 wide): Insights.
+  - Expect: no sideways scroll; one card per row; the heatmap labels every 6 hours; the ranking
+    table without its bar column.
+- [ ] 14. Turn on "reduce motion" in the OS, then reload.
+  - Expect: everything appears at once, with no growing, sweeping or counting.
+
 ### Ticket 13: simplification pass, security audit, docs and demo kit
 
 - [ ] Not started yet: nothing to test.
