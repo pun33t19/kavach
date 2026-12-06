@@ -36,12 +36,23 @@ def _keys(request: Request) -> security.Keys:
     return request.app.state.keys
 
 
-def _run(request: Request, fn, *args, **kwargs):
+def run(request: Request, fn, *args, **kwargs):
+    """Run one bank operation in one DB transaction and map BankError to an HTTP error."""
     try:
         with store.connect(_settings(request).db_path) as conn:
             return fn(conn, *args, **kwargs)
     except BankError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+
+
+def client_ip(request: Request) -> str:
+    """The caller's address, for rate limits. On Cloud Run every request arrives from Google's
+    front end (169.254.169.126), which adds the real address as the last X-Forwarded-For entry;
+    a client can only add entries before it, so the last one cannot be faked."""
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.rsplit(",", 1)[-1].strip()
+    return request.client.host if request.client else "unknown"
 
 
 def staff_from_cookies(conn) -> dict | None:
@@ -54,7 +65,7 @@ def staff_from_cookies(conn) -> dict | None:
         or payload.get("role") not in security.STAFF_ROLES
     ):
         return None
-    staff = _run(conn, holds.get_staff, payload.get("sub", ""))
+    staff = run(conn, holds.get_staff, payload.get("sub", ""))
     if staff is None or staff["role"] != payload["role"] or not staff["password_hash"]:
         return None
     return staff
@@ -93,26 +104,26 @@ class ReleaseRequest(BaseModel):
     reason: str = Field(max_length=1000)
 
 
-def _recent_failures(request: Request, username: str) -> list[float]:
+def _recent_failures(request: Request, key: str) -> list[float]:
     failures = request.app.state.login_failures
     cutoff = time.time() - LOGIN_WINDOW_SECONDS
-    failures[username] = [t for t in failures.get(username, []) if t > cutoff]
-    return failures[username]
+    failures[key] = [t for t in failures.get(key, []) if t > cutoff]
+    return failures[key]
 
 
 @router.post("/login")
 def login(body: Login, request: Request, response: Response):
-    staff = _run(request, holds.find_staff_by_username, body.username.strip().lower())
-    if (
-        staff is not None
-        and len(_recent_failures(request, staff["username"])) >= MAX_LOGIN_FAILURES
-    ):
+    staff = run(request, holds.find_staff_by_username, body.username.strip().lower())
+    # Per username and address: the demo usernames are public, so a stranger's wrong passwords
+    # lock out only the stranger, never the real teller or manager.
+    key = f"{staff['username']}@{client_ip(request)}" if staff is not None else ""
+    if staff is not None and len(_recent_failures(request, key)) >= MAX_LOGIN_FAILURES:
         raise HTTPException(status_code=429, detail="Too many failed sign-ins. Try again later.")
     if staff is None or not security.verify_password(body.password, staff["password_hash"]):
-        if staff is not None:  # only known usernames are tracked, so memory stays bounded
-            _recent_failures(request, staff["username"]).append(time.time())
+        if staff is not None:  # only known usernames are tracked
+            _recent_failures(request, key).append(time.time())
         raise HTTPException(status_code=401, detail="Wrong username or password")
-    request.app.state.login_failures.pop(staff["username"], None)
+    request.app.state.login_failures.pop(key, None)
 
     settings = _settings(request)
     max_age = settings.session_hours * 3600
@@ -129,7 +140,7 @@ def login(body: Login, request: Request, response: Response):
         secure=settings.cookie_secure,
         path="/",
     )
-    _run(request, audit, actor=staff | {"type": "staff"}, action="signed_in")
+    run(request, audit, actor=staff | {"type": "staff"}, action="signed_in")
     return holds.public_staff(staff)
 
 
@@ -158,7 +169,7 @@ def cases(staff: Staff, request: Request):
     from kavach.bank.scheduler import maybe_tick  # late import: scheduler imports device routes
 
     maybe_tick(request)
-    return _run(request, holds.list_cases)
+    return run(request, holds.list_cases)
 
 
 FINAL_ALERT_STATES = ("delivered", "read", "failed", "undelivered")
@@ -167,7 +178,7 @@ FINAL_ALERT_STATES = ("delivered", "read", "failed", "undelivered")
 def _alerts_with_fresh_status(request: Request, case_id: str) -> list[dict]:
     """Twilio's delivery status (WhatsApp and SMS) is polled here; Meta pushes it to
     /api/whatsapp/webhook; email has none."""
-    rows = _run(request, protect.alerts_for_case, case_id)
+    rows = run(request, protect.alerts_for_case, case_id)
     for alert in rows:
         sender = sender_named(request, alert["provider"])
         if (
@@ -177,14 +188,14 @@ def _alerts_with_fresh_status(request: Request, case_id: str) -> list[dict]:
             and (alert["status"] not in FINAL_ALERT_STATES)
         ):
             status, error = sender.status(alert["provider_id"])
-            _run(request, protect.set_alert_status, alert["id"], status, error)
+            run(request, protect.set_alert_status, alert["id"], status, error)
             alert["status"], alert["error"] = status, error or alert["error"]
     return rows
 
 
 @router.get("/cases/{case_id}")
 def case(case_id: str, staff: Staff, request: Request):
-    result = _run(request, holds.get_case, case_id)
+    result = run(request, holds.get_case, case_id)
     result["alerts"] = _alerts_with_fresh_status(request, case_id)
     return result
 
@@ -216,7 +227,7 @@ def _send(
         sent_by=staff["id"],
         fields=fields,
     )
-    _run(
+    run(
         request,
         audit,
         actor=staff | {"type": "staff"},
@@ -244,13 +255,13 @@ class Observation(BaseModel):
 @router.post("/cases/{case_id}/observations", status_code=201)
 def observe(case_id: str, body: Observation, staff: Staff, request: Request):
     """The teller saw the customer on a phone call at the counter (ticket #7)."""
-    _run(request, checks.observe_on_call, staff=staff, case_id=case_id)
-    return _run(request, holds.get_case, case_id)
+    run(request, checks.observe_on_call, staff=staff, case_id=case_id)
+    return run(request, holds.get_case, case_id)
 
 
 @router.post("/cases/{case_id}/alert-contact", status_code=201)
 def alert_contact(case_id: str, staff: Staff, request: Request):
-    facts = _run(request, protect.contact_alert_facts, case_id)
+    facts = run(request, protect.contact_alert_facts, case_id)
     body = alerts.trusted_contact_text(
         facts["language"],
         customer=facts["customer"],
@@ -287,7 +298,7 @@ def _public_packet(packet: dict) -> dict:
 
 @router.get("/cases/{case_id}/packet")
 def get_packet(case_id: str, staff: Staff, request: Request):
-    return _public_packet(_run(request, protect.packet, case_id))
+    return _public_packet(run(request, protect.packet, case_id))
 
 
 class PacketSend(BaseModel):
@@ -296,7 +307,7 @@ class PacketSend(BaseModel):
 
 @router.post("/cases/{case_id}/packet/send", status_code=201)
 def send_packet(case_id: str, body: PacketSend, staff: Staff, request: Request):
-    packet = _run(request, protect.packet, case_id)
+    packet = run(request, protect.packet, case_id)
     who = "contact" if body.to == "contact" else "customer"
     phone, email = packet[f"{who}_phone"], packet[f"{who}_email"]
     if not phone and not email:
@@ -325,7 +336,7 @@ def send_packet(case_id: str, body: PacketSend, staff: Staff, request: Request):
 @router.post("/cases/{case_id}/tokens", status_code=201)
 def mint_token(case_id: str, body: TokenRequest, staff: Staff, request: Request):
     ttl = _settings(request).confirmation_token_seconds
-    token = _run(
+    token = run(
         request,
         holds.mint_token,
         staff=staff,
@@ -339,7 +350,7 @@ def mint_token(case_id: str, body: TokenRequest, staff: Staff, request: Request)
 
 @router.post("/cases/{case_id}/hold")
 def hold(case_id: str, body: HoldRequest, staff: Staff, request: Request):
-    return _run(
+    return run(
         request,
         holds.place_hold,
         staff=staff,
@@ -351,7 +362,7 @@ def hold(case_id: str, body: HoldRequest, staff: Staff, request: Request):
 
 @router.post("/cases/{case_id}/release")
 def release(case_id: str, body: ReleaseRequest, staff: Staff, request: Request):
-    return _run(
+    return run(
         request,
         holds.release_hold,
         staff=staff,
@@ -364,7 +375,7 @@ def release(case_id: str, body: ReleaseRequest, staff: Staff, request: Request):
 
 @router.post("/cases/{case_id}/ack-clear")
 def ack_clear(case_id: str, body: AckRequest, staff: Staff, request: Request):
-    return _run(
+    return run(
         request,
         holds.acknowledge_clear,
         staff=staff,
@@ -386,8 +397,8 @@ async def assess_risk(body: RiskAssessRequest, staff: Staff, request: Request):
     client."""
     transfer, language = {}, body.language or "hinglish"
     if body.transfer_id:
-        t = _run(request, get_transfer, body.transfer_id)
-        customer = _run(request, get_customer, t["customer_id"])
+        t = run(request, get_transfer, body.transfer_id)
+        customer = run(request, get_customer, t["customer_id"])
         transfer = {k: t[k] for k in ("kind", "entry_point", "amount", "flag_reasons")}
         language = body.language or customer["language"]
     assessment_request = AssessmentRequest(
@@ -421,5 +432,5 @@ async def ask_assistant(body: AssistantQuestion, staff: Staff, request: Request)
         raise HTTPException(
             status_code=502, detail="Ask Kavach is not available right now. Try again in a minute."
         ) from exc
-    _run(request, audit, actor=staff, action="assistant_asked", detail={"tools": answer["tools"]})
+    run(request, audit, actor=staff, action="assistant_asked", detail={"tools": answer["tools"]})
     return answer

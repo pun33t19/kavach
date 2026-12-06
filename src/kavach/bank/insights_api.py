@@ -3,7 +3,8 @@
 GET  /api/staff/insights?period=weeks|months|years   any signed-in staff member
 GET  /api/staff/digest                                the latest morning digest (or null)
 POST /api/staff/digest                                make yesterday's digest now (audited)
-POST /api/jobs/morning-digest                         Cloud Scheduler, 9:00 India time
+POST /api/jobs/morning-digest                         Cloud Scheduler, 9:00 India time; also
+                                                      deletes participants whose 24 hours are up
 
 Everything here reads and counts; nothing touches a transfer, a case or a hold. The job route takes
 only a Google-signed identity token for the configured scheduler service account, with the
@@ -15,7 +16,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from kavach.bank import digest, insights, store
+from kavach.bank import digest, insights, protect, store
 from kavach.bank.service import audit
 from kavach.bank.staff_api import Staff
 from kavach.config import Settings
@@ -89,4 +90,6 @@ async def scheduled_digest(request: Request):
         raise HTTPException(status_code=401, detail="Invalid identity token") from exc
     if claims.get("email") != account or not claims.get("email_verified"):
         raise HTTPException(status_code=403, detail="Not the scheduler")
+    # Deletion normally rides on polling; this daily run covers quiet days (invariant 6).
+    _db(request, protect.purge_participants)
     return await _make(request, SCHEDULER)

@@ -13,10 +13,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from kavach import alerts, push
-from kavach.bank import devices, protect, security, store
+from kavach.bank import devices, protect, security
 from kavach.bank.delivery import deliver
-from kavach.bank.service import BankError, get_customer, statement
-from kavach.bank.staff_api import Staff
+from kavach.bank.service import get_customer, statement
+from kavach.bank.staff_api import Staff, client_ip, run
 from kavach.config import Settings
 
 router = APIRouter(prefix="/api")
@@ -29,20 +29,12 @@ def _settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def _run(request: Request, fn, *args, **kwargs):
-    try:
-        with store.connect(_settings(request).db_path) as conn:
-            return fn(conn, *args, **kwargs)
-    except BankError as exc:
-        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
-
-
 def _device_from_cookie(request: Request) -> dict | None:
     raw = request.cookies.get(DEVICE_COOKIE)
     payload = security.unsign(raw, request.app.state.keys.device) if raw else None
     if payload is None or payload.get("typ") != "device":
         return None
-    device = _run(request, devices.get_device, payload.get("sub", ""))
+    device = run(request, devices.get_device, payload.get("sub", ""))
     if device is None or device["customer_id"] != payload.get("cus"):
         return None  # removed, replaced by a newer device, or cleared by the demo panel
     return device
@@ -68,13 +60,13 @@ def _label(request: Request) -> str:
 
 
 def _customer_summary(request: Request, customer_id: str) -> dict:
-    customer = _run(request, get_customer, customer_id)
+    customer = run(request, get_customer, customer_id)
     return {k: customer[k] for k in ("id", "name", "language")}
 
 
 def ring_customer(request: Request, customer_id: str, transfer_id: str) -> dict:
     """Start a bank call and push it to the customer's registered devices that allow alerts."""
-    call, targets, language = _run(
+    call, targets, language = run(
         request, devices.ring, customer_id=customer_id, transfer_id=transfer_id
     )
     sender: push.Sender | None = request.app.state.push_sender
@@ -95,7 +87,7 @@ def ring_customer(request: Request, customer_id: str, transfer_id: str) -> dict:
             elif result == "gone":
                 gone.append(device_id)
     for device_id in gone:  # the push service says this subscription no longer exists
-        _run(request, devices.save_subscription, device_id, None)
+        run(request, devices.save_subscription, device_id, None)
     return {"call": call, "devices_with_alerts": len(targets), "delivered": delivered}
 
 
@@ -174,14 +166,14 @@ def _public(result: dict) -> dict:
 
 @router.post("/devices/start")
 def start(body: StartRegistration, request: Request):
-    result = _run(request, devices.start_registration, body.customer_id, request.app.state.keys.otp)
+    result = run(request, devices.start_registration, body.customer_id, request.app.state.keys.otp)
     sent = _send_code(request, result, body.customer_id)
     return _public(result) | {"sent": sent}
 
 
 @router.post("/devices/verify")
 def verify(body: VerifyRegistration, request: Request, response: Response):
-    device, message, status = _run(
+    device, message, status = run(
         request,
         devices.verify_registration,
         body.customer_id,
@@ -224,20 +216,20 @@ def me(request: Request):
 
 @router.delete("/devices/me")
 def unregister(device: Device, request: Request, response: Response):
-    _run(request, devices.remove_device, device["id"])
+    run(request, devices.remove_device, device["id"])
     response.delete_cookie(DEVICE_COOKIE, path="/")
     return {"status": "removed"}
 
 
 @router.put("/devices/me/push")
 def save_push(body: PushSubscription, device: Device, request: Request):
-    _run(request, devices.save_subscription, device["id"], body.model_dump())
+    run(request, devices.save_subscription, device["id"], body.model_dump())
     return {"alerts": True}
 
 
 @router.delete("/devices/me/push")
 def delete_push(device: Device, request: Request):
-    _run(request, devices.save_subscription, device["id"], None)
+    run(request, devices.save_subscription, device["id"], None)
     return {"alerts": False}
 
 
@@ -246,13 +238,13 @@ def my_calls(device: Device, request: Request):
     from kavach.bank.scheduler import maybe_tick  # late import: the scheduler imports this module
 
     maybe_tick(request)
-    return _run(request, devices.ringing_calls, device["customer_id"])
+    return run(request, devices.ringing_calls, device["customer_id"])
 
 
 @router.get("/devices/me/statement")
 def my_statement(device: Device, request: Request):
     """The account statement of the customer this phone is registered to, and nobody else's."""
-    return _run(request, statement, device["customer_id"])
+    return run(request, statement, device["customer_id"])
 
 
 # --- Join the demo as yourself (invariant 6: consent, masked, deleted after 24 h) ---------------
@@ -348,13 +340,12 @@ def join(body: Participant, request: Request):
     if body.phone == body.contact_phone and not _settings(request).demo_mode:
         # Demo mode lets one phone play both roles (test WhatsApp senders reach few phones).
         raise HTTPException(status_code=422, detail="The trusted contact needs a different number")
-    client = request.client.host if request.client else "unknown"
-    if _rate_limited(request, f"ip:{client}", JOIN_LIMIT_PER_IP) or _rate_limited(
+    if _rate_limited(request, f"ip:{client_ip(request)}", JOIN_LIMIT_PER_IP) or _rate_limited(
         request, f"n:{body.phone}", JOIN_LIMIT_PER_NUMBER
     ):
         raise HTTPException(status_code=429, detail="Too many attempts. Try again later.")
     settings = _settings(request)
-    customer_id = _run(
+    customer_id = run(
         request,
         protect.create_participant,
         name=body.name.strip(),
@@ -368,14 +359,14 @@ def join(body: Participant, request: Request):
         contact_email=body.contact_email,
         relation_to_contact=body.relation_to_contact,
     )
-    result = _run(request, devices.start_registration, customer_id, request.app.state.keys.otp)
+    result = run(request, devices.start_registration, customer_id, request.app.state.keys.otp)
     sent = _send_code(request, result, customer_id)
     return {"customer_id": customer_id} | _public(result) | {"sent": sent}
 
 
 @router.post("/calls/{call_id}/answer")
 def answer(call_id: str, body: CallAnswer, device: Device, request: Request):
-    return _run(request, devices.answer_call, call_id=call_id, device=device, answer=body.answer)
+    return run(request, devices.answer_call, call_id=call_id, device=device, answer=body.answer)
 
 
 # --- Staff demo routes -------------------------------------------------------------------------
@@ -389,13 +380,13 @@ def _demo_only(request: Request) -> None:
 @router.get("/demo/sms")
 def sms_inbox(staff: Staff, request: Request):
     _demo_only(request)
-    return _run(request, devices.list_sms)
+    return run(request, devices.list_sms)
 
 
 @router.post("/demo/call")
 def call_now(body: RingRequest, staff: Staff, request: Request):
     _demo_only(request)
-    transfer_id = _run(request, devices.latest_paused_transfer, body.customer_id)
+    transfer_id = run(request, devices.latest_paused_transfer, body.customer_id)
     return ring_customer(request, body.customer_id, transfer_id)
 
 
@@ -403,10 +394,10 @@ def call_now(body: RingRequest, staff: Staff, request: Request):
 def demo_alerts(staff: Staff, request: Request):
     _demo_only(request)
     providers = [s.name for s in request.app.state.senders]
-    return {"providers": providers, "alerts": _run(request, protect.recent_alerts)}
+    return {"providers": providers, "alerts": run(request, protect.recent_alerts)}
 
 
 @router.delete("/demo/devices")
 def clear(staff: Staff, request: Request):
     _demo_only(request)
-    return {"removed": _run(request, devices.clear_devices)}
+    return {"removed": run(request, devices.clear_devices)}

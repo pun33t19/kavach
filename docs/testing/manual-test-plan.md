@@ -859,9 +859,23 @@ must be set. For the scheduled digest, run `scripts/schedule-digest.sh` once.
 - [ ] 14. Turn on "reduce motion" in the OS, then reload.
   - Expect: everything appears at once, with no growing, sweeping or counting.
 
-### Ticket 13: simplification pass, security audit, docs and demo kit
+### Ticket 13: simplification pass and security audit (17-audit-and-simplify)
 
-- [ ] Not started yet: nothing to test.
+Run these on the deployed app (`$APP` is its URL), after the next deploy.
+
+- [ ] 1. Join the demo as yourself from your phone, then from a laptop on another network.
+  - Expect: both work. Before this fix, all visitors shared one limit of 10 joins per hour.
+- [ ] 2. Look at the customer id the join returns (the network tab, `customer_id`).
+  - Expect: `J-` followed by 16 hex digits, not 6.
+- [ ] 3. Run `curl -s -o /dev/null -w "%{http_code}\n" $APP/api/customers/J-000000`.
+  - Expect: 404.
+- [ ] 4. From one network, sign in as `manager` with a wrong password five times, then with the
+  right one. Then sign in with the right password from a different network (for example, phone
+  data instead of Wi-Fi).
+  - Expect: the first network gets "Too many failed sign-ins"; the second signs in.
+- [ ] 5. Run `gcloud scheduler jobs run kavach-morning-digest --location asia-south1`.
+  - Expect: a new digest card made by Cloud Scheduler. The same run deletes every participant
+    whose 24 hours are up, even if nobody used the demo that day.
 
 ---
 

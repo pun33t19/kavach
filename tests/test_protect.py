@@ -352,6 +352,22 @@ def test_joining_is_rate_limited_per_number(client, whatsapp):
     assert client.post("/api/participants", json=join_body()).status_code == 429
 
 
+def test_join_limit_counts_the_address_cloud_run_adds(client, whatsapp):
+    """Cloud Run's front end appends the caller's real address last; anything before it is the
+    client's own text. So one address gets 10 joins, and a faked first entry does not dodge that."""
+
+    def join(i, forwarded):
+        body = join_body(phone=f"+9198765{i:05d}")
+        return client.post("/api/participants", json=body, headers={"X-Forwarded-For": forwarded})
+
+    first = join(0, "203.0.113.5")
+    assert re.fullmatch(r"J-[0-9a-f]{16}", first.json()["customer_id"])  # 64 bits: unguessable
+    for i in range(1, 10):
+        assert join(i, f"10.0.0.{i}, 203.0.113.5").status_code == 201
+    assert join(10, "10.9.9.9, 203.0.113.5").status_code == 429
+    assert join(11, "203.0.113.5, 198.51.100.7").status_code == 201  # someone else, not limited
+
+
 def test_participants_are_deleted_after_24_hours(app, client, whatsapp, staff_client, monkeypatch):
     monkeypatch.setattr(scheduler, "MIN_GAP_SECONDS", 0)
     cid = client.post("/api/participants", json=join_body()).json()["customer_id"]

@@ -276,7 +276,8 @@ def create_participant(
     contact_email: str | None = None,
     relation_to_contact: str | None = None,
 ) -> str:
-    customer_id = f"J-{uuid.uuid4().hex[:6]}"
+    # 64 random bits: public customer routes take this id without a sign-in, so it must be secret.
+    customer_id = f"J-{uuid.uuid4().hex[:16]}"
     at = now()
     conn.execute(
         "INSERT INTO customers (id, name, age, language, phone, usual_max_transfer,"
