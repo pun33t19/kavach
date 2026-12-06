@@ -139,7 +139,7 @@ sequenceDiagram
   C->>A: Close FD of ₹4,00,000
   A->>A: Rules fire: transfer paused, check created
   A-->>C: In-app call rings (Web Push, full screen)
-  C->>L: Answers; consent line, then calm questions
+  C->>L: Answers. Consent line, then calm questions
   loop After each customer answer
     A->>A: Model Armor screens the turn
     A->>R: Transcript so far
