@@ -626,22 +626,31 @@ function countUp(node, to, format, animated) {
   requestAnimationFrame(step);
 }
 
-function change(kpi, previousLabel) {
+// Rates and medians compare directly. Counts and money, while this period is still running, show
+// as a share of the whole last period: a part-week against a full week is neither good nor bad.
+const SHARE_KEYS = new Set(["money_protected", "scams_stopped", "flagged", "genuine_cleared"]);
+function change(kpi, comparison) {
   const { value, previous, key, rise_is_good: good } = kpi;
-  if (value === null || previous === null) return { text: `Nothing to compare with ${previousLabel}`, tone: "flat" };
+  const label = comparison.previous;
+  const format = KPI_FORMAT[key];
+  if (value === null || previous === null) return { text: `Nothing to compare with ${label}`, tone: "flat" };
+  if (comparison.partial && SHARE_KEYS.has(key)) {
+    const text = previous ? `${percent(value / previous)} of ${label}'s total (${format(previous)})` : `None ${label}`;
+    return { text, tone: "flat" };
+  }
   const diff = value - previous;
   let text;
   if (key === "false_alarm_rate") {
     const points = Math.round(diff * 100);
-    text = points ? `${Math.abs(points)} points ${points > 0 ? "higher" : "lower"} than ${previousLabel}` : `The same as ${previousLabel}`;
+    text = points ? `${Math.abs(points)} points ${points > 0 ? "higher" : "lower"} than ${label}` : `The same as ${label}`;
   } else if (!previous) {
-    text = diff ? `Up from none ${previousLabel}` : `The same as ${previousLabel}`;
+    text = diff ? `Up from none ${label}` : `The same as ${label}`;
   } else {
     const pct = Math.round((diff / previous) * 100);
-    text = pct ? `${Math.abs(pct)}% ${pct > 0 ? "more" : "less"} than ${previousLabel}` : `About the same as ${previousLabel}`;
+    text = pct ? `${Math.abs(pct)}% ${pct > 0 ? "more" : "less"} than ${label}` : `About the same as ${label}`;
   }
   const tone = good === null || diff === 0 ? "flat" : diff > 0 === good ? "good" : "bad";
-  return { text: `${text} (${KPI_FORMAT[key](previous)})`, tone };
+  return { text: `${text} (${format(previous)})`, tone };
 }
 
 function spark(values, hero) {
@@ -665,7 +674,7 @@ function drawKpis(kpis, comparison, animated) {
     ...kpis.map((kpi, i) => {
       const hero = i === 0;
       const value = h("p", { class: "kpi-value" });
-      const { text, tone } = change(kpi, comparison.previous);
+      const { text, tone } = change(kpi, comparison);
       const tile = h(
         "article",
         { class: hero ? "kpi kpi-hero" : "kpi" },

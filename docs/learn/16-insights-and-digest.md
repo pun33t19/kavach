@@ -59,11 +59,17 @@ history" at the top.
 and live cases into one list of rows, then builds every number the page shows. The tests check
 that every chart adds up to the same total.
 
-**3. Fair comparisons.** "This week" on a Wednesday has two complete days (Monday and Tuesday);
-today is still running. So the KPIs compare **complete days only**: Monday and Tuesday this week
-against Monday and Tuesday last week. A whole last week against two days this week would always
-look like a drop. On the first day of a week, month or year there is no complete day yet, so the
-page compares the last whole period with the one before it.
+**3. Comparisons: this period so far against all of the last one (your choice).** On a
+Wednesday, "this week" means Monday and Tuesday, because today is still running. These are compared
+with the whole of last week, Monday to Sunday:
+
+- **Counts and money** show as a share of last week's total, for example "56% of last week's total
+  (59)". They have no red or green: two days against seven is neither good nor bad.
+- **Rates and medians** compare directly, coloured by whether the change is good. These are the
+  share of genuine customers held and the time to a decision.
+
+On the first day of a week, month or year nothing is complete yet. So the page compares last week
+with the whole week before it.
 
 **4. The model proposes, code decides, again.** `insights.day_numbers` counts yesterday. Code then
 formats those numbers into plain lines (`digest.facts`), for example "Money protected: ₹24,30,500
@@ -117,7 +123,7 @@ Anyone else gets 401 or 403. With no account configured, the route returns 404.
 1. `uv run pytest tests/test_insights.py`: 21 tests, covering:
    - history determinism and isolation;
    - totals;
-   - complete-day comparisons;
+   - comparisons against all of the last period;
    - the digest with and without the agent;
    - every refusal on the job route.
 2. Locally: `uv run kavach`, sign in on `/staff/`, open the Insights tab, then:

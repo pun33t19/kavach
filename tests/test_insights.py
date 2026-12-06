@@ -115,24 +115,32 @@ def test_live_cases_count_in_the_demo_branch(app, client, staff_client):
     assert data["branches"][0]["name"] == insights.DEMO_BRANCH[0]
 
 
-def test_kpis_compare_complete_days_only(db_path):
+def test_kpis_compare_this_week_so_far_with_all_of_last_week(db_path):
     with store.connect(db_path) as conn:
         add_case(conn, ist(2026, 12, 1))  # Tuesday this week
         add_case(conn, ist(2026, 12, 1, 15))
         add_case(conn, ist(2026, 12, 2, 9))  # today: in the chart, not in the comparison
-        add_case(conn, ist(2026, 11, 24))  # Tuesday last week
-        add_case(conn, ist(2026, 11, 25))  # Wednesday last week: past the matching days
+        add_case(conn, ist(2026, 11, 24))  # last week: Tuesday, Wednesday and Sunday all count
+        add_case(conn, ist(2026, 11, 25))
+        add_case(conn, ist(2026, 11, 29, 20))
+        add_case(conn, ist(2026, 11, 17))  # the week before: only for Monday's comparison
         wednesday = insights.insights(conn, "weeks", at=ist(2026, 12, 2, 10))
         monday = insights.insights(conn, "weeks", at=ist(2026, 11, 30, 10))
     kpi = {k["key"]: k for k in wednesday["kpis"]}
-    assert wednesday["comparison"]["current"] == "This week up to yesterday"
-    assert (kpi["scams_stopped"]["value"], kpi["scams_stopped"]["previous"]) == (2, 1)
+    assert wednesday["comparison"] == {
+        "current": "This week up to yesterday", "previous": "last week", "partial": True,
+    }  # fmt: skip
+    assert (kpi["scams_stopped"]["value"], kpi["scams_stopped"]["previous"]) == (2, 3)
     assert wednesday["series"][-1]["protected"] == 3
-    assert wednesday["heatmap"]["counts"][1][11] == 2  # Tuesday 11:00 (this week and last)
-    # On a Monday no day of the week is complete yet, so last week is compared with the one before.
+    assert wednesday["heatmap"]["counts"][1][11] == 3  # Tuesdays at 11:00
+    # On a Monday nothing this week is complete, so last week is compared with the week before.
     kpi = {k["key"]: k for k in monday["kpis"]}
-    assert monday["comparison"]["current"] == "Last week"
-    assert (kpi["scams_stopped"]["value"], kpi["scams_stopped"]["previous"]) == (2, 0)
+    assert monday["comparison"] == {
+        "current": "Last week",
+        "previous": "the week before",
+        "partial": False,
+    }
+    assert (kpi["scams_stopped"]["value"], kpi["scams_stopped"]["previous"]) == (3, 1)
 
 
 def test_day_numbers_compare_with_the_day_before_and_the_usual(db_path):

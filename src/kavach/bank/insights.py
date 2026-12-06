@@ -154,30 +154,29 @@ def insights(conn: sqlite3.Connection, period: str, at: datetime | None = None) 
         counts = {o: outcomes.get(o, 0) for o in OUTCOMES}
         series.append({"label": label, "start": start.isoformat(), **measures(cases), **counts})
 
-    # KPIs compare complete days: history ends yesterday and today is the live demo, so a stretch
-    # that included today on one side only would mislead. On a period's first day there is no
-    # complete day yet, so the last whole period is compared with the one before it.
+    # KPIs: this period up to yesterday against ALL of the last period (the learner's choice).
+    # Today is left out because it is still running. Counts and money then show as a share of last
+    # period's total; rates and medians compare directly. On a period's first day nothing is
+    # complete yet, so the last whole period is compared with the whole one before it.
     word = {"weeks": "week", "months": "month", "years": "year"}[period]
 
-    def back(d: date) -> date:  # the same moment one period earlier
+    def before(start: date) -> date:  # the start of the period before the one starting at `start`
         if period == "weeks":
-            return d - timedelta(weeks=1)
+            return start - timedelta(weeks=1)
         if period == "months":
-            return _month_start(d, 1) + timedelta(days=d.day - 1)
-        return d.replace(year=d.year - 1)
+            return _month_start(start, 1)
+        return start.replace(year=start.year - 1)
 
     current_start = buckets[-1][1]
-    if today > current_start:
+    partial = today > current_start
+    if partial:
         span = (current_start, today)
-        comparison = {
-            "current": f"This {word} up to yesterday",
-            "previous": f"the same days last {word}",
-        }
+        comparison = {"current": f"This {word} up to yesterday", "previous": f"last {word}"}
     else:
-        span = (back(current_start), current_start)
+        span = (before(current_start), current_start)
         comparison = {"current": f"Last {word}", "previous": f"the {word} before"}
-    earlier_start = back(span[0])
-    earlier_end = min(earlier_start + (span[1] - span[0]), span[0])  # March against all of Feb
+    comparison["partial"] = partial
+    earlier_start, earlier_end = before(span[0]), span[0]
     pool = _rows(conn, _at(earlier_start))
 
     def within(a: date, b: date) -> list[dict]:

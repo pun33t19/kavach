@@ -285,7 +285,9 @@
   heatmap, a branch and city ranking, and an India map by state. The AI used a tile map (no map
   file download without permission).
 - The AI chose and records here for review:
-  - KPIs compare complete days only;
+  - KPIs compare complete days only. The learner then changed this: compare this period so far
+    with ALL of the last period. Counts are shown as a share of last period's total, in neutral
+    colour; rates and medians compare directly;
   - Cloud Scheduler at 9:00 IST with an OIDC token checked in the app;
   - the `synthetic_history` setting, off in tests;
   - live cases counted at the demo branch;
