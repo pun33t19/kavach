@@ -1,0 +1,85 @@
+<!-- title: Architecture on Google Cloud -->
+<!-- eyebrow: 04 · The system -->
+<!-- lede: Two Cloud Run services in Mumbai (asia-south1), two Gemini models, an agent on Agent Runtime, and the Google Cloud services that keep it safe and observable. The browser never holds a Google credential. -->
+
+<div class="embed" data-scene="2" data-base=""><iframe title="Animated scene: the architecture" loading="lazy"></iframe><button class="replay" type="button">Replay</button></div>
+<p class="src" style="margin-top:10px">The architecture scene from the demo video, live in the page.</p>
+
+<h2 id="the-diagram">The diagram</h2>
+<pre class="mermaid">flowchart TB
+  PWA["Customer app (PWA)&lt;br/&gt;pause screen, in-app call, tap check"]
+  Tablet["Branch tablet&lt;br/&gt;counter check"]
+  Staff["Staff console&lt;br/&gt;cases, holds, Ask Kavach, Insights"]
+  Sched["Cloud Scheduler&lt;br/&gt;9:00 morning digest"]
+  App["kavach-app on Cloud Run, asia-south1&lt;br/&gt;mock core banking + rules · voice gateway (ADK run_live)&lt;br/&gt;staff and agent APIs · SQLite"]
+  Live["Gemini Live&lt;br/&gt;gemini-3.8-live"]
+  Armor["Model Armor&lt;br/&gt;screens every turn"]
+  Risk["kavach-risk on Cloud Run (private)&lt;br/&gt;ADK Risk Specialist + citation guard"]
+  BO["Agent Runtime, us-central1&lt;br/&gt;back-office agent, 4 read-only tools"]
+  Flash["Gemini Flash&lt;br/&gt;gemini-3.8-flash"]
+  Ops["Secret Manager · Cloud Trace"]
+  PWA -- "WebSocket audio" --&gt; App
+  Tablet -- "WebSocket audio" --&gt; App
+  Staff -- "HTTPS, signed session" --&gt; App
+  Sched -- "OIDC identity token" --&gt; App
+  App -- "Live API" --&gt; Live
+  App -- "screen" --&gt; Armor
+  App -- "A2A + identity token" --&gt; Risk
+  App -- "streamQuery (reads back via GET /api/agent)" --&gt; BO
+  Risk --&gt; Flash
+  BO --&gt; Flash
+  App -.-&gt; Ops
+  classDef app fill:#e3f3ec,stroke:#0b5d4b,color:#0c1b2a
+  classDef google fill:#e8f0fe,stroke:#1a73e8,color:#0c1b2a
+  class App,Risk app
+  class Live,Flash,Armor,BO,Sched,Ops google
+</pre>
+
+<h2 id="the-services">The services</h2>
+<div class="table"><table>
+<thead><tr><th>Component</th><th>Runs on</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>kavach-app</strong></td><td>Cloud Run, public, 1 CPU, 1 GiB, one instance, 60-minute request timeout for long calls</td><td>One FastAPI service: the mock core banking system and its rules, the customer app, the staff console, the demo panel, the voice gateway (WebSocket audio to an ADK agent on Gemini Live), and the staff and agent APIs. Data lives in SQLite.</td></tr>
+<tr><td><strong>kavach-risk</strong></td><td>Cloud Run, private (<code>--no-allow-unauthenticated</code>), up to 3 instances</td><td>The Risk Specialist: an ADK agent served over A2A on Gemini Flash, with the citation guard. Only the app's service account may invoke it, with a Google identity token.</td></tr>
+<tr><td><strong>Back-office agent</strong></td><td>Agent Runtime, us-central1</td><td>Answers "Ask Kavach" questions from the fraud team and writes the morning digest's summary. Four read-only tools; nothing else.</td></tr>
+<tr><td><strong>Gemini Live</strong></td><td>Vertex AI, <code>gemini-3.8-live</code>, asia-south1</td><td>Speech in, speech out, in five languages. Native audio, voice activity detection, barge-in, transcripts and tool calls in one session.</td></tr>
+<tr><td><strong>Gemini Flash</strong></td><td>Vertex AI, <code>gemini-3.8-flash</code>, global endpoint</td><td>The Risk Specialist's and back-office agent's model. Thinking budget 0 for speed.</td></tr>
+<tr><td><strong>Model Armor</strong></td><td>Template <code>kavach-screen</code></td><td>Screens every customer turn for prompt injection and jailbreaks before the Risk Specialist sees it. It only reports; Kavach's code decides.</td></tr>
+<tr><td><strong>Cloud Scheduler</strong></td><td>9:00 India time, daily</td><td>Asks the app for the morning digest with an OIDC token from its own service account.</td></tr>
+<tr><td><strong>Secret Manager</strong></td><td></td><td>The signing key, the demo staff password, the agent credential and the messaging keys. Nothing secret is in the image or the repository.</td></tr>
+<tr><td><strong>Cloud Trace</strong></td><td>Telemetry API</td><td>One trace per call, across both services. No prompts or customer words on any span.</td></tr>
+</tbody></table></div>
+
+<h2 id="why-two-agents">Why two agents, not one</h2>
+<p>The voice agent's job is to be warm, patient and quick in a frightened person's language. The Risk Specialist's job is to be strict and cite evidence. Putting both in one prompt makes each worse, and it would give the model that talks to the customer a say in the verdict. Splitting them over A2A means:</p>
+<ul>
+<li>the voice agent never sees the risk level's reasoning, so it can't leak "you're being scammed" to someone with a scammer listening;</li>
+<li>the Risk Specialist is a private service with its own identity, its own model and its own tests, and can be evaluated on transcripts alone (see <a href="evaluation.html#text-eval">the text eval</a>);</li>
+<li>another bank team could call the same specialist from a different front end.</li>
+</ul>
+
+<h2 id="the-voice-path">The voice path</h2>
+<ol>
+<li>The phone opens a WebSocket to <code>/api/voice/{call_id}</code> on kavach-app, authenticated by the device cookie. Audio goes up as 16 kHz PCM from an AudioWorklet.</li>
+<li>The gateway starts an ADK <code>run_live</code> session against Gemini Live, with four tools and the instruction in the customer's language.</li>
+<li>Gemini's audio comes back at 24 kHz and plays through a small queue in the browser. Transcripts of both sides go to the check controller.</li>
+<li>After each customer turn, the controller screens the text with Model Armor, then sends the transcript to kavach-risk over A2A. The answer is checked by the citation guard and turned into a level by code.</li>
+<li>When Gemini calls <code>clear_check</code>, the controller decides the outcome from the verified assessments, and Gemini reads the matching closing line.</li>
+</ol>
+<p>Details are on <a href="voice-agent.html">the voice agent page</a>.</p>
+
+<h2 id="security">Security</h2>
+<ul>
+<li><strong>One service account per service</strong>, least privilege: the app can call Vertex AI, Model Armor, the risk service and its own secrets; the risk service can only call Vertex AI.</li>
+<li><strong>Staff sessions</strong> are signed cookies. Holds and releases need a single-use confirmation token minted for that staff member and that case (<a href="decisions/0002-confirmation-tokens-for-holds.html">ADR 0002</a>).</li>
+<li><strong>The back-office agent</strong> has its own HMAC credential under a separate derived key, accepted only on four GET routes (<a href="decisions/0005-back-office-agent-credential.html">ADR 0005</a>).</li>
+<li><strong>Cloud Scheduler</strong> is accepted only with a Google-signed identity token from the scheduler's own service account.</li>
+<li><strong>The browser</strong> never holds a Google credential. All model calls happen server-side.</li>
+<li><strong>Customer words stay out of logs and traces.</strong> ADK's span content capture is forced off, and a test checks that no customer text lands on a span.</li>
+</ul>
+
+<h2 id="observability">Tracing</h2>
+<p>Each call is one trace: the WebSocket request, the <code>voice_check</code> span (check id, channel, language, outcome), ADK's agent spans, the A2A client and server spans, and the Flash calls with token counts. Cloud Trace shows where the seconds went. The A2A plugin passes the trace id in a <code>traceparent</code> header, so the risk service's spans join the same tree.</p>
+
+<h2 id="data">Data</h2>
+<p>The mock core banking system is SQLite (<a href="decisions/0001-sqlite-for-mock-core-banking.html">ADR 0001</a>): customers, accounts, FDs, payees, transfers, UPI history, checks, cases, holds and the audit log. It is seeded with synthetic customers and about 6,700 synthetic historical cases across 26 branches for the Insights charts. A redeploy resets it, which keeps the demo clean.</p>

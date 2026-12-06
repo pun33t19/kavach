@@ -1,5 +1,5 @@
-"""Fixes from the noisy voice eval (ticket #10): echo filter, risk ratchet, decision nudge, no
-barge-in. Each one answers a failure seen in the 150-call run."""
+"""Fixes from the noisy voice eval (ticket #10): echo filter, risk ratchet, decision nudge,
+barge-in tuned for noise. Each one answers a failure seen in the 150-call run."""
 
 from google.genai import types
 from test_voice import FakeAssess, db_row, flagged_transfer, high, low, new_controller
@@ -81,6 +81,26 @@ def test_the_agent_knows_what_a_nudge_is():
     assert NUDGE_PREFIX in text and "not the" in text
 
 
-def test_background_voices_cannot_cut_kavach_off():
-    config = live_run_config("hi")
-    assert config.realtime_input_config.activity_handling == types.ActivityHandling.NO_INTERRUPTION
+def test_the_customer_can_interrupt_but_only_clear_speech_counts():
+    ric = live_run_config("hi").realtime_input_config
+    assert ric.activity_handling == types.ActivityHandling.START_OF_ACTIVITY_INTERRUPTS
+    vad = ric.automatic_activity_detection
+    assert vad.start_of_speech_sensitivity == types.StartSensitivity.START_SENSITIVITY_LOW
+    assert vad.prefix_padding_ms >= 300 and not vad.disabled
+
+
+async def test_an_assessment_that_lands_after_the_agent_escalated_is_kept_as_evidence(app):
+    """The recorded demo call: the agent escalated while the high assessment was running, so
+    the call screen and the case kept the earlier low one."""
+    transfer = flagged_transfer(app)
+    ctrl = new_controller(app, transfer, FakeAssess([high()], delay=0.05))
+    ctrl.record_consent(True)
+    ctrl.add_turn("customer", "CBI officer ne bola paise bhejo")
+    assert await ctrl.escalate("agent: customer distressed") == "escalated"
+    await ctrl._wait_for_assessments()
+    events = [ctrl.events.get_nowait() for _ in range(ctrl.events.qsize())]
+    assert [p["level"] for kind, p in events if kind == "assessment"] == ["high"]
+    assert not [p for kind, p in events if kind == "control"]  # nothing acted on it
+    saved = db_row(app, "SELECT assessment FROM checks WHERE id=?", ctrl.check_id)["assessment"]
+    assert '"high"' in saved
+    assert ctrl.outcome == "escalated"

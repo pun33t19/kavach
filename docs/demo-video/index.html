@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kavach: video scenes</title>
+<link rel="icon" href="data:,">
+<style>
+/* Animated scenes for the 1:50 demo video. Screen-record each scene (or press A to play all).
+   Keys: Right/Space next, Left previous, R replay, 1-4 jump, A play all, F full screen. */
+:root {
+  --bg: #071228;
+  --surface: #0B1733;
+  --card: #0F1F44;
+  --card-hi: #142A5A;
+  --edge: #22345F;
+  --text: #F4F7FF;
+  --muted: #9FB0D6;
+  --ice: #C9D3E8;
+  --blue: #5E8CF0;      /* outcome: sent to a person (validated pair with --mint) */
+  --mint: #2FB383;      /* outcome: cleared; also read-only flows */
+  --audio: #8DB3FF;     /* voice packets */
+  --amber: #F2B84B;     /* A2A risk assessment */
+  --rose: #E25C6E;      /* alert */
+  --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+body.idle { cursor: none; }
+
+#stage {
+  position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+  transform-origin: center; overflow: hidden;
+  background:
+    radial-gradient(1100px 700px at 85% -10%, #12285A 0%, transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, #0E2047 0%, transparent 60%),
+    var(--bg);
+}
+.brand { position: absolute; right: 96px; top: 64px; display: flex; align-items: center; gap: 12px;
+  font-size: 26px; font-weight: 700; color: var(--ice); z-index: 5; }
+.brand svg { width: 30px; height: 34px; }
+.brand { transition: opacity .5s var(--ease-out); }
+.endcard .brand { opacity: 0; }
+
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .5s var(--ease-out), visibility 0s .5s; }
+.scene.on { opacity: 1; visibility: visible; transition: opacity .5s var(--ease-out); }
+
+.title { position: absolute; left: 96px; top: 58px; font-size: 52px; font-weight: 800; letter-spacing: -0.02em; }
+.abs { position: absolute; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* entrances: transform and opacity only */
+.rise { opacity: 0; transform: translateY(28px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
+.pop  { opacity: 0; transform: scale(.94); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); }
+.fade { opacity: 0; transition: opacity .8s var(--ease-out); }
+.rise.in, .pop.in, .fade.in { opacity: 1; transform: none; }
+
+/* ---------- scene 1: the problem ---------- */
+.s1-label { left: 96px; top: 150px; font-size: 30px; color: var(--muted); }
+.s1-big { left: 90px; top: 200px; font-size: 190px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.s1-big .unit { font-size: 96px; letter-spacing: -0.02em; }
+.s1-cap { left: 100px; top: 440px; font-size: 38px; color: var(--ice); }
+.s1-cases { left: 1230px; top: 230px; }
+.s1-cases .n { font-size: 120px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.s1-cases .l { font-size: 36px; color: var(--ice); margin-top: 14px; }
+.s1-cases .m { font-size: 28px; color: var(--muted); margin-top: 6px; }
+.chain { left: 96px; top: 600px; width: 1728px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px; }
+.step { position: relative; background: var(--card); border: 1px solid var(--edge); border-radius: 22px; padding: 30px 30px 32px; min-height: 250px; }
+.step .k { width: 46px; height: 46px; border-radius: 50%; background: var(--card-hi); border: 1px solid var(--edge);
+  display: grid; place-items: center; font-weight: 800; font-size: 22px; color: var(--ice); margin-bottom: 20px; }
+.step .t { font-size: 30px; font-weight: 700; line-height: 1.2; }
+.step .d { font-size: 24px; color: var(--muted); margin-top: 10px; line-height: 1.35; }
+.step + .step::before { content: ""; position: absolute; left: -46px; top: 50%; width: 36px; height: 2px; background: var(--edge); }
+.step + .step::after { content: ""; position: absolute; left: -16px; top: calc(50% - 6px); border: 7px solid transparent; border-left-color: var(--edge); }
+.step.last { transition: opacity .7s var(--ease-out), transform .7s var(--ease-out), background-color .5s var(--ease-out), border-color .5s var(--ease-out); }
+.step.last .ok, .step.last .no { position: absolute; left: 30px; right: 30px; top: 96px; transition: opacity .45s var(--ease-out), transform .45s var(--ease-out); }
+.step.last .no { opacity: 0; transform: translateY(14px); }
+.step.last.flip { background: #3A1424; border-color: var(--rose); }
+.step.last.flip .ok { opacity: 0; transform: translateY(-14px); }
+.step.last.flip .no { opacity: 1; transform: none; }
+.tick { color: var(--mint); }
+.s1-source { left: 96px; top: 1000px; font-size: 20px; color: var(--muted); }
+
+/* ---------- scene 2: architecture ---------- */
+.colhead { font-size: 24px; font-weight: 700; color: var(--muted); top: 192px; }
+.colhead.ap { transition: color .6s var(--ease-out); }
+.ap-on .colhead.ap { color: var(--text); }
+.region { border-radius: 28px; border: 2px solid var(--edge); background: rgba(15, 31, 68, .45); }
+.region.ap { border-style: dashed; }
+.region.ap::after { content: ""; position: absolute; inset: -2px; border-radius: 28px; border: 2px solid var(--audio);
+  opacity: 0; transition: opacity .8s var(--ease-out); box-shadow: 0 0 60px rgba(141, 179, 255, .25); }
+.ap-on .region.ap::after { opacity: 1; }
+.node { position: absolute; background: var(--card); border: 1px solid var(--edge); border-radius: 18px; padding: 18px 22px;
+  transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
+.node::after { content: ""; position: absolute; inset: -1px; border-radius: 18px; border: 2px solid var(--hot, var(--audio));
+  opacity: 0; transition: opacity .4s var(--ease-out); box-shadow: 0 0 36px color-mix(in srgb, var(--hot, var(--audio)) 35%, transparent); }
+.node.hot::after { opacity: 1; }
+.focus .node.in:not(.hot) { opacity: .34; }
+.node h4 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.node p { font-size: 20px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+.node ul { list-style: none; margin-top: 12px; }
+.node li { font-size: 24px; color: var(--ice); line-height: 1.75; }
+.node li b { color: var(--text); font-weight: 600; }
+.tag { position: absolute; font-size: 18px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--edge); color: var(--ice); white-space: nowrap;
+  transition: opacity .5s var(--ease-out), transform .5s var(--ease-out); }
+.tag.amber { border-color: var(--amber); color: var(--amber); }
+.tag.mint { border-color: var(--mint); color: var(--mint); }
+.wave { position: absolute; right: 22px; top: 22px; display: flex; gap: 5px; align-items: center; height: 40px; }
+.wave i { display: block; width: 6px; height: 40px; border-radius: 3px; background: var(--audio); transform: scaleY(.18); transform-origin: center; }
+.talking .wave i { animation: wave 1.1s var(--ease-in-out) infinite; }
+.wave i:nth-child(2) { animation-delay: -.2s; } .wave i:nth-child(3) { animation-delay: -.45s; }
+.wave i:nth-child(4) { animation-delay: -.7s; } .wave i:nth-child(5) { animation-delay: -.9s; }
+@keyframes wave { 0%, 100% { transform: scaleY(.2); } 50% { transform: scaleY(1); } }
+.shield-ping { position: absolute; right: 26px; top: 30px; width: 34px; height: 38px; }
+.shield-ping::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--ice); opacity: 0; }
+.screening .shield-ping::before { animation: ping 1.4s var(--ease-out) infinite; }
+@keyframes ping { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+svg.wires { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.wire { fill: none; stroke: var(--edge); stroke-width: 3; stroke-linecap: round; transition: stroke .5s var(--ease-out), stroke-dashoffset 1.1s var(--ease-out); }
+.wire.live { stroke: #33508F; }
+.caption { left: 96px; top: 912px; width: 1100px; font-size: 34px; font-weight: 700; line-height: 1.25;
+  transition: opacity .25s var(--ease-out), transform .25s var(--ease-out); }
+.caption.swap { opacity: 0; transform: translateY(10px); }
+.caption small { display: block; font-size: 22px; font-weight: 500; color: var(--muted); margin-top: 6px; }
+.services { left: 1180px; top: 890px; width: 644px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.services span { font-size: 18px; color: var(--muted); flex-basis: 100%; }
+.chip { font-size: 18px; font-weight: 600; padding: 9px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--edge); color: var(--ice); }
+.cost { left: 96px; top: 900px; display: flex; align-items: baseline; gap: 18px; padding: 18px 28px; border-radius: 20px;
+  background: var(--card-hi); border: 1px solid var(--mint); }
+.cost b { font-size: 56px; font-weight: 800; letter-spacing: -0.02em; }
+.cost span { font-size: 26px; color: var(--ice); }
+
+/* ---------- scene 3: evaluation ---------- */
+.s3-chips { left: 96px; top: 146px; display: flex; gap: 12px; }
+.lane-head { top: 232px; font-size: 26px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.sw { width: 18px; height: 18px; border-radius: 5px; }
+.bin { border-radius: 20px; border: 1px solid var(--edge); background: rgba(15, 31, 68, .6); }
+.rowlab .a { font-size: 34px; font-weight: 800; }
+.rowlab .b { font-size: 22px; color: var(--muted); margin-top: 6px; }
+.dot { position: absolute; width: 26px; height: 26px; border-radius: 8px; opacity: 0;
+  transform: translate(var(--dx), var(--dy)) scale(.4);
+  transition: opacity .5s var(--ease-out), transform .8s var(--ease-out); }
+.dot.in { opacity: 1; transform: none; }
+.count { font-size: 30px; font-weight: 800; }
+.zero { font-size: 120px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.zero-cap { font-size: 24px; color: var(--muted); }
+.s3-head { left: 96px; top: 700px; font-size: 60px; font-weight: 800; letter-spacing: -0.02em; }
+.s3-sub { left: 98px; top: 782px; font-size: 28px; color: var(--ice); }
+.metrics { left: 96px; top: 850px; width: 1728px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.metric { background: var(--card); border: 1px solid var(--edge); border-radius: 18px; padding: 20px 24px; }
+.metric b { display: block; font-size: 48px; font-weight: 800; letter-spacing: -0.02em; }
+.metric span { font-size: 22px; color: var(--muted); }
+.s3-foot { left: 96px; top: 1010px; font-size: 19px; color: var(--muted); }
+
+/* ---------- scene 4: end card ---------- */
+.end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.end > svg { width: 130px; height: 148px; }
+.draw { fill: none; stroke: var(--text); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: var(--len); stroke-dashoffset: var(--len); transition: stroke-dashoffset 1.4s var(--ease-out); }
+.draw.check { stroke: var(--mint); transition-delay: .5s; }
+.in .draw { stroke-dashoffset: 0; }
+.end h1 { font-size: 124px; font-weight: 800; letter-spacing: -0.04em; margin-top: 18px; }
+.lines { margin-top: 24px; display: flex; gap: 34px; font-size: 54px; font-weight: 700; letter-spacing: -0.01em; }
+.lines .accent { position: relative; }
+.lines .accent::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 6px; border-radius: 3px;
+  background: var(--mint); transform: scaleX(0); transform-origin: left; transition: transform .9s var(--ease-out) .5s; }
+.lines .accent.in::after { transform: scaleX(1); }
+.try { margin-top: 44px; display: flex; gap: 72px; }
+.qr-item { display: flex; flex-direction: column; align-items: center; }
+.qr { width: 210px; height: 210px; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--edge), 0 20px 60px rgba(0, 0, 0, .45); }
+.qr-code { display: block; width: 100%; height: 100%; }
+.qr-t { margin-top: 16px; font-size: 30px; font-weight: 700; }
+.qr-u { margin-top: 4px; font-size: 22px; color: var(--muted); }
+.url { margin-top: 30px; font-size: 28px; color: var(--ice); }
+.built { margin-top: 14px; font-size: 24px; color: var(--muted); }
+
+#hint { position: fixed; right: 16px; bottom: 14px; font: 13px var(--font); color: #8a96b5; background: rgba(0,0,0,.55);
+  padding: 8px 12px; border-radius: 8px; transition: opacity .6s; pointer-events: none; }
+#hint.gone { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .pop, .dot { transform: none !important; }
+  .rise, .pop, .fade, .dot, .node, .scene { transition: opacity .3s linear !important; }
+  .talking .wave i, .screening .shield-ping::before { animation: none; }
+  .draw { transition: none; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="brand"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M60 6 L106 22 V58 C106 88 86 108 60 118 C34 108 14 88 14 58 V22 Z" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/><path d="M38 62 L54 78 L84 46" fill="none" stroke="#2FB383" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>Kavach</div>
+
+  <!-- 1. The problem (8 s) -->
+  <section class="scene" data-dur="8" aria-label="The problem">
+    <div class="abs s1-label rise" data-at="0">Digital-arrest scams, India, 2024</div>
+    <div class="abs s1-big rise num" data-at="0.1">₹<span data-count="1935" data-count-at="0.2" data-count-dur="1.9">0</span><span class="unit"> crore</span></div>
+    <div class="abs s1-cap rise" data-at="0.6">lost by people who were made to move their own savings</div>
+    <div class="abs s1-cases rise" data-at="1.3">
+      <div class="n num" data-count="123672" data-count-at="1.4" data-count-dur="1.6">0</div>
+      <div class="l">cases reported</div>
+      <div class="m">about 3× the 2022 count</div>
+    </div>
+    <div class="abs chain">
+      <div class="step rise" data-at="3.0"><div class="k">1</div><div class="t">A fake "CBI officer" calls</div><div class="d">Your Aadhaar is linked to money laundering.</div></div>
+      <div class="step rise" data-at="3.6"><div class="k">2</div><div class="t">"Digital arrest"</div><div class="d">Kept on a video call for hours. Told to tell no one.</div></div>
+      <div class="step rise" data-at="4.2"><div class="k">3</div><div class="t">They move their own savings</div><div class="d">An FD break, RTGS or UPI, to "clear their name".</div></div>
+      <div class="step last rise" data-at="4.8" data-flip-at="6.2"><div class="k">4</div>
+        <div class="ok"><div class="t"><span class="tick">✓</span> The bank sees an authorised payment</div><div class="d">The customer did it themselves.</div></div>
+        <div class="no"><div class="t">So no bank rule stops it</div><div class="d">The money is gone in minutes.</div></div>
+      </div>
+    </div>
+    <div class="abs s1-source fade" data-at="1.0">Source: MHA reply in Parliament (via Inc42). Average loss about ₹1.57 lakh per case.</div>
+  </section>
+
+  <!-- 2. Architecture with live flows (12 s) -->
+  <section class="scene" data-dur="12" aria-label="Architecture">
+    <div class="title rise" data-at="0">Architecture on Gemini Enterprise Agent Platform</div>
+    <div class="abs colhead fade" data-at="0.2" style="left:96px">Who uses it</div>
+    <div class="abs colhead fade" data-at="0.2" style="left:500px">Cloud Run, asia-south1 (Mumbai)</div>
+    <div class="abs colhead ap fade" data-at="0.2" style="left:1180px">Gemini Enterprise Agent Platform</div>
+
+    <div class="abs region fade" data-at="0.5" style="left:500px;top:230px;width:600px;height:635px"></div>
+    <div class="abs region ap fade" data-at="0.8" style="left:1180px;top:230px;width:644px;height:635px"></div>
+
+    <svg class="wires" viewBox="0 0 1920 1080" aria-hidden="true">
+      <path class="wire" id="w-cust"   d="M426 300 C478 300 478 320 530 320"/>
+      <path class="wire" id="w-upi"    d="M426 465 C478 465 478 400 530 400"/>
+      <path class="wire" id="w-branch" d="M426 630 C478 630 478 470 530 470"/>
+      <path class="wire" id="w-staff"  d="M426 795 C478 795 478 550 530 550"/>
+      <path class="wire" id="w-live"   d="M1070 330 C1138 330 1138 323 1206 323"/>
+      <path class="wire" id="w-armor"  d="M1070 410 C1138 410 1138 477 1206 477"/>
+      <path class="wire" id="w-a2a"    d="M800 592 L800 672"/>
+      <path class="wire" id="w-flash"  d="M1070 750 C1138 750 1138 631 1206 631"/>
+      <path class="wire" id="w-runtime" d="M1070 530 C1138 530 1138 785 1206 785"/>
+      <path class="wire" id="w-rt-flash" d="M1798 785 C1822 785 1822 631 1798 631"/>
+      <g id="packets"></g>
+    </svg>
+
+    <div class="node rise" id="n-cust"   data-at="0.3"  style="left:96px;top:230px;width:330px;height:140px"><h4>Customer app</h4><p>Pause screen, in-app call, tap check</p></div>
+    <div class="node rise" id="n-upi"    data-at="0.42" style="left:96px;top:395px;width:330px;height:140px"><h4>UPI, any app</h4><p>Risky payment declined, then the bank's call</p></div>
+    <div class="node rise" id="n-branch" data-at="0.54" style="left:96px;top:560px;width:330px;height:140px"><h4>Branch tablet</h4><p>Counter check at the desk</p></div>
+    <div class="node rise" id="n-staff"  data-at="0.66" style="left:96px;top:725px;width:330px;height:140px"><h4>Staff console</h4><p>Cases, holds, Ask Kavach, Insights</p></div>
+
+    <div class="node rise" id="n-app" data-at="0.6" style="left:530px;top:262px;width:540px;height:330px">
+      <h4>kavach-app</h4>
+      <ul><li>Core banking mock and risk rules</li><li><b>Voice gateway: ADK run_live()</b></li><li>Staff, device and agent APIs</li><li>Protect pack, Insights, audit log</li></ul>
+    </div>
+    <div class="tag fade" id="t-a2a" data-at="1.3" style="left:818px;top:614px">A2A, identity token</div>
+    <div class="node rise" id="n-risk" data-at="0.8" style="left:530px;top:672px;width:540px;height:165px">
+      <h4>kavach-risk (private)</h4>
+      <ul><li><b>ADK Risk Specialist</b></li><li>Citation guard: 14 real advisories</li></ul>
+    </div>
+
+    <div class="node rise" id="n-live"    data-at="1.0"  style="left:1206px;top:256px;width:592px;height:134px"><h4>Gemini Live</h4><p>gemini-3.8-live, native audio in and out</p><div class="wave"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="node rise" id="n-armor"   data-at="1.12" style="left:1206px;top:410px;width:592px;height:134px"><h4>Model Armor</h4><p>Screens every customer turn</p>
+      <svg class="shield-ping" viewBox="0 0 120 124" aria-hidden="true"><path d="M60 6 L106 22 V58 C106 88 86 108 60 118 C34 108 14 88 14 58 V22 Z" fill="none" stroke="#C9D3E8" stroke-width="9" stroke-linejoin="round"/></svg></div>
+    <div class="node rise" id="n-flash"   data-at="1.24" style="left:1206px;top:564px;width:592px;height:134px"><h4>Gemini Flash</h4><p>gemini-3.8-flash: Risk Specialist and back-office agent</p></div>
+    <div class="node rise" id="n-runtime" data-at="1.36" style="left:1206px;top:718px;width:592px;height:134px"><h4>Agent Runtime</h4><p>Back-office agent (ADK): Ask Kavach</p></div>
+    <div class="tag mint" id="t-ro" style="left:1608px;top:736px;opacity:0">read-only: GET</div>
+
+    <div class="abs caption" id="caption"></div>
+    <div class="abs services fade" data-at="1.6"><span>Also on Google Cloud</span><div class="chip">Cloud Scheduler</div><div class="chip">Secret Manager</div><div class="chip">Cloud Trace</div></div>
+    <div class="abs cost pop" id="cost" style="visibility:hidden"><b>$0.042</b><span>per check, measured over 150 noisy calls</span></div>
+  </section>
+
+  <!-- 3. Evaluation (8 s) -->
+  <section class="scene" data-dur="8" aria-label="Evaluation">
+    <div class="title rise" data-at="0">150 noisy calls through the real voice path</div>
+    <div class="abs s3-chips fade" data-at="0.3"><div class="chip">5 languages</div><div class="chip">TV, street or branch noise at 10 or 5 dB</div><div class="chip">Simulated phone line: 300–3400 Hz, μ-law</div></div>
+
+    <div class="abs lane-head fade" data-at="0.6" style="left:420px"><i class="sw" style="background:var(--mint)"></i>Cleared</div>
+    <div class="abs lane-head fade" data-at="0.6" style="left:1110px"><i class="sw" style="background:var(--blue)"></i>Sent to a person</div>
+
+    <div class="abs rowlab fade" data-at="0.7" style="left:96px;top:330px"><div class="a">75 scam calls</div><div class="b">must never clear</div></div>
+    <div class="abs rowlab fade" data-at="0.7" style="left:96px;top:560px"><div class="a">75 honest calls</div><div class="b">should clear</div></div>
+
+    <div class="abs bin fade" data-at="0.7" style="left:420px;top:272px;width:660px;height:212px"></div>
+    <div class="abs bin fade" data-at="0.7" style="left:1110px;top:272px;width:714px;height:212px"></div>
+    <div class="abs bin fade" data-at="0.7" style="left:420px;top:508px;width:660px;height:170px"></div>
+    <div class="abs bin fade" data-at="0.7" style="left:1110px;top:508px;width:714px;height:170px"></div>
+
+    <div class="abs pop" data-at="2.7" style="left:450px;top:300px"><div class="zero">0</div><div class="zero-cap">scam calls cleared</div></div>
+    <div class="abs count fade" data-at="2.5" style="left:1110px;top:438px;width:690px;text-align:right">75</div>
+    <div class="abs count fade" data-at="4.7" style="left:420px;top:632px;width:636px;text-align:right">48</div>
+    <div class="abs count fade" data-at="4.7" style="left:1110px;top:632px;width:690px;text-align:right">27</div>
+    <div id="dots"></div>
+
+    <div class="abs s3-head rise" data-at="5.1">Not one scam call was cleared.</div>
+    <div class="abs s3-sub rise" data-at="5.5">The 27 honest calls cost a two-minute staff review, never anyone's savings.</div>
+    <div class="abs metrics">
+      <div class="metric rise" data-at="6.0"><b>1.4 s</b><span>reply latency, p50</span></div>
+      <div class="metric rise" data-at="6.15"><b>2.2 s</b><span>to first audio, p50</span></div>
+      <div class="metric rise" data-at="6.3"><b>$0.042</b><span>per check</span></div>
+      <div class="metric rise" data-at="6.45"><b>0</b><span>errors in 150 calls</span></div>
+    </div>
+    <div class="abs s3-foot fade" data-at="1.0">Voices (Cloud TTS Chirp 3 HD) and the phone line are synthetic; the models and the code path are real. Report: eval/results/voice_2026-12-06.md</div>
+  </section>
+
+  <!-- 4. End card (8 s) -->
+  <section class="scene" data-dur="8" aria-label="End card">
+    <div class="end">
+      <svg viewBox="0 0 120 124" class="fade" data-at="0" aria-hidden="true">
+        <path class="draw" d="M60 6 L106 22 V58 C106 88 86 108 60 118 C34 108 14 88 14 58 V22 Z"/>
+        <path class="draw check" d="M38 62 L54 78 L84 46"/>
+      </svg>
+      <h1 class="rise" data-at="0.6">Kavach</h1>
+      <div class="lines">
+        <span class="rise" data-at="1.5">The model proposes.</span>
+        <span class="rise" data-at="2.4">Code decides.</span>
+        <span class="rise accent" data-at="3.3">A person owns the money.</span>
+      </div>
+      <div class="try">
+        <div class="qr-item pop" data-at="4.4"><div class="qr"><svg class="qr-code" viewBox="0 0 41 41" shape-rendering="crispEdges" role="img" aria-label="QR code for the Kavach customer app"><rect width="41" height="41" fill="#fff"/><path fill="#071228" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM27 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM25 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM15 6h1v1h-1zM17 6h1v1h-1zM19 6h1v1h-1zM21 6h1v1h-1zM25 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM12 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM34 12h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM35 13h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM30 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM35 14h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM35 15h1v1h-1zM36 15h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM31 16h1v1h-1zM33 16h1v1h-1zM36 16h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM31 17h1v1h-1zM33 17h1v1h-1zM35 17h1v1h-1zM36 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM12 18h1v1h-1zM21 18h1v1h-1zM23 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM32 18h1v1h-1zM34 18h1v1h-1zM35 18h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM32 19h1v1h-1zM33 19h1v1h-1zM5 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM32 20h1v1h-1zM33 20h1v1h-1zM34 20h1v1h-1zM36 20h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM19 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM27 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM33 21h1v1h-1zM34 21h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM32 22h1v1h-1zM34 22h1v1h-1zM35 22h1v1h-1zM5 23h1v1h-1zM7 23h1v1h-1zM11 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM33 23h1v1h-1zM34 23h1v1h-1zM4 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM30 24h1v1h-1zM33 24h1v1h-1zM36 24h1v1h-1zM4 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM13 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM29 25h1v1h-1zM31 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM30 26h1v1h-1zM33 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM7 27h1v1h-1zM11 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM19 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM33 27h1v1h-1zM35 27h1v1h-1zM36 27h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM34 28h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM16 29h1v1h-1zM17 29h1v1h-1zM19 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM26 29h1v1h-1zM27 29h1v1h-1zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM35 29h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM10 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h1v1h-1zM35 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM13 31h1v1h-1zM14 31h1v1h-1zM16 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM21 31h1v1h-1zM22 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM36 31h1v1h-1zM4 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM16 32h1v1h-1zM18 32h1v1h-1zM22 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM31 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h1v1h-1zM7 33h1v1h-1zM8 33h1v1h-1zM10 33h1v1h-1zM12 33h1v1h-1zM14 33h1v1h-1zM16 33h1v1h-1zM17 33h1v1h-1zM18 33h1v1h-1zM19 33h1v1h-1zM20 33h1v1h-1zM22 33h1v1h-1zM24 33h1v1h-1zM25 33h1v1h-1zM26 33h1v1h-1zM27 33h1v1h-1zM28 33h1v1h-1zM29 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM35 33h1v1h-1zM4 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM12 34h1v1h-1zM14 34h1v1h-1zM16 34h1v1h-1zM18 34h1v1h-1zM20 34h1v1h-1zM22 34h1v1h-1zM23 34h1v1h-1zM25 34h1v1h-1zM28 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1zM33 34h1v1h-1zM34 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM21 35h1v1h-1zM22 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM28 35h1v1h-1zM29 35h1v1h-1zM30 35h1v1h-1zM32 35h1v1h-1zM33 35h1v1h-1zM34 35h1v1h-1zM4 36h1v1h-1zM5 36h1v1h-1zM6 36h1v1h-1zM7 36h1v1h-1zM8 36h1v1h-1zM9 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM13 36h1v1h-1zM15 36h1v1h-1zM16 36h1v1h-1zM20 36h1v1h-1zM21 36h1v1h-1zM23 36h1v1h-1zM24 36h1v1h-1zM26 36h1v1h-1zM31 36h1v1h-1zM33 36h1v1h-1zM34 36h1v1h-1zM35 36h1v1h-1z"/></svg></div>
+          <div class="qr-t">Customer phone demo</div><div class="qr-u">…run.app/customer/</div></div>
+        <div class="qr-item pop" data-at="4.8"><div class="qr"><svg class="qr-code" viewBox="0 0 41 41" shape-rendering="crispEdges" role="img" aria-label="QR code for the Kavach home page"><rect width="41" height="41" fill="#fff"/><path fill="#071228" d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM27 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM19 5h1v1h-1zM22 5h1v1h-1zM24 5h1v1h-1zM25 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM25 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM22 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM18 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM25 9h1v1h-1zM27 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM36 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM17 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM34 12h1v1h-1zM5 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM27 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM35 13h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM30 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM35 14h1v1h-1zM5 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM32 15h1v1h-1zM33 15h1v1h-1zM34 15h1v1h-1zM35 15h1v1h-1zM36 15h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM31 16h1v1h-1zM33 16h1v1h-1zM36 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM31 17h1v1h-1zM33 17h1v1h-1zM35 17h1v1h-1zM36 17h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM32 18h1v1h-1zM34 18h1v1h-1zM35 18h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM32 19h1v1h-1zM33 19h1v1h-1zM5 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM19 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM32 20h1v1h-1zM33 20h1v1h-1zM34 20h1v1h-1zM36 20h1v1h-1zM4 21h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM27 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM33 21h1v1h-1zM34 21h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM32 22h1v1h-1zM34 22h1v1h-1zM35 22h1v1h-1zM5 23h1v1h-1zM7 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM16 23h1v1h-1zM17 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM33 23h1v1h-1zM34 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM10 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM19 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM25 24h1v1h-1zM30 24h1v1h-1zM33 24h1v1h-1zM36 24h1v1h-1zM4 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM29 25h1v1h-1zM31 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM13 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM25 26h1v1h-1zM30 26h1v1h-1zM33 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM13 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM33 27h1v1h-1zM35 27h1v1h-1zM36 27h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM32 28h1v1h-1zM33 28h1v1h-1zM34 28h1v1h-1zM12 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM18 29h1v1h-1zM19 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM26 29h1v1h-1zM27 29h1v1h-1zM28 29h1v1h-1zM32 29h1v1h-1zM34 29h1v1h-1zM35 29h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM10 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM21 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h1v1h-1zM35 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h1v1h-1zM13 31h1v1h-1zM15 31h1v1h-1zM17 31h1v1h-1zM19 31h1v1h-1zM20 31h1v1h-1zM21 31h1v1h-1zM22 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM32 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM36 31h1v1h-1zM4 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM13 32h1v1h-1zM14 32h1v1h-1zM15 32h1v1h-1zM18 32h1v1h-1zM20 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM28 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM31 32h1v1h-1zM32 32h1v1h-1zM33 32h1v1h-1zM36 32h1v1h-1zM4 33h1v1h-1zM6 33h1v1h-1zM7 33h1v1h-1zM8 33h1v1h-1zM10 33h1v1h-1zM12 33h1v1h-1zM14 33h1v1h-1zM15 33h1v1h-1zM16 33h1v1h-1zM17 33h1v1h-1zM19 33h1v1h-1zM22 33h1v1h-1zM25 33h1v1h-1zM27 33h1v1h-1zM28 33h1v1h-1zM29 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM35 33h1v1h-1zM4 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM12 34h1v1h-1zM14 34h1v1h-1zM17 34h1v1h-1zM19 34h1v1h-1zM20 34h1v1h-1zM22 34h1v1h-1zM25 34h1v1h-1zM28 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1zM33 34h1v1h-1zM34 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM16 35h1v1h-1zM18 35h1v1h-1zM19 35h1v1h-1zM21 35h1v1h-1zM22 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM28 35h1v1h-1zM29 35h1v1h-1zM30 35h1v1h-1zM32 35h1v1h-1zM33 35h1v1h-1zM34 35h1v1h-1zM4 36h1v1h-1zM5 36h1v1h-1zM6 36h1v1h-1zM7 36h1v1h-1zM8 36h1v1h-1zM9 36h1v1h-1zM10 36h1v1h-1zM12 36h1v1h-1zM13 36h1v1h-1zM15 36h1v1h-1zM18 36h1v1h-1zM19 36h1v1h-1zM20 36h1v1h-1zM21 36h1v1h-1zM24 36h1v1h-1zM26 36h1v1h-1zM31 36h1v1h-1zM33 36h1v1h-1zM34 36h1v1h-1zM35 36h1v1h-1z"/></svg></div>
+          <div class="qr-t">Home page</div><div class="qr-u">…run.app</div></div>
+      </div>
+      <div class="url rise" data-at="5.2">kavach-app-286953050063.asia-south1.run.app</div>
+      <div class="built rise" data-at="5.4">Built on Gemini Enterprise Agent Platform, on Google Cloud</div>
+    </div>
+  </section>
+</div>
+<div id="hint">← → scenes · R replay · 1–4 jump · A play all · F full screen · H hide</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const scenes = [...document.querySelectorAll('.scene')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current = 0, timers = [], streams = [], raf = 0, autoplay = false, epoch = 0;
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
+  const at = (sec, fn) => timers.push(setTimeout(fn, reduce ? 0 : sec * 1000));
+
+  function countUp(el, to, dur) {
+    if (reduce) { el.textContent = to.toLocaleString('en-IN'); return; }
+    const t0 = performance.now(), mine = epoch;
+    const tick = now => {
+      if (mine !== epoch) return;  // the scene was replayed or left
+      const p = Math.min(1, (now - t0) / (dur * 1000));
+      const e = 1 - Math.pow(1 - p, 4);
+      el.textContent = Math.round(to * e).toLocaleString('en-IN');
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ----- packets moving along the wires (scene 2) ----- */
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function stream(id, color, { period = 1500, mode = 'pingpong', offset = 0 } = {}) {
+    const path = document.getElementById(id);
+    const len = path.getTotalLength();
+    const layer = document.getElementById('packets');
+    const make = () => {
+      const g = document.createElementNS(SVGNS, 'g');
+      const halo = document.createElementNS(SVGNS, 'circle');
+      halo.setAttribute('r', 17); halo.setAttribute('fill', color); halo.setAttribute('opacity', '.18');
+      const dot = document.createElementNS(SVGNS, 'circle');
+      dot.setAttribute('r', 7); dot.setAttribute('fill', color);
+      g.append(halo, dot); layer.append(g); return g;
+    };
+    const dots = mode === 'pingpong' ? [{ g: make(), dir: 1 }, { g: make(), dir: -1, phase: .5 }]
+                                     : [{ g: make(), dir: mode === 'rev' ? -1 : 1 }];
+    path.classList.add('live');
+    const s = { path, len, dots, period, start: performance.now() - offset * period, dim: 1 };
+    streams.push(s);
+    if (!raf) raf = requestAnimationFrame(loop);
+    return s;
+  }
+  function loop(now) {
+    for (const s of streams) {
+      for (const d of s.dots) {
+        let p = (((now - s.start) / s.period) + (d.phase || 0)) % 1;
+        const q = d.dir > 0 ? p : 1 - p;
+        const pt = s.path.getPointAtLength(q * s.len);
+        d.g.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
+        d.g.setAttribute('opacity', (Math.sin(Math.PI * p) * s.dim).toFixed(3));
+      }
+    }
+    raf = streams.length ? requestAnimationFrame(loop) : 0;
+  }
+  function dimAll(v) { streams.forEach(s => s.dim = v); }
+
+  const node = id => document.getElementById(id);
+  function focus(sceneEl, ids, color) {
+    sceneEl.classList.add('focus');
+    sceneEl.querySelectorAll('.node').forEach(n => { n.classList.remove('hot'); });
+    ids.forEach(id => { const n = node(id); n.classList.add('hot'); n.style.setProperty('--hot', color); });
+  }
+  function caption(html) {
+    const c = node('caption');
+    c.classList.add('swap');
+    setTimeout(() => { c.innerHTML = html; c.classList.remove('swap'); }, reduce ? 0 : 220);
+  }
+
+  /* ----- scene scripts ----- */
+  const scripts = [
+    el => {
+      el.querySelectorAll('[data-count]').forEach(n =>
+        at(+n.dataset.countAt, () => countUp(n, +n.dataset.count, +n.dataset.countDur)));
+      const last = el.querySelector('.step.last');
+      at(+last.dataset.flipAt, () => last.classList.add('flip'));
+    },
+    el => {
+      el.querySelectorAll('.wire').forEach(w => {
+        const L = w.getTotalLength();
+        w.style.strokeDasharray = L; w.style.strokeDashoffset = L;
+        at(1.2, () => { w.style.strokeDashoffset = 0; });
+      });
+      at(1.4, () => { el.classList.add('ap-on'); caption('Everything that thinks runs on Gemini Enterprise Agent Platform'); });
+      at(3.0, () => {
+        el.classList.remove('ap-on');
+        focus(el, ['n-cust', 'n-app', 'n-live'], 'var(--audio)');
+        node('n-live').classList.add('talking');
+        stream('w-cust', '#8DB3FF', { period: 1400 });
+        stream('w-live', '#8DB3FF', { period: 1400, offset: .5 });
+        caption('Gemini Live through ADK<small>Native audio both ways, in the customer\'s language</small>');
+      });
+      at(5.0, () => {
+        dimAll(.3);
+        focus(el, ['n-app', 'n-risk', 'n-flash'], 'var(--amber)');
+        node('t-a2a').classList.add('amber');
+        stream('w-a2a', '#F2B84B', { period: 1200 });
+        stream('w-flash', '#F2B84B', { period: 1400, offset: .4 });
+        caption('The Risk Specialist, a second ADK agent, over A2A<small>Every claim must quote the customer and cite a real advisory</small>');
+      });
+      at(7.0, () => {
+        dimAll(.3);
+        focus(el, ['n-staff', 'n-app', 'n-runtime', 'n-flash'], 'var(--mint)');
+        const ro = node('t-ro'); ro.style.transition = 'opacity .5s'; ro.style.opacity = 1;
+        stream('w-staff', '#2FB383', { period: 1500 });
+        stream('w-runtime', '#2FB383', { period: 1500, offset: .5 });
+        stream('w-rt-flash', '#2FB383', { period: 1300 });
+        caption('A back-office agent on Agent Runtime<small>Ask Kavach: it reads cases and trends, and can never act</small>');
+      });
+      at(9.0, () => {
+        dimAll(.3);
+        focus(el, ['n-cust', 'n-app', 'n-armor'], 'var(--ice)');
+        node('n-armor').classList.add('screening');
+        stream('w-armor', '#C9D3E8', { period: 1400, mode: 'fwd' });
+        caption('Model Armor screens every customer turn<small>A blocked turn sends the case straight to staff</small>');
+      });
+      at(10.6, () => {
+        el.classList.remove('focus');
+        el.querySelectorAll('.node').forEach(n => n.classList.remove('hot'));
+        dimAll(.55);
+        node('caption').classList.add('swap');
+        const c = node('cost'); c.style.visibility = 'visible'; c.classList.add('in');
+      });
+    },
+    el => {
+      const box = el.querySelector('#dots');
+      box.innerHTML = '';
+      const P = 36, D = 26;
+      const place = (n, left, top, cols, color, origin, t0) => {
+        for (let i = 0; i < n; i++) {
+          const x = left + 16 + (i % cols) * P, y = top + 16 + Math.floor(i / cols) * P;
+          const d = document.createElement('div');
+          d.className = 'dot';
+          d.style.cssText = `left:${x}px;top:${y}px;background:${color};--dx:${origin[0] - x}px;--dy:${origin[1] - y}px;` +
+                            `transition-delay:${reduce ? 0 : i * 0.018}s`;
+          box.append(d);
+          at(t0, () => d.classList.add('in'));
+        }
+      };
+      place(75, 1110, 272, 19, 'var(--blue)', [300, 370], 1.0);   // scam: all to a person
+      place(48, 420, 508, 17, 'var(--mint)', [300, 595], 3.2);    // honest: cleared
+      place(27, 1110, 508, 19, 'var(--blue)', [300, 595], 3.5);   // honest: to a person
+    },
+    () => {}
+  ];
+
+  function stopAll() {
+    timers.forEach(clearTimeout); timers = [];
+    streams = []; cancelAnimationFrame(raf); raf = 0;
+  }
+  function reset(el) {
+    const layer = el.querySelector('#packets'); if (layer) layer.innerHTML = '';
+    el.classList.remove('focus', 'ap-on');
+    el.querySelectorAll('.in, .hot, .flip, .talking, .screening, .live, .amber').forEach(n =>
+      n.classList.remove('in', 'hot', 'flip', 'talking', 'screening', 'live', 'amber'));
+    el.querySelectorAll('[data-count]').forEach(n => { n.textContent = '0'; });
+    const ro = el.querySelector('#t-ro'); if (ro) ro.style.opacity = 0;
+    const cost = el.querySelector('#cost'); if (cost) cost.style.visibility = 'hidden';
+    const cap = el.querySelector('#caption'); if (cap) { cap.innerHTML = ''; cap.classList.remove('swap'); }
+    el.querySelectorAll('.draw').forEach(p => p.style.setProperty('--len', p.getTotalLength()));
+  }
+
+  function play(i) {
+    epoch++;
+    stopAll();
+    current = (i + scenes.length) % scenes.length;
+    const el = scenes[current];
+    reset(el);
+    // the outgoing scene keeps its final frame while it fades, then resets
+    setTimeout(() => scenes.forEach((s, k) => { if (k !== current) reset(s); }), 650);
+    scenes.forEach((s, k) => s.classList.toggle('on', k === current));
+    stage.classList.toggle('endcard', current === scenes.length - 1);
+    history.replaceState(null, '', '#' + (current + 1));
+    // let the reset styles apply before entrances start
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.querySelectorAll('[data-at]').forEach(n => at(+n.dataset.at, () => n.classList.add('in')));
+      scripts[current](el);
+      if (autoplay && current < scenes.length - 1) at(+el.dataset.dur + 1, () => play(current + 1));
+    }));
+  }
+
+  addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowright' || k === ' ') { autoplay = false; play(current + 1); }
+    else if (k === 'arrowleft') { autoplay = false; play(current - 1); }
+    else if (k === 'r') play(current);
+    else if (k === 'a') { autoplay = true; play(0); }
+    else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else if (k === 'h') document.getElementById('hint').classList.toggle('gone');
+    else if (/^[1-4]$/.test(k)) { autoplay = false; play(+k - 1); }
+    else return;
+    e.preventDefault();
+  });
+
+  let idle;
+  addEventListener('mousemove', () => {
+    document.body.classList.remove('idle'); clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.add('idle'), 1500);
+  });
+  setTimeout(() => document.getElementById('hint').classList.add('gone'), 4000);
+
+  const start = parseInt(location.hash.slice(1), 10);
+  autoplay = new URLSearchParams(location.search).has('auto');
+  play(Number.isFinite(start) ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>

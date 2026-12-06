@@ -1,0 +1,58 @@
+<!-- title: The problem -->
+<!-- eyebrow: 01 · Why Kavach exists -->
+<!-- lede: In a "digital arrest", scammers posing as CBI, police or customs officers keep a frightened person on a video call for hours and make them move their own savings. The bank sees a customer authorising their own transfer, so nothing looks wrong. -->
+
+<div class="embed" data-scene="1" data-base=""><iframe title="Animated scene: the problem" loading="lazy"></iframe><button class="replay" type="button">Replay</button></div>
+<p class="src" style="margin-top:10px">The opening scene of the demo video, live in the page. It plays on its own; press Replay to watch it again.</p>
+
+<h2 id="the-numbers">The numbers</h2>
+<div class="stats">
+  <div class="stat dark"><div class="v">₹<span data-count="1935">1,935</span> cr</div><div class="l">lost to digital arrest in 2024 (MHA data)</div></div>
+  <div class="stat"><div class="v"><span data-count="123672" data-format="in">1,23,672</span></div><div class="l">digital-arrest cases in 2024, up from 39,925 in 2022</div></div>
+  <div class="stat"><div class="v"><span data-count="17718" data-format="in">17,718</span></div><div class="l">cases in January and February 2025 alone, ₹210.21 crore lost</div></div>
+  <div class="stat red"><div class="v">~45%</div><div class="l">of complaints traced to Cambodia, Myanmar and Laos</div></div>
+</div>
+<p>Digital arrest is one slice of a much larger loss. Reported cyber-fraud losses in India ran at about ₹19,800 to ₹22,800 crore a year in 2024 and 2025; the sources disagree, so I quote a range. Cases roughly tripled between 2022 and 2024.</p>
+
+<h2 id="how-a-digital-arrest-works">How a digital arrest works</h2>
+<ol class="steps">
+  <li><strong>The hook.</strong> A call says a parcel in the victim's name was seized with drugs or fake passports, or that their Aadhaar or SIM was used in money laundering. The caller claims to be from customs, the CBI, the ED, TRAI or the police.</li>
+  <li><strong>The arrest.</strong> The call moves to video. A "police station" set, uniforms, a fake warrant or a fake Supreme Court order. The victim is told they are under arrest and must stay on camera.</li>
+  <li><strong>The isolation.</strong> They must not tell their family, their bank or anyone else, because it's a "national secret" and telling would be obstruction. This can last for hours.</li>
+  <li><strong>The money.</strong> To "prove their innocence" or have funds "verified by the RBI", they break FDs, send NEFT or RTGS to a new payee, or pay by UPI. They are often coached word by word on what to tell the bank.</li>
+  <li><strong>The vanishing.</strong> The money moves on through mule accounts, and by the time the victim realises, it is usually gone.</li>
+</ol>
+<p>Every step has a recognisable pattern, and the government has published advisories about each one. Kavach's Risk Specialist uses 14 of them. See <a href="risk-specialist.html#the-advisory-corpus">the advisory corpus</a>.</p>
+
+<h2 id="the-last-checkpoint-is-the-bank">The last checkpoint is the bank</h2>
+<p>The victim authorises every transfer, so a bank's fraud systems, built to catch stolen credentials, see a real customer doing what they asked to do. What has saved people so far is a branch employee's instinct:</p>
+<div class="table"><table>
+<thead><tr><th>Where</th><th>What happened</th><th style="text-align:right">Saved</th></tr></thead>
+<tbody>
+<tr><td>SBI, Hyderabad</td><td>Staff delayed a 61-year-old's withdrawal for three days and connected him to the 1930 helpline (Nov 2024)</td><td style="text-align:right">₹13 lakh</td></tr>
+<tr><td>SBI, Hyderabad</td><td>Staff noticed an elderly couple under a digital arrest and stopped the transfer</td><td style="text-align:right">₹46 lakh</td></tr>
+<tr><td>Bank of Baroda, Ahmedabad</td><td>A clerk noticed the customer's distress. The fifth major digital-arrest rescue in a month</td><td style="text-align:right">₹27 lakh</td></tr>
+<tr><td>Mangaluru</td><td>A bank manager and police stopped an elderly couple told they were under "UP CID" investigation (Dec 2025)</td><td style="text-align:right">₹84 lakh</td></tr>
+<tr><td>Kochi</td><td>A manager found an elderly customer "never seen so panicked" and stopped the payment</td><td style="text-align:right">₹4.5 lakh</td></tr>
+</tbody></table></div>
+<p>Each rescue follows the same pattern: notice the distress, ask a few careful questions, delay the money, bring in family or police, call 1930. Kavach turns that pattern into a protocol that runs every time the rules flag a transfer, whether it comes from the app or the counter. Every teller gets the instinct of the best branch manager.</p>
+
+<h2 id="why-number-hygiene-is-not-enough">Why number hygiene is not enough</h2>
+<p>India's defences so far work at the level of phone numbers. RBI told banks in January 2025 to call customers from 1600-series numbers for transactions, and a TRAI direction of 19 November 2025 made that mandatory for commercial banks from 1 January 2026. The DLT system blocks millions of spam calls a day.</p>
+<p>These help when a scammer pretends to be the bank. A digital-arrest scammer pretends to be the police, the CBI or customs, usually on WhatsApp or Skype video, so the bank's number is never involved. The moment the scam touches the bank is when the victim moves money. That is where Kavach sits.</p>
+
+<div class="callout teal"><span class="t">What makes it hard</span>
+<ul>
+<li>The victim is coached. They give the answers the scammer told them to give, and believe they are protecting themselves.</li>
+<li>The scammer may be listening, on another phone or in the room. Saying "this is a scam" can make things worse.</li>
+<li>Victims are often senior citizens, speaking Hindi, a regional language or a mix with English, under stress.</li>
+<li>Genuine customers move large sums too: a wedding, a house, college fees. A system that blocks them loses trust fast.</li>
+</ul></div>
+
+<h2 id="sources">Sources</h2>
+<ul>
+<li>Digital-arrest cases and losses, 2022–2025: <a href="https://inc42.com/buzz/indians-lost-inr-1935-cr-to-digital-arrest-scams-in-2024-govt" target="_blank" rel="noopener">Inc42</a>, <a href="https://cyberpeace.org/resources/blogs/cyberpeace-analysis-indias-cybercrime-surge-signals-a-growing-digital-security-challenge-an-assessment-based-on-rajya-sabha-proceedings-and-mha-data" target="_blank" rel="noopener">CyberPeace (Rajya Sabha and MHA data)</a></li>
+<li>Cyber-fraud losses: <a href="https://scroll.in/latest/1084796/indians-lost-rs-22845-crore-to-cyber-fraud-in-2024-a-206-rise-from-previous-year-centre" target="_blank" rel="noopener">Scroll (2024)</a>, <a href="https://theprint.in/india/cybercrime-saw-24-spike-in-2025-indians-lost-rs-22495-crore-mainly-in-investment-scams/2859930" target="_blank" rel="noopener">ThePrint (2025)</a>, <a href="https://www.lokmattimes.com/technology/indians-lose-over-rs-52976-crore-to-cyber-frauds-over-six-years-report-1/amp" target="_blank" rel="noopener">Lokmat Times (45% from Cambodia, Myanmar and Laos)</a></li>
+<li>Branch rescues: <a href="https://www.digit.in/news/general/vigilant-sbi-staff-saves-elderly-man-from-losing-over-rs-13-lakhs-to-digital-arrest-scam.html" target="_blank" rel="noopener">Digit</a>, <a href="https://telanganatoday.com/hyderabad-alert-sbi-staff-avert-digital-arrest-scam-being-perpetrated-save-46-lakh-of-old-couple" target="_blank" rel="noopener">Telangana Today</a>, <a href="https://trak.in/stories/bank-of-baroda-clerk-rescues-digital-arrest-victim-rs-27-lakh-saved/" target="_blank" rel="noopener">Trak.in</a>, <a href="https://www.deccanherald.com/amp/story/india%2Fkarnataka%2Fmangaluru%2Falert-bank-manager-mulki-police-foil-rs-84-lakh-digital-arrest-fraud-attempt-3820300" target="_blank" rel="noopener">Deccan Herald</a>, <a href="https://www.onmanorama.com/news/kerala/2025/12/18/never-seen-so-panicked-kochi-bank-manager-saved-elderly-customer-losing-4-5-lakh-digital-arrest-scam.html" target="_blank" rel="noopener">Onmanorama</a></li>
+<li>1600 series: <a href="https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12770&amp;Mode=0" target="_blank" rel="noopener">RBI circular (Jan 2025)</a>, <a href="https://www.trai.gov.in/sites/default/files/2025-11/Direction_19112025_0.pdf" target="_blank" rel="noopener">TRAI direction (19 Nov 2025)</a></li>
+</ul>

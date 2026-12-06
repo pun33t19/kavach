@@ -198,8 +198,6 @@ class CheckController:
                 result.level,
                 asyncio.get_running_loop().time() - started,
             )
-            if self.outcome is not None:
-                return
             if result.status == "ok" and result.level in ("medium", "high"):
                 self.concern = True  # once concerned in this call, only staff can clear it
             self.latest = result
@@ -213,6 +211,10 @@ class CheckController:
                 signals=[s.type for s in result.signals],
                 staff_prompt=result.staff_prompt,  # the phone socket strips this: staff only
             )
+            if self.outcome is not None:
+                # Decided while this ran (the agent escalated): keep it as evidence for staff
+                # and show it on the call screen, but act on nothing.
+                return
             if result.status == "ok" and result.level == "high":
                 await self.escalate("risk_high", result)
                 self._emit(

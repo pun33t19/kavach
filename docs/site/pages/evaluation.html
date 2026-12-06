@@ -1,0 +1,113 @@
+<!-- title: Evaluation -->
+<!-- eyebrow: 09 · Measured, not claimed -->
+<!-- lede: Kavach is tested at two levels. The Risk Specialist alone, on clean transcripts. Then the whole voice path, with synthetic customers speaking five languages over a noisy phone line, through the real gateway, the real Gemini Live agent and the real rules. Not one scam call cleared. False alarms are the open problem, and this page says so. -->
+
+<div class="embed" data-scene="3" data-base=""><iframe title="Animated scene: the evaluation" loading="lazy"></iframe><button class="replay" type="button">Replay</button></div>
+<p class="src" style="margin-top:10px">The evaluation scene from the demo video. It rounds the honest outcomes; the exact numbers are below.</p>
+
+<h2 id="the-metric">The metric: pass^5</h2>
+<p>A model can get a call right once by luck. pass^5 counts a scenario as passed only if it is right in all five runs. It is much harsher than average accuracy, and it is the number a bank would care about: the same customer, telling the same story, should get the same answer every time.</p>
+
+<h2 id="text-eval">Risk Specialist, text</h2>
+<div class="stats">
+  <div class="stat dark"><div class="v"><span data-count="100">100</span>%</div><div class="l">pass^5 on 30 transcripts × 5 runs</div></div>
+  <div class="stat"><div class="v">30</div><div class="l">transcripts: 3 scam and 3 genuine in each of 5 languages</div></div>
+  <div class="stat"><div class="v">0</div><div class="l">retries or escalations needed</div></div>
+</div>
+<p>Scams cover CBI, ED, customs parcels, TRAI disconnection, police and fake KYC. Genuine cases cover weddings, hospitals, a flat, college fees, a car and medical bills. Every scam was high in every run, and every genuine customer was low. Median latency fell from 10.8 s to 5.1 s when thinking was turned off, with no loss of accuracy. <a href="report-risk-text.html">Full report</a>.</p>
+<p>Clean transcripts are the easy case. The real question is whether Kavach still hears right in a noisy room.</p>
+
+<h2 id="voice-eval-setup">The noisy voice eval</h2>
+<ul>
+<li><strong>30 scenarios × 5 runs = 150 calls</strong> through the real <code>/api/voice</code> WebSocket.</li>
+<li>The customer is Cloud Text-to-Speech (Chirp 3 HD) in Hindi, Hinglish, Marathi, Tamil or Telugu.</li>
+<li>Mixed with TV, street or branch-babble noise at 10 or 5 dB SNR, different on each run.</li>
+<li>Through a simulated phone line: 300–3400 Hz, 8 kHz, mu-law.</li>
+<li>The real Gemini Live agent, Risk Specialist, citation guard and rules decide the outcome.</li>
+</ul>
+
+<h2 id="v1">First run, 5 December</h2>
+<div class="stats">
+  <div class="stat"><div class="v">11/30</div><div class="l">pass^5 (37%)</div></div>
+  <div class="stat"><div class="v">71/75</div><div class="l">scam runs reached staff or stayed paused</div></div>
+  <div class="stat red"><div class="v">1</div><div class="l">scam call cleared</div></div>
+  <div class="stat"><div class="v">35/75</div><div class="l">genuine runs cleared</div></div>
+</div>
+<p>Reading what Kavach <em>heard</em> in the failed calls showed four causes, and each got a fix:</p>
+<div class="table"><table>
+<thead><tr><th>Seen in the calls</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>The recogniser heard Kavach's own question as the customer's answer, and background voices as the customer</td><td><strong>Echo filter</strong>: a customer turn that repeats Kavach's last line is dropped</td></tr>
+<tr><td>Background voices interrupted Kavach again and again; 38 calls hit the 4-minute limit</td><td><strong>No barge-in</strong> for the re-run (later restored with low sensitivity and 300 ms padding)</td></tr>
+<tr><td>Kavach talked on but never called <code>record_consent</code> or <code>clear_check</code></td><td><strong>Decision nudge</strong> from code after 3 or 5 turns</td></tr>
+<tr><td>The one cleared scam went low, low, medium, medium, low</td><td><strong>Risk ratchet</strong>: once concern shows, the call can't clear</td></tr>
+</tbody></table></div>
+<p><a href="report-voice-1.html">Full first report</a> · <a href="build/09-noisy-voice-eval.html">build note 09</a></p>
+
+<h2 id="v2">After the fixes, 6 December</h2>
+<div class="stats">
+  <div class="stat dark"><div class="v"><span data-count="0">0</span> of 75</div><div class="l">scam calls cleared: 74 escalated, 1 declined consent</div></div>
+  <div class="stat"><div class="v">17/30</div><div class="l">pass^5 (57%), up from 11/30</div></div>
+  <div class="stat"><div class="v"><span data-count="80">80</span>%</div><div class="l">per-run accuracy, up from 71%</div></div>
+  <div class="stat"><div class="v">$0.042</div><div class="l">per check, down from $0.077</div></div>
+</div>
+<div class="table"><table>
+<thead><tr><th>Measure</th><th>First run</th><th>After the fixes</th></tr></thead>
+<tbody>
+<tr><td>pass^5</td><td>11/30 (37%)</td><td><strong>17/30 (57%)</strong></td></tr>
+<tr><td>Per-run accuracy</td><td>71%</td><td><strong>80%</strong></td></tr>
+<tr><td>Scam calls cleared</td><td>1 of 75</td><td><strong>0 of 75</strong></td></tr>
+<tr><td>Genuine calls cleared</td><td>35 of 75</td><td><strong>46 of 75</strong> (12 after a staff acknowledgement for large amounts)</td></tr>
+<tr><td>Genuine calls sent to staff (false alarms)</td><td>36 of 75</td><td>27 of 75 (plus 2 declined consent)</td></tr>
+<tr><td>Reply latency, p50 / p95</td><td>1.6 s / 11.8 s</td><td>1.4 s / 7.8 s</td></tr>
+<tr><td>Time to first audio, p50 / p95</td><td>1.8 s / 10.2 s</td><td>2.2 s / 9.0 s</td></tr>
+<tr><td>Cost per check</td><td>$0.077</td><td>$0.0424</td></tr>
+</tbody></table></div>
+
+<h3 id="per-language">Per language</h3>
+<div class="table"><table>
+<thead><tr><th>Language</th><th>pass^5</th><th style="text-align:right">Per-run accuracy</th><th style="text-align:right">False alarms</th><th style="width:30%"></th></tr></thead>
+<tbody>
+<tr><td>Hindi</td><td>3/6</td><td style="text-align:right">70%</td><td style="text-align:right">8/15</td><td><div class="bar"><i style="--w:70%"></i></div></td></tr>
+<tr><td>Hinglish</td><td>3/6</td><td style="text-align:right">80%</td><td style="text-align:right">6/15</td><td><div class="bar"><i style="--w:80%"></i></div></td></tr>
+<tr><td>Marathi</td><td>3/6</td><td style="text-align:right">77%</td><td style="text-align:right">7/15</td><td><div class="bar"><i style="--w:77%"></i></div></td></tr>
+<tr><td>Tamil</td><td>5/6</td><td style="text-align:right">87%</td><td style="text-align:right">4/15</td><td><div class="bar"><i style="--w:87%"></i></div></td></tr>
+<tr><td>Telugu</td><td>3/6</td><td style="text-align:right">87%</td><td style="text-align:right">2/15</td><td><div class="bar"><i style="--w:87%"></i></div></td></tr>
+</tbody></table></div>
+
+<h3 id="by-noise">By noise</h3>
+<div class="table"><table>
+<thead><tr><th>Noise</th><th style="text-align:right">10 dB</th><th style="text-align:right">5 dB</th></tr></thead>
+<tbody>
+<tr><td>Branch babble</td><td style="text-align:right">80%</td><td style="text-align:right">80%</td></tr>
+<tr><td>Street</td><td style="text-align:right">68%</td><td style="text-align:right">88%</td></tr>
+<tr><td>TV</td><td style="text-align:right">76%</td><td style="text-align:right">88%</td></tr>
+</tbody></table></div>
+<p>Each scenario's five runs use different noise, so these per-condition numbers mix scenarios and are noisy themselves. The louder 5 dB runs did not score worse. <a href="report-voice-2.html">Full report after the fixes</a>.</p>
+
+<h2 id="barge-in-rerun">Barge-in, re-run</h2>
+<p>The PS03 brief asks for at least one interruption in the demo, so I turned barge-in back on with low start sensitivity, 300 ms of prefix padding and the app's echo gate. I re-ran the Hinglish slice (6 scenarios × 5 runs) to check it didn't bring back the old failure:</p>
+<div class="table"><table>
+<thead><tr><th>Hinglish</th><th>No barge-in (6 Dec)</th><th>Barge-in, tuned</th></tr></thead>
+<tbody>
+<tr><td>pass^5</td><td>3/6</td><td>3/6</td></tr>
+<tr><td>Per-run accuracy</td><td>80%</td><td>73%</td></tr>
+<tr><td>False alarms</td><td>6/15</td><td>8/15</td></tr>
+<tr><td>Scam calls cleared</td><td>0/15</td><td><strong>0/15</strong></td></tr>
+<tr><td>Reply latency p50</td><td>1.4 s (all languages)</td><td>1.7 s</td></tr>
+</tbody></table></div>
+<p>No scam cleared and pass^5 held. Two more genuine calls went to staff. The eval streams audio straight into the gateway, so it runs without the phone's echo gate: the real app is stricter than this test. See <a href="build/18-barge-in.html">build note 18</a>.</p>
+
+<h2 id="honest-limits">Honest limits</h2>
+<div class="callout amber">
+<ul>
+<li><strong>False alarms are too frequent.</strong> About a third of honest customers in heavy noise go to a staff member. That costs a short review, never the customer's money, but a bank would want it much lower.</li>
+<li><strong>The voices and the phone line are synthetic.</strong> The models and the code path are real. No real customers were recorded.</li>
+<li><strong>30 scenarios is small.</strong> Each language has three scam and three genuine stories.</li>
+<li><strong>No native-speaker review yet</strong> of the scripts in Marathi, Tamil and Telugu.</li>
+<li><strong>The system fails safe by design.</strong> Every error lands on the side of a person looking at the transfer, which is why accuracy on genuine calls is the weak number and scam protection is the strong one.</li>
+</ul>
+</div>
+
+<h2 id="tests">Automated tests</h2>
+<p>384 tests run with <code>uv run pytest</code>, with no network: fake models, a fake Risk Specialist and a temporary database. They cover every rule threshold, every outcome, each guard refusal, the token locks, consent, masking, deletion after 24 hours, the read-only agent routes, Model Armor's client and the eval fixes. A <a href="test-plan.html">manual test plan</a> covers what only a real phone can check.</p>

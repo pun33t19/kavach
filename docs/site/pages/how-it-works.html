@@ -1,0 +1,100 @@
+<!-- title: How Kavach works -->
+<!-- eyebrow: 03 · The flow, end to end -->
+<!-- lede: Plain rules decide when a check runs. Gemini talks and proposes. Code decides the risk level and the outcome. People decide about the money. This page follows one transfer from the tap that starts it to the person who signs off. -->
+
+<h2 id="the-five-steps">The five steps</h2>
+<ol class="steps">
+  <li><strong>A rule flags the transfer.</strong> Core banking runs a set of plain functions over the transfer and the customer's history. If any rule fires, the transfer is held in a cooling-off state (app or branch) or declined at once (UPI), and a check starts. No AI is involved in this step.</li>
+  <li><strong>The bank calls in its app.</strong> The customer's phone rings with a full-screen call that shows a verified badge, the transfer and the amount. A web push notification wakes a locked phone. If they can't talk, they answer by tapping instead.</li>
+  <li><strong>Consent, then a calm conversation.</strong> Kavach reads a short consent line in the customer's language. If they decline, staff verify by hand and the money stays paused. If they agree, Kavach asks what the money is for, who asked them to move it, and whether anyone is on another call with them.</li>
+  <li><strong>Every answer is scored.</strong> After each customer turn, Model Armor screens the text for prompt injection, and the Risk Specialist returns signals, each with an advisory citation and a quote. The citation guard checks them in code, and code sets the level.</li>
+  <li><strong>An outcome, and a person where it matters.</strong> The check clears, waits for a staff acknowledgement, or escalates to the staff console. Only staff can hold or release money.</li>
+</ol>
+
+<h2 id="three-ways-a-check-starts">Three ways a check starts</h2>
+<div class="cards">
+  <div class="card"><div class="k">In the app</div><h3>FD closure or bank transfer</h3><p>The transfer waits in cooling-off. The bank calls inside the app at once. If the check clears, the transfer goes ahead.</p></div>
+  <div class="card"><div class="k">UPI</div><h3>Decline first, verify after</h3><p>A UPI payment must be approved or declined in seconds, so a risky one is declined, the UPI ID goes under review, and the bank calls. If the check clears, the customer pays again and it goes through.</p></div>
+  <div class="card"><div class="k">At the branch</div><h3>Counter check</h3><p>The teller's console says "Kavach check recommended". The teller taps Start, and Kavach talks to the customer through the tablet's microphone and speaker.</p></div>
+</div>
+<p>All three run the same check: the same voice agent, the same Risk Specialist, the same rules and the same staff sign-off. Only the entry point differs.</p>
+
+<h2 id="the-rules">The rules that start a check</h2>
+<p>These are pure functions in <code>src/kavach/bank/rules.py</code>, each tested with made-up facts. A transfer is flagged if any rule fires.</p>
+<div class="table"><table>
+<thead><tr><th>Rule</th><th>Fires when</th></tr></thead>
+<tbody>
+<tr><td><code>fd_closure_large</code></td><td>Premature FD closure of ₹2,00,000 or more</td></tr>
+<tr><td><code>new_payee_large</code></td><td>₹50,000 or more to a payee added in the last 24 hours</td></tr>
+<tr><td><code>senior_unusual_amount</code></td><td>Customer aged 60+ moving at least 3× their usual largest transfer</td></tr>
+<tr><td><code>upi_max_size_repeat</code></td><td>Third UPI payment of ₹90,000 or more within 48 hours by a customer aged 60+</td></tr>
+<tr><td><code>upi_new_ids</code></td><td>UPI payments to two or more never-paid UPI IDs within 24 hours</td></tr>
+<tr><td><code>fd_then_upi</code></td><td>FD broken into savings in the last 72 hours, then a UPI payment of ₹20,000 or more</td></tr>
+<tr><td><code>upi_rapid_repeat</code></td><td>Third quick payment within 10 minutes to the same new UPI ID, ₹10,000 or more in total</td></tr>
+<tr><td><code>repeat_attempt</code></td><td>The customer tries again, on any channel, within 7 days while an earlier case is open or held (₹10,000 or more, or any amount to a new payee)</td></tr>
+<tr><td><code>payee_in_other_case</code></td><td>The payee or UPI ID is in another customer's escalated or held case in the last 30 days: a likely mule account. Any amount.</td></tr>
+</tbody></table></div>
+<p>The last two run even for a UPI ID that a cleared check already vouched for: a scammer's next move is often "send it by UPI instead, to this new ID".</p>
+
+<h2 id="a-check-step-by-step">A check, step by step</h2>
+<pre class="mermaid">sequenceDiagram
+  autonumber
+  participant C as Customer app
+  participant A as kavach-app
+  participant L as Gemini Live
+  participant M as Model Armor
+  participant R as Risk Specialist (A2A)
+  participant S as Staff console
+  C->>A: Close FD of 4,00,000
+  A->>A: Rules fire, transfer paused, check created
+  A-->>C: In-app call rings (push + full screen)
+  C->>A: Answer, audio over WebSocket
+  A->>L: Live session (ADK run_live)
+  L-->>C: Consent line in the customer's language
+  C->>L: Haan ji
+  L->>A: record_consent(true)
+  loop Each customer turn
+    L-->>C: Calm question
+    C->>L: Answer
+    A->>M: Screen the turn
+    A->>R: Transcript so far
+    R-->>A: Signals + citations + quotes
+    A->>A: Citation guard, then code sets the level
+  end
+  L->>A: clear_check()
+  A->>A: Decide: cleared, clear_pending_ack or escalated
+  A-->>S: Case with evidence, if not cleared
+  S->>A: Teller confirms hold (staff token)
+</pre>
+
+<h2 id="outcomes">Every possible outcome</h2>
+<div class="table"><table>
+<thead><tr><th>Outcome</th><th>When</th><th>What happens to the money</th></tr></thead>
+<tbody>
+<tr><td><span class="pill ok">cleared</span></td><td>Every assessment was low and verified, consent was given, and the amount is up to ₹5,00,000</td><td>The transfer goes ahead (UPI: the customer pays again)</td></tr>
+<tr><td><span class="pill warn">clear_pending_ack</span></td><td>As above, but the amount is above ₹5,00,000</td><td>Waits for one staff acknowledgement, then goes ahead</td></tr>
+<tr><td><span class="pill bad">escalated</span></td><td>Any medium or high level, an earlier concern in the same call, a bad citation after one retry, a Model Armor block, a timeout, the risk service down, or the customer asking for a person</td><td>Stays paused. A teller confirms a hold; a manager or fraud-ops officer can release it with a written reason</td></tr>
+<tr><td><span class="pill bad">declined_consent</span></td><td>The customer says no to the consent line</td><td>Stays paused. Staff verify by hand</td></tr>
+</tbody></table></div>
+<p>The risk level can only rise during a call. Once any assessment has shown concern, a later low one can't clear the check: a person decides. This came from a missed scam in the first voice eval, where the levels went medium, medium, then low.</p>
+
+<h2 id="three-ways-to-answer">Three ways to answer</h2>
+<div class="split">
+  <div>
+    <p><strong>Voice.</strong> The normal path. The customer talks, Kavach answers, and they can interrupt it.</p>
+    <p><strong>Tap.</strong> "Can't talk right now? Answer by tapping" switches to a silent check: the consent line, then three short questions with big buttons. Every button is a full sentence, so the Risk Specialist and the citation guard work on tap answers exactly as on speech.</p>
+    <p><strong>The pause screen.</strong> While the money waits, the app asks one direct question in the customer's language: is someone claiming to be police or CBI asking you to send money? A "Yes" opens a priority case for fraud ops at once, before any call.</p>
+  </div>
+  <figure><img src="images/call-answer.gif" alt="A real phone answering the bank's in-app call." width="300" loading="lazy"><figcaption>Answering the bank's call on a real, locked Android phone.</figcaption></figure>
+</div>
+
+<h2 id="what-the-customer-sees">What the customer sees</h2>
+<figure class="bare"><img src="images/customer-flow.png" alt="Five customer app screens from paused transfer to outcome." width="1600" height="820" loading="lazy"><figcaption>The customer app: the paused transfer, the incoming call, the call screen, the tap check, and a transfer that stays paused for staff.</figcaption></figure>
+
+<h2 id="after-the-call">After the call</h2>
+<ul>
+<li><strong>Staff console.</strong> The case shows the transfer, the rules that fired, the level, every signal with its advisory and the customer's own quote, and a private prompt for the teller. See <a href="features.html">Features by role</a>.</li>
+<li><strong>Trusted contact.</strong> Staff can alert the customer's trusted contact by WhatsApp, SMS or email. Only demo participants who opted in get real messages.</li>
+<li><strong>1930 packet.</strong> Staff can prepare a pre-filled complaint packet for cybercrime.gov.in. A person submits it; Kavach never does.</li>
+<li><strong>Audit log.</strong> Every staff action is recorded with the person's identity.</li>
+</ul>

@@ -1,0 +1,41 @@
+<!-- title: Cost and scale -->
+<!-- eyebrow: 10 · What a check costs -->
+<!-- lede: One voice check costs about four US cents in model usage, measured on 150 calls. That is small next to a single rescued FD. This page shows where the money goes and what would change at a real bank's volume. -->
+
+<div class="stats">
+  <div class="stat dark"><div class="v">$<span data-count="0.0424" data-decimals="4">0.0424</span></div><div class="l">average model cost per voice check (6 Dec eval, 150 calls)</div></div>
+  <div class="stat"><div class="v">$0.0341</div><div class="l">Gemini Live session: audio in and out, transcripts</div></div>
+  <div class="stat"><div class="v">$0.0083</div><div class="l">Risk Specialist on Gemini Flash, all assessments in the call</div></div>
+</div>
+
+<h2 id="how-it-was-measured">How it was measured</h2>
+<ul>
+<li><strong>Live session:</strong> the sum of the Live model's own per-turn usage reports, measured on every call in the eval.</li>
+<li><strong>Risk Specialist:</strong> the number of assessments in each call × 2,242 input and 389 output tokens, measured on five sample assessments. Roughly three assessments a call, because one runs after every customer answer.</li>
+<li><strong>Prices</strong> from the Vertex AI pricing page, read on 5 December 2026:</li>
+</ul>
+<div class="table"><table>
+<thead><tr><th>Model</th><th>Input (per 1M tokens)</th><th>Output (per 1M tokens)</th></tr></thead>
+<tbody>
+<tr><td>Gemini Live, audio</td><td style="text-align:right">$3.00</td><td style="text-align:right">$12.00</td></tr>
+<tr><td>Gemini Live, text</td><td style="text-align:right">$0.75</td><td style="text-align:right">$4.50</td></tr>
+<tr><td>Gemini Flash</td><td style="text-align:right">$0.75</td><td style="text-align:right">$3.75</td></tr>
+</tbody></table></div>
+
+<h2 id="why-it-fell">Why it fell from $0.077</h2>
+<p>The first noisy run cost $0.077 a check. Many calls ran to the 4-minute limit because background voices kept interrupting Kavach and it never reached a decision. The decision nudge and the tuned barge-in made calls shorter, and shorter calls cost less audio.</p>
+
+<h2 id="what-it-means">What it means for a bank</h2>
+<p>A check only runs when a rule flags a risky transfer, not on every payment. At an illustrative 1,000 checks a day, model usage would be about $42 a day. One prevented digital arrest in the branch stories on <a href="problem.html">the problem page</a> was worth ₹4.5 lakh to ₹84 lakh.</p>
+<p>The bigger cost is people: every false alarm is a few minutes of a staff member's time. That is why the false-alarm rate is <a href="roadmap.html">the first thing to fix next</a>.</p>
+
+<h2 id="infrastructure">Infrastructure</h2>
+<div class="table"><table>
+<thead><tr><th>Piece</th><th>Prototype setting</th><th>At a real bank</th></tr></thead>
+<tbody>
+<tr><td>kavach-app</td><td>One Cloud Run instance, kept warm before the submission (<code>MIN_INSTANCES=1</code>); SQLite</td><td>Many instances; the bank's core system and a managed database instead of SQLite. WebSocket sessions need session affinity or a stateless gateway</td></tr>
+<tr><td>kavach-risk</td><td>Scales from 0 to 3 instances</td><td>Scales with check volume; stateless, so it scales out cleanly</td></tr>
+<tr><td>Gemini Live</td><td>One session per check, asia-south1</td><td>Within the project's concurrent-session quota; raise it with expected peak calls</td></tr>
+<tr><td>Back-office agent</td><td>Agent Runtime, us-central1</td><td>Same; it reads only aggregates and single cases</td></tr>
+</tbody></table></div>
+<p>The rules, the guard and the level logic are plain functions, so they cost almost nothing to run and can move into a bank's existing transaction monitoring.</p>

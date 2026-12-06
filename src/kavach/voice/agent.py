@@ -126,9 +126,14 @@ def live_run_config(language: str) -> RunConfig:
             language_code=scripts.SPEECH_LANGUAGE.get(language, "hi-IN")
         ),
         save_live_blob=False,
-        # Background voices (a TV, a busy branch) must not cut Kavach off mid-sentence: in the
-        # noisy eval they did, again and again, and calls never reached a decision.
+        # The customer can cut Kavach off (barge-in), but only clear, sustained speech counts:
+        # with default sensitivity, a TV or a busy branch cut it off again and again in the noisy
+        # eval and calls never reached a decision. The app's echo gate is a second filter.
         realtime_input_config=types.RealtimeInputConfig(
-            activity_handling=types.ActivityHandling.NO_INTERRUPTION
+            activity_handling=types.ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,
+            automatic_activity_detection=types.AutomaticActivityDetection(
+                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
+                prefix_padding_ms=300,
+            ),
         ),
     )

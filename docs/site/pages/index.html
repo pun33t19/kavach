@@ -1,0 +1,57 @@
+<!-- title: Overview -->
+<!-- hero: yes -->
+
+<section class="hero">
+  <div class="logo rise"><svg viewBox="0 0 120 124" aria-hidden="true"><path d="M60 6 L106 22 V58 C106 88 86 108 60 118 C34 108 14 88 14 58 V22 Z" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/><path d="M38 62 L54 78 L84 46" fill="none" stroke="#2FB383" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Kavach</b></div>
+  <h1 class="rise">A bank-side voice agent that stops <em>digital-arrest scams</em> before the money leaves.</h1>
+  <p class="rise">When the bank's own rules flag a risky transfer, the money waits and the bank calls the customer inside its app. Kavach talks to them in their language, a second agent checks every claim against public advisories, and a person at the bank decides what happens to the money.</p>
+  <div class="motto rise"><span>The model proposes.</span><span>Code decides.</span><span>A person owns the money.</span></div>
+  <div class="cta rise">
+    <a class="btn primary pulse" href="https://kavach-app-286953050063.asia-south1.run.app" target="_blank" rel="noopener">Open the live app ↗</a>
+    <a class="btn ghost" href="https://youtu.be/G81CzwWp6wo" target="_blank" rel="noopener">Watch the 2-minute demo ↗</a>
+    <a class="btn ghost" href="https://github.com/pun33t19/kavach" target="_blank" rel="noopener">Code on GitHub ↗</a>
+  </div>
+  <div class="stats rise">
+    <div class="stat"><div class="v">₹<span data-count="1935">1,935</span> cr</div><div class="l">lost to digital-arrest scams in India in 2024, across 1,23,672 cases</div></div>
+    <div class="stat hot"><div class="v"><span data-count="0">0</span> of 75</div><div class="l">scam calls cleared in the noisy voice eval (150 calls, 5 languages)</div></div>
+    <div class="stat"><div class="v">$<span data-count="0.04" data-decimals="2">0.04</span></div><div class="l">cost of one voice check: Gemini Live plus the Risk Specialist</div></div>
+    <div class="stat"><div class="v"><span data-count="384">384</span></div><div class="l">automated tests, one or more for each safety rule</div></div>
+  </div>
+</section>
+
+<h2 id="demo">The 2-minute demo</h2>
+<p>The recorded demo shows the whole flow on a real, locked Android phone: an FD closure gets paused, the bank's call rings through, Kavach asks its questions in Hinglish, and the case lands on the staff console with the advisory it cites.</p>
+<div class="embed"><iframe src="https://www.youtube-nocookie.com/embed/G81CzwWp6wo?rel=0" title="Kavach demo video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+
+<h2 id="what-kavach-does">What Kavach does, in one picture</h2>
+<figure class="bare"><img src="images/customer-flow.png" alt="Five phone screens: the transfer is paused, the bank calls inside its app, the customer answers, Kavach asks calm questions, and the case goes to staff." width="1600" height="820"></figure>
+<ol class="steps">
+  <li><strong>The bank's rules flag the transfer.</strong> Plain code in core banking, not AI: a large FD closure, a new payee, a senior moving three times their usual amount, a run of UPI payments. The money waits in a cooling-off state.</li>
+  <li><strong>The bank calls inside its own app.</strong> Never on the phone line, which anyone can spoof. The call names the exact transfer and amount. A customer who can't talk freely answers by tapping.</li>
+  <li><strong>Kavach talks to the customer.</strong> Gemini Live, in Hindi, Hinglish, Marathi, Tamil or Telugu. Consent comes first, then a few calm questions. It never says "scam" to someone who may have a scammer listening.</li>
+  <li><strong>The Risk Specialist scores the call.</strong> A second ADK agent, over A2A, on Gemini Flash. Every signal must cite one of 14 public advisories and quote the customer's own words, or code throws it out.</li>
+  <li><strong>A person decides about the money.</strong> An honest customer's check clears in about a minute. Anything else goes to the staff console, where a teller confirms a hold and only a manager or fraud-ops officer can release it, with a written reason.</li>
+</ol>
+
+<h2 id="read-the-docs">Read the docs</h2>
+<div class="cards">
+  <a class="card" href="problem.html"><div class="k">01 · Why</div><h3>The problem</h3><p>How a digital arrest works, what it costs India, and why the last checkpoint is the bank.</p><span class="go">Read →</span></a>
+  <a class="card" href="research.html"><div class="k">02 · Evidence</div><h3>Research</h3><p>Seven research questions, five ideas ranked against the rubric, and the sources behind every number.</p><span class="go">Read →</span></a>
+  <a class="card" href="how-it-works.html"><div class="k">03 · Flow</div><h3>How Kavach works</h3><p>The three ways a check starts, every rule threshold, and every possible outcome.</p><span class="go">Read →</span></a>
+  <a class="card" href="architecture.html"><div class="k">04 · System</div><h3>Architecture</h3><p>Two Cloud Run services, Gemini Live and Flash, A2A, Agent Runtime, Model Armor and the rest.</p><span class="go">Read →</span></a>
+  <a class="card" href="voice-agent.html"><div class="k">05 · Live API</div><h3>The voice agent</h3><p>Four tools, barge-in tuned for noise, the echo gate, nudges and latency.</p><span class="go">Read →</span></a>
+  <a class="card" href="risk-specialist.html"><div class="k">06 · A2A</div><h3>The Risk Specialist</h3><p>The citation guard, the advisory corpus and how code turns signals into a level.</p><span class="go">Read →</span></a>
+  <a class="card" href="safety.html"><div class="k">07 · Trust</div><h3>Safety and trust</h3><p>Seven invariants that code enforces and tests prove, plus privacy and consent.</p><span class="go">Read →</span></a>
+  <a class="card" href="features.html"><div class="k">08 · Product</div><h3>Features by role</h3><p>What the customer, teller, manager, fraud-ops and back office each see.</p><span class="go">Read →</span></a>
+  <a class="card" href="evaluation.html"><div class="k">09 · Proof</div><h3>Evaluation</h3><p>pass^5 on text, 150 noisy voice calls, the fixes in between, and the honest limits.</p><span class="go">Read →</span></a>
+  <a class="card" href="cost.html"><div class="k">10 · Money</div><h3>Cost and scale</h3><p>Four cents a check, where it goes, and what changes at a real bank's volume.</p><span class="go">Read →</span></a>
+  <a class="card" href="decisions.html"><div class="k">11 · Why this way</div><h3>Design decisions</h3><p>Five ADRs and the reasoning behind the choices that shaped the build.</p><span class="go">Read →</span></a>
+  <a class="card" href="run.html"><div class="k">12 · Hands on</div><h3>Run it yourself</h3><p>Docker, tests, evals and the Cloud Run deploy, step by step.</p><span class="go">Read →</span></a>
+</div>
+
+<h2 id="built-with">Built with</h2>
+<ul class="chips">
+  <li>Gemini Live <code>gemini-3.8-live</code></li><li>Gemini Flash <code>gemini-3.8-flash</code></li><li>Agent Development Kit 2.15</li><li>A2A</li><li>Agent Runtime</li><li>Model Armor</li><li>Cloud Run</li><li>Cloud Scheduler</li><li>Secret Manager</li><li>Cloud Trace</li><li>Cloud Text-to-Speech (eval voices)</li><li>FastAPI</li><li>SQLite</li><li>Plain HTML, CSS and JS</li>
+</ul>
+
+<div class="callout navy"><span class="t">Built solo for Build with Google Gemini</span>I designed and built Kavach on my own for problem statement PS03, Customer &amp; Frontline Voice Agents, between 26 November and 6 December 2026. It runs on synthetic customers and public advisories only. <a href="about.html" style="color:#5fe0b0">More about the build →</a></div>

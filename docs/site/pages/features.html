@@ -1,0 +1,88 @@
+<!-- title: Features by role -->
+<!-- eyebrow: 08 · What each person sees -->
+<!-- lede: Kavach has five kinds of user: the customer, the teller, the branch manager, the fraud-ops officer and the back office. Each sees only what they need. Everything runs in plain HTML, CSS and JavaScript served by the same FastAPI app. -->
+
+<h2 id="customer">The customer</h2>
+<p>The customer app is "Demo Bank", an installable PWA for Android (Chrome) and iPhone (Safari, Add to Home Screen).</p>
+<figure class="bare"><img src="images/customer-flow.png" alt="Five customer app screens." width="1600" height="820" loading="lazy"></figure>
+<ul>
+<li><strong>Register this phone</strong> with a 6-digit code sent by SMS. In the demo the SMS lands in the demo panel's inbox; people who joined the demo as themselves get it on WhatsApp.</li>
+<li><strong>Home, Send, UPI and Statement</strong> tabs in a floating tab bar. The statement groups payments by day; paused, held or stopped payments appear greyed with a note.</li>
+<li><strong>The pause screen.</strong> The money waits, with one direct question in the customer's language and the number the bank will call from.</li>
+<li><strong>The bank's call.</strong> A Web Push notification wakes a locked phone: "Your transfer needs one quick confirmation". Tapping it opens a full-screen incoming call with a verified badge, the transfer and the amount, and a ringtone and vibration.</li>
+<li><strong>The live call</strong> with Kavach, with a voice visualiser that shows who is talking, and a button to answer by tapping instead.</li>
+<li><strong>Missed calls</strong> are retried three times. After that, the case becomes "No answer", gets priority, and staff are told to alert the trusted contact.</li>
+</ul>
+
+<h2 id="teller">The teller</h2>
+<div class="split wide-left">
+  <figure><img src="images/staff-case.png" alt="A staff console case card showing signals, citations and a suggested question." loading="lazy"></figure>
+  <div>
+    <p>The staff console at <code>/staff/</code> shows a queue of cases. A case card has:</p>
+    <ul>
+      <li>the transfer, the customer and the rules that fired;</li>
+      <li>the risk level, each signal with its advisory and the customer's own quote;</li>
+      <li>a private prompt: the next question worth asking;</li>
+      <li>during a counter check, a live transcript of the conversation;</li>
+      <li><strong>Confirm hold</strong>, which mints a confirmation token for that case;</li>
+      <li>the action log: who did what, and when.</li>
+    </ul>
+  </div>
+</div>
+<p><strong>The counter check.</strong> When a customer at the branch asks to break an FD and the rules flag it, the console says "at the counter: Kavach check recommended". The teller taps <strong>Start Kavach check</strong>, and Kavach talks to the customer through the tablet. Same agent, same rules, same sign-off.</p>
+
+<h2 id="manager-and-fraud-ops">The branch manager and fraud-ops officer</h2>
+<div class="split wide-left">
+  <figure><img src="images/staff-case-held.png" alt="A held case with release controls and the trusted-contact alert." loading="lazy"></figure>
+  <div>
+    <ul>
+      <li><strong>Release</strong> a hold, with a written reason of at least 10 characters. Tellers can't. Releasing executes the transfer.</li>
+      <li><strong>Acknowledge</strong> a large cleared transfer (above ₹5,00,000).</li>
+      <li><strong>Alert the trusted contact</strong> by WhatsApp, SMS or email, in the contact's language.</li>
+      <li><strong>Prepare the 1930 packet</strong> for a person to submit.</li>
+      <li>Priority cases come first: a "Yes" on the pause screen, a Model Armor block, a repeat attempt, or a payee seen in another customer's case.</li>
+    </ul>
+  </div>
+</div>
+<figure><img src="images/packet-1930.png" alt="The pre-filled 1930 complaint packet." loading="lazy"><figcaption>The 1930 packet: every field a person needs to report the attempt on 1930 or cybercrime.gov.in. Kavach prepares it; it never files it.</figcaption></figure>
+
+<h2 id="back-office">The back office: Ask Kavach</h2>
+<p>The fraud team can ask a back-office agent questions in the staff console: "show today's Kavach holds", "what's in case K-2d9489a9?", "weekly scam-trend brief". It runs on Agent Runtime and has four tools, all read-only:</p>
+<div class="table"><table>
+<thead><tr><th>Tool</th><th>Calls</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>list_cases(day, state)</code></td><td><code>GET /api/agent/cases</code></td><td>Cases opened on one Indian day, filtered by state</td></tr>
+<tr><td><code>get_case(case_id)</code></td><td><code>GET /api/agent/cases/{id}</code></td><td>One case: checks, level, signals with their advisories, staff actions</td></tr>
+<tr><td><code>daily_digest(day)</code></td><td><code>GET /api/agent/digest</code></td><td>Opened, held (count and ₹), released, cleared, still open, top rules</td></tr>
+<tr><td><code>scam_trend_brief(days)</code></td><td><code>GET /api/agent/trends</code></td><td>Patterns, rules, signals, languages, entry points, money held</td></tr>
+</tbody></table></div>
+<p>Every read is in the audit log under the role <code>back_office_agent</code>.</p>
+
+<h2 id="insights">Insights and the morning digest</h2>
+<figure><img src="images/insights.png" alt="The Insights page with KPI tiles, charts and a map of India." loading="lazy"><figcaption>Insights at <code>/staff/insights/</code>, grouped by week, month or year, over two years of synthetic history.</figcaption></figure>
+<ul>
+<li>Six KPI tiles: money protected, scams stopped, transfers flagged, genuine customers cleared, the share of genuine customers held, and the median time to a decision. Each has a comparison and a sparkline.</li>
+<li>Outcomes over time, money protected over time, how cases ended, and where flagged transfers started.</li>
+<li>Hotspots: a day-by-hour heatmap, a tile map of India, and the busiest branches.</li>
+<li>Who the scammers posed as, flagged customers by age band, and how customers answered.</li>
+<li><strong>The morning digest:</strong> at 9:00 India time, Cloud Scheduler asks for yesterday's numbers. Code counts them; the back-office agent writes three or four sentences about them. Staff can also press <strong>Generate now</strong>.</li>
+</ul>
+<p>The history is about 6,700 invented cases across 26 made-up branches in real cities, labelled "synthetic history" on the page.</p>
+
+<h2 id="demo-panel">The demo panel</h2>
+<div class="split">
+  <figure><img src="images/demo-panel.png" alt="The demo panel." loading="lazy"></figure>
+  <div>
+    <p>At <code>/demo/</code>, for judges and for me on stage:</p>
+    <ul>
+      <li>start a bank call to a demo customer, or a customer at the counter;</li>
+      <li>build UPI history to trigger the UPI rules;</li>
+      <li>read the simulated SMS inbox;</li>
+      <li>join the demo as yourself, with your own phone and a trusted contact;</li>
+      <li>reset everything.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="landing">The landing page</h2>
+<figure><img src="images/landing.png" alt="The Kavach landing page." loading="lazy"><figcaption>The app's landing page links the customer app, the staff console, Insights and the demo panel.</figcaption></figure>

@@ -1,0 +1,88 @@
+<!-- title: The Risk Specialist -->
+<!-- eyebrow: 06 · A second agent, over A2A -->
+<!-- lede: The Risk Specialist reads the conversation and proposes what it sees: scam behaviours, each with a quote from the customer and a public advisory that warns about it. Then plain code checks every claim. Gemini never sets the risk level. -->
+
+<h2 id="what-it-returns">What it returns</h2>
+<p>An ADK <code>LlmAgent</code> on Gemini Flash with <code>output_schema=ModelAssessment</code>. The model proposes:</p>
+<ul>
+<li>a <strong>score</strong> from 0 to 1;</li>
+<li><strong>signals</strong>: each has a type (one of nine), the customer's own words as <code>evidence</code>, and one or more <code>advisory_ids</code>;</li>
+<li>a short <strong>staff prompt</strong>: a question the teller could ask next;</li>
+<li>an <strong>emotion cue</strong> for staff: calm, anxious, fearful, coached, confused or unclear.</li>
+</ul>
+<p>The app parses and validates the JSON itself, because a schema request is not a guarantee.</p>
+
+<h2 id="the-citation-guard">The citation guard</h2>
+<p><code>guard()</code> in <code>src/kavach/risk/assessment.py</code> returns every reason to reject an assessment. Three checks, for every signal:</p>
+<ol class="steps">
+<li><strong>The advisory exists.</strong> Every cited id must be in the corpus of 14. An invented id like <code>RBI-2025-99-99</code> fails.</li>
+<li><strong>The advisory covers that behaviour.</strong> Citing a KYC advisory for an arrest threat fails, even though the advisory is real.</li>
+<li><strong>The quote is the customer's.</strong> After normalising case, punctuation and spacing (it works for Devanagari and Tamil too), the evidence must appear in what the customer said. A quote from Kavach's own question, or one the model made up, fails.</li>
+</ol>
+<p>If any check fails, the whole assessment is rejected and the agent tries once more, with the rejection reasons in its instructions. If the retry fails too, the result comes back with status <code>escalated</code> and no level, and the check goes to staff.</p>
+
+<h2 id="code-sets-the-level">Code sets the level</h2>
+<div class="code"><span class="lang">python</span><pre><code>CRITICAL_SIGNALS = {"authority_impersonation", "arrest_threat", "isolation_secrecy",
+                    "remote_access", "money_for_verification"}
+WARNING_SIGNALS = {"fake_documents", "illegal_activity_accusation",
+                   "urgency_pressure", "credential_request"}
+
+def decide_level(score, signals, *, high=0.7, medium=0.4):
+    types = {s.type for s in signals}
+    if score &gt;= high or types &amp; CRITICAL_SIGNALS:
+        return "high"
+    if score &gt;= medium or types &amp; WARNING_SIGNALS:
+        return "medium"
+    return "low"</code></pre></div>
+<p>Any one critical signal is the core of the digital-arrest script, so it means high, whatever score the model gave. The model can push a level up with its score, but it can never pull a verified critical signal down.</p>
+
+<h2 id="the-nine-signals">The nine signal types</h2>
+<div class="table"><table>
+<thead><tr><th>Signal</th><th>Means</th><th>Weight</th></tr></thead>
+<tbody>
+<tr><td><code>authority_impersonation</code></td><td>Someone claims to be police, CBI, ED, NCB, customs, RBI, TRAI or DoT, a court or another agency</td><td><span class="pill bad">critical</span></td></tr>
+<tr><td><code>arrest_threat</code></td><td>A threat of arrest, "digital arrest", a case, FIR or warrant</td><td><span class="pill bad">critical</span></td></tr>
+<tr><td><code>isolation_secrecy</code></td><td>Kept on a video call, confined, or told not to tell family or the bank</td><td><span class="pill bad">critical</span></td></tr>
+<tr><td><code>remote_access</code></td><td>Asked to install an app, share the screen or give access</td><td><span class="pill bad">critical</span></td></tr>
+<tr><td><code>money_for_verification</code></td><td>Told to move money for verification, to a "safe" or government account, or to settle a case</td><td><span class="pill bad">critical</span></td></tr>
+<tr><td><code>fake_documents</code></td><td>A warrant, summons, notice or letter that may be forged</td><td><span class="pill warn">warning</span></td></tr>
+<tr><td><code>illegal_activity_accusation</code></td><td>Accused of drugs in a parcel, money laundering, or misuse of their number, Aadhaar or account</td><td><span class="pill warn">warning</span></td></tr>
+<tr><td><code>urgency_pressure</code></td><td>Pressure to act now; threats of account freeze or disconnection</td><td><span class="pill warn">warning</span></td></tr>
+<tr><td><code>credential_request</code></td><td>Asked for an OTP, PIN, password, card or KYC details</td><td><span class="pill warn">warning</span></td></tr>
+</tbody></table></div>
+
+<h2 id="the-advisory-corpus">The advisory corpus</h2>
+<p><code>src/kavach/risk/advisories.json</code> holds 14 public advisories. Each entry was read at its URL on 2 December 2026 and summarised in my own words, with the signal types it explicitly covers. Where an official page blocked automated reading, I used a news or broadcaster report quoting the advisory and marked it <code>report</code>. Nothing is cited that I couldn't read. The whole corpus goes into the analyst's instructions.</p>
+<div class="table"><table>
+<thead><tr><th>Id</th><th>Advisory</th><th>Covers</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td><code>RBI-2024-08-29</code></td><td><a href="https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=58595" target="_blank" rel="noopener">RBI cautions against Fraudulent Activities in its name</a><br><small>Reserve Bank of India, 2024-08-29</small></td><td>authority impersonation, arrest threat, remote access, fake documents, illegal activity accusation, urgency pressure, credential request</td><td><span class="pill ok">official</span></td></tr>
+<tr><td><code>RBI-2024-02-02</code></td><td><a href="https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=57244" target="_blank" rel="noopener">RBI cautions against frauds in the name of KYC updation</a><br><small>Reserve Bank of India, 2024-02-02</small></td><td>remote access, urgency pressure, credential request</td><td><span class="pill ok">official</span></td></tr>
+<tr><td><code>RBI-2021-09-13</code></td><td><a href="https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=52216" target="_blank" rel="noopener">RBI cautions against frauds in the name of KYC updation</a><br><small>Reserve Bank of India, 2021-09-13</small></td><td>remote access, urgency pressure, credential request</td><td><span class="pill ok">official</span></td></tr>
+<tr><td><code>RBI-2022-03-07</code></td><td><a href="https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=53372" target="_blank" rel="noopener">BE(A)WARE: A Booklet on Modus Operandi of Financial Frauds</a><br><small>Reserve Bank of India, 2022-03-07</small></td><td>credential request</td><td><span class="pill ok">official</span></td></tr>
+<tr><td><code>I4C-2024-10-06</code></td><td><a href="https://theprint.in/india/cbi-ed-police-dont-arrest-people-through-video-calls-indian-cyber-crime-coordination-centre/2299608" target="_blank" rel="noopener">CBI, ED, police don&#x27;t arrest people through video calls</a><br><small>Indian Cyber Crime Coordination Centre (I4C), MHA, 2024-10-06</small></td><td>authority impersonation, arrest threat, isolation secrecy, money for verification, illegal activity accusation</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>I4C-2024-05-14</code></td><td><a href="https://theprint.in/india/cyber-watchdog-blocks-1000-skype-ids-used-by-cross-border-scammers-impersonating-as-govt-officials/2084881" target="_blank" rel="noopener">Cyber watchdog blocks 1,000+ Skype IDs used by cross-border scammers impersonating govt officials</a><br><small>Indian Cyber Crime Coordination Centre (I4C), MHA, 2024-05-14</small></td><td>authority impersonation, arrest threat, isolation secrecy, money for verification, illegal activity accusation</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>MHA-2024-05-14</code></td><td><a href="https://www.tribuneindia.com/news/india/mha-issues-alert-on-cyber-frauds-621327" target="_blank" rel="noopener">MHA issues alert on cyber frauds (&#x27;Blackmail&#x27; and &#x27;Digital Arrest&#x27;)</a><br><small>Ministry of Home Affairs, 2024-05-14</small></td><td>authority impersonation, arrest threat, money for verification</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>MHA-2025-03-12</code></td><td><a href="https://www.freepressjournal.in/india/3962-skype-ids-83668-whatsapp-accounts-used-for-digital-arrest-blocked-so-far-ministry-of-home-affairs-to-rajya-sabha" target="_blank" rel="noopener">3,962 Skype IDs, 83,668 WhatsApp accounts used for digital arrest blocked so far</a><br><small>Ministry of Home Affairs (reply in Rajya Sabha), 2025-03-12</small></td><td>authority impersonation, money for verification</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>DOT-2024-03-29</code></td><td><a href="https://www.newsonair.gov.in/government-issues-advisory-against-calls-impersonating-dot-threatening-people-to-disconnect-mobile-numbers" target="_blank" rel="noopener">Government issues advisory against calls impersonating DoT, threatening people to disconnect mobile numbers</a><br><small>Department of Telecommunications, 2024-03-29</small></td><td>authority impersonation, illegal activity accusation, urgency pressure</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>TRAI-2025-04-07</code></td><td><a href="https://www.newsonair.gov.in/trai-warns-public-against-fake-calls-threatening-mobile-disconnection" target="_blank" rel="noopener">TRAI warns public against fake calls threatening mobile disconnection</a><br><small>Telecom Regulatory Authority of India, 2025-04-07</small></td><td>authority impersonation, money for verification, illegal activity accusation, urgency pressure</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>TRAI-2025-08-07</code></td><td><a href="https://www.newsonair.gov.in/trai-issues-advisory-on-cyber-frauds-financial-scams-misusing-its-name-authority" target="_blank" rel="noopener">TRAI issues advisory on cyber frauds and financial scams misusing its name and authority</a><br><small>Telecom Regulatory Authority of India, 2025-08-07</small></td><td>authority impersonation, arrest threat, illegal activity accusation, urgency pressure</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>ED-2025-10-08</code></td><td><a href="https://www.livelaw.in/news-updates/ed-warns-against-fake-summons-digital-arrest-scams-introduces-qr-code-verification-system-306481" target="_blank" rel="noopener">ED warns against fake summons and &#x27;digital arrest&#x27; scams, introduces QR-code verification</a><br><small>Directorate of Enforcement, 2025-10-08</small></td><td>authority impersonation, arrest threat, fake documents</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>CBIC-2024-06-17</code></td><td><a href="https://theprint.in/india/cbic-launches-awareness-campaign-against-customs-fraud/2135290" target="_blank" rel="noopener">CBIC launches awareness campaign against customs fraud</a><br><small>Central Board of Indirect Taxes and Customs, 2024-06-17</small></td><td>authority impersonation, money for verification, illegal activity accusation, urgency pressure</td><td><span class="pill warn">report</span></td></tr>
+<tr><td><code>CBI-2024-08-06</code></td><td><a href="https://www.freepressjournal.in/india/cbi-issues-alert-for-citizens-to-beware-of-fake-cbi-summons-warrants" target="_blank" rel="noopener">CBI issues alert for citizens to beware of fake CBI summons, warrants</a><br><small>Central Bureau of Investigation, 2024-08-06</small></td><td>authority impersonation, arrest threat, fake documents, money for verification</td><td><span class="pill warn">report</span></td></tr>
+</tbody></table></div>
+
+<h2 id="a2a">Served over A2A</h2>
+<p>ADK's <code>to_a2a(agent)</code> turns the Risk Specialist into an A2A server with an agent card at <code>/.well-known/agent-card.json</code>. The app uses the <code>a2a-sdk</code> client: it reads the card, then sends the transcript as a message. On Cloud Run, <code>kavach-risk</code> is private: the app fetches a Google identity token from the metadata server, and only the app's service account has <code>roles/run.invoker</code>.</p>
+<p>The Risk Specialist is a custom ADK <code>BaseAgent</code>. Each attempt builds a fresh analyst whose instructions include the previous attempt's rejection reasons, so the A2A reply is one final message. Model errors count as failed attempts, so an outage escalates instead of crashing.</p>
+
+<h2 id="defence-in-depth">Defence in depth on the app side</h2>
+<ul>
+<li><strong>The app checks again.</strong> <code>risk_client.recheck()</code> re-runs the schema check, the guard and the level rule on every reply. A tampered reply ("ok, low" with an invented quote) becomes <code>escalated</code>, and a wrong level is recomputed.</li>
+<li><strong>Any failure escalates.</strong> A network or protocol error, a timeout or a parse failure returns <code>escalated</code>. An outage can never clear a check.</li>
+<li><strong>Hedged requests.</strong> If no answer arrives in 6 seconds, the app sends a second identical request and takes the first verified answer.</li>
+<li><strong>Model Armor first.</strong> Each customer turn is screened for prompt injection and jailbreaks before it reaches the Risk Specialist. A block escalates at once as a priority case with a red safety flag. If Model Armor is down, the check can't clear: the danger of an injection is a fake "low".</li>
+</ul>
+
+<h2 id="evidence">Evidence</h2>
+<p>On 30 transcripts in five languages, five runs each, the Risk Specialist scored pass^5 100%: every transcript got the right level in all five runs (<a href="report-risk-text.html">report</a>). Tests prove each refusal: an invented advisory id, the wrong advisory, a fake quote, quoting Kavach, a tampered reply and an outage. See <a href="build/06-risk-specialist.html">build note 06</a>.</p>

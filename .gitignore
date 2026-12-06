@@ -17,3 +17,6 @@ eval/cache/
 
 # Agent Runtime deploy leaves a temp copy of the agent folder if interrupted
 agents/*_tmp*/
+
+# Docs site build output
+docs/site/dist/
