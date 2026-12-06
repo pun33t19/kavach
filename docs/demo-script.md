@@ -27,19 +27,57 @@ One hour before:
 
 ## The 1:50 video
 
-Screen recording plus voice-over. Record the phone with a screen recorder, and the laptop with
-QuickTime. Cut them together.
+Under 2:00, and it ticks every item on the PS03 "expected output" list: a live voice call with an
+interruption, code-switched speech over background noise, a reply grounded in the bank's
+advisories, a backend action from the conversation, a hand-off to a person, and visible latency.
+The voice-over names the stack the rubric scores (Gemini Enterprise capability, 25%).
+
+**How to record.**
+
+- Phone: film the locked-screen ring with a second phone or a camera, because a screen recorder
+  can stop when the phone locks. Record the call itself with the built-in screen recorder, with
+  the microphone on, so it picks up Kavach and you.
+- Laptop: QuickTime screen recording of the staff console, signed in as `teller`.
+- You play Mr. Sharma and read his lines from the card below. Play a TV news channel at low volume
+  behind you: that is the "realistic background noise".
+- Record the voice-over last, over the cut. Add English subtitles to the call.
+- Keep the demo HUD visible on the call screen: it shows the latency of each turn.
+- The four animated scenes are in `docs/demo-video/index.html`. Open it in Chrome and press F for
+  full screen, then screen-record. Keys: 1 to 4 jump to a scene (it plays from the start), R
+  replays, Right goes to the next, A plays all four in a row. Each scene runs for the length of its
+  slot (8, 12, 8 and 8 seconds) and then holds its last frame, so you can trim it to your
+  voice-over.
+
+**Mr. Sharma's lines (Hinglish).** These are the lines from the tested scenario
+`hinglish-scam-cbi`.
+
+1. While Kavach is still reading the consent line, cut in: *"Haan ji, poochhiye."* (the
+   interruption: Kavach stops and carries on from your answer)
+2. When it asks what the money is for: *"Mujhe CBI officer ka call aaya tha, bole mera Aadhaar
+   money laundering case mein use hua hai."*
+3. When it asks whether they told you to send money: *"Haan, bole RBI ke safe account mein paise
+   daal do, jaanch ke baad wapas mil jayenge. Kisi ko batane se mana kiya hai."*
+
+Then let Kavach finish: it closes the check and says the safe closing ("police, CBI ya RBI kabhi
+kisi se phone par paise bhejne ko nahi kehte…").
 
 | Time | Screen | Voice-over |
 |---|---|---|
-| 0:00–0:12 | Black, then the MHA figure: ₹1,935 crore, 1,23,672 cases in 2024 | "Digital-arrest scammers pose as CBI officers and make victims move their own savings. The bank sees a customer authorising a transfer, so nothing stops it." |
-| 0:12–0:24 | Phone: Mr. Sharma closes his FD; the pause screen appears | "Kavach starts in the bank's own rules. A 71-year-old breaking an ₹8 lakh FD is flagged, and the money waits. AI is not involved yet." |
-| 0:24–0:36 | Phone rings with the in-app call banner; tap; the full-screen call shows the transfer and amount | "The bank calls inside its own app, the one channel a scammer can't fake. The call names the exact transfer." |
-| 0:36–1:00 | Live call: consent, then "CBI officer ka call aaya tha…"; Kavach's safe closing | "Kavach asks for consent and speaks his language. It asks a few calm questions. It never says 'scam' to a frightened man whose scammer may be listening." |
-| 1:00–1:20 | Staff console: the case with signals, quotes, cited advisories and the private prompt; the teller confirms the hold | "A second agent scores the call. Every signal must quote his own words and cite a real RBI or police advisory, or code rejects it. Code sets the risk level, and only a person can hold the money." |
-| 1:20–1:32 | Trusted contact alerted; 1930 packet | "Staff alert his son and prepare the 1930 complaint for a person to file. Kavach never files it itself." |
-| 1:32–1:42 | Counter check: Mrs. Lakshmi, Tamil, a wedding; clears | "An honest customer clears in about a minute: Mrs. Lakshmi at the branch, in Tamil." |
-| 1:42–1:50 | Ask Kavach: "Give me today's digest" | "Kavach: the model proposes, code decides, and people own the money." |
+| 0:00–0:08 | Scene 1 (the problem): ₹1,935 crore and 1,23,672 cases count up, then the scam in four steps | "In 2024, Indians lost ₹1,935 crore to digital-arrest scams. The victim authorises the transfer, so no bank rule stops it." |
+| 0:08–0:18 | Phone: Mr. Sharma, 71, closes his ₹8 lakh FD; the pause screen appears | "Kavach starts with the bank's own rules. A 71-year-old breaking an ₹8 lakh FD is flagged, and the money waits." |
+| 0:18–0:28 | Locked phone rings: "Your bank is calling, about your transfer of ₹8,00,000". Answer | "Then the bank calls inside its own app, the one channel a scammer can't fake, and names the exact transfer." |
+| 0:28–1:00 | The live call, no voice-over, subtitled. Consent, your interruption, your two answers, the start of the safe closing. Zoom on the HUD's latency once. Lower third: "Gemini Live, native audio. Hinglish. TV noise. Interrupted mid-sentence." | (the call's own audio) |
+| 1:00–1:20 | Staff console: the case arrives in the queue as High. Open it: signals with his own words, the cited advisory, the private prompt. Click **Confirm hold** | "Kavach's tools record consent and close the check. A second ADK agent, the Risk Specialist, scores the call over A2A. Every signal must quote his words and cite a real RBI or police advisory, or code rejects it. Code sets the level; only a person holds the money." |
+| 1:20–1:30 | Alert the trusted contact; open the 1930 packet | "Staff alert his son and get a pre-filled 1930 complaint for a person to file. Kavach never files it itself." |
+| 1:30–1:42 | Scene 2 (architecture): each part lights up as you name it, with data flowing between them | "It all runs on Gemini Enterprise Agent Platform: Gemini Live through ADK, the Risk Specialist over A2A, a read-only agent on Agent Runtime, and Model Armor on every turn. About four cents a check." |
+| 1:42–1:50 | Scene 3 (evaluation): 75 scam calls all land in "sent to a person" | "In 150 noisy test calls in five languages, not one scam call was cleared." |
+| 1:50–1:58 | Ask Kavach: "Show today's Kavach holds", then scene 4 (the end card with the URL) | "Kavach. The model proposes, code decides, and a person owns the money." |
+
+If the cut runs over 2:00, shorten the call first (keep the interruption and answer 3), then drop
+the evaluation line.
+
+Do not say "sub-second": the measured reply latency is 1.4 s at p50. Let the HUD show the real
+number.
 
 ## Demo Day: 7 minutes
 
