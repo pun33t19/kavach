@@ -380,6 +380,8 @@ def create_transfer(
         )
         if fd is None:
             raise BankError("Active FD not found for this customer", 404)
+        if _open_fd_closure(conn, fd_id):
+            raise BankError(FD_ALREADY_CLOSING, 409)
         amount = fd["principal"]
     else:
         if payee is None:
@@ -461,23 +463,26 @@ def _record_transfer(
 ) -> dict:
 
     transfer_id = f"T-{uuid.uuid4().hex[:8]}"
-    conn.execute(
-        "INSERT INTO transfers (id, customer_id, entry_point, kind, amount, payee_id, fd_id, state,"
-        " flagged_rules, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-        (
-            transfer_id,
-            customer_id,
-            entry_point,
-            kind,
-            amount,
-            payee_id,
-            fd_id,
-            state,
-            json.dumps(flagged),
-            iso(at),
-            iso(at),
-        ),
-    )
+    try:
+        conn.execute(
+            "INSERT INTO transfers (id, customer_id, entry_point, kind, amount, payee_id, fd_id,"
+            " state, flagged_rules, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                transfer_id,
+                customer_id,
+                entry_point,
+                kind,
+                amount,
+                payee_id,
+                fd_id,
+                state,
+                json.dumps(flagged),
+                iso(at),
+                iso(at),
+            ),
+        )
+    except sqlite3.IntegrityError as exc:  # one_open_fd_closure: a closure started just now
+        raise BankError(FD_ALREADY_CLOSING, 409) from exc
     case_id = None
     if state == "executed":
         _move_money(conn, transfer_id)
@@ -539,21 +544,47 @@ def audit(
     )
 
 
+OPEN_TRANSFER_STATES = ("cooling_off", "declined_pending_verify", "held")
+FD_ALREADY_CLOSING = "This FD is already being closed"
+
+
+def _open_fd_closure(conn: sqlite3.Connection, fd_id: str) -> bool:
+    return (
+        conn.execute(
+            "SELECT 1 FROM transfers WHERE fd_id=? AND kind='fd_closure' AND state IN (?,?,?)",
+            (fd_id, *OPEN_TRANSFER_STATES),
+        ).fetchone()
+        is not None
+    )
+
+
 def _move_money(conn: sqlite3.Connection, transfer_id: str) -> None:
-    """Apply an executed transfer to balances. Called only for transfers in state 'executed'."""
+    """Apply an executed transfer to balances. Called only for transfers in state 'executed'.
+
+    Both writes are conditional, so they hold even when two requests race: an FD is paid out only
+    while it is still active, and a debit happens only if the balance covers it. Each runs under
+    the database's write lock, so the condition is checked against the latest balance. A refusal
+    raises, and the caller's whole transaction rolls back.
+    """
     t = get_transfer(conn, transfer_id)
     if t["kind"] == "fd_closure":
-        conn.execute("UPDATE fds SET status='closed' WHERE id=?", (t["fd_id"],))
+        closed = conn.execute(
+            "UPDATE fds SET status='closed' WHERE id=? AND status='active'", (t["fd_id"],)
+        )
+        if closed.rowcount != 1:
+            raise BankError("This FD is already closed", 409)
         if t["payee_id"] is None:  # proceeds stay in savings
             conn.execute(
                 "UPDATE accounts SET balance = balance + ? WHERE customer_id=?",
                 (t["amount"], t["customer_id"]),
             )
     else:
-        conn.execute(
-            "UPDATE accounts SET balance = balance - ? WHERE customer_id=?",
-            (t["amount"], t["customer_id"]),
+        debited = conn.execute(
+            "UPDATE accounts SET balance = balance - ? WHERE customer_id=? AND balance >= ?",
+            (t["amount"], t["customer_id"], t["amount"]),
         )
+        if debited.rowcount != 1:
+            raise BankError("Insufficient balance", 409)
 
 
 def get_transfer(conn: sqlite3.Connection, transfer_id: str) -> dict:

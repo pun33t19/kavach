@@ -166,6 +166,9 @@ CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never 
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+-- One open closure per FD, enforced by the database so two at once cannot both be created.
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_fd_closure ON transfers(fd_id)
+    WHERE kind = 'fd_closure' AND state IN ('cooling_off', 'declined_pending_verify', 'held');
 -- One running check per transfer, enforced by the database so two at once cannot both start.
 -- The pause-screen YES record is exempt: escalating is always allowed.
 CREATE UNIQUE INDEX IF NOT EXISTS one_running_check ON checks(transfer_id)
