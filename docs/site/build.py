@@ -342,7 +342,7 @@ def nav_html(current: str, depth: int) -> str:
     in_rep = current.startswith("report-")
     return (
         f'<div class="nav-label">Guide</div><ol>{guide}</ol>'
-        + group("Build log: 18 learning notes", build, in_build)
+        + group(f"Build log: {len(LEARN)} learning notes", build, in_build)
         + group("Architecture decisions", adrs, in_adr)
         + group("Eval reports", reports, in_rep)
         + f'<div class="nav-label">Reference</div><ol>{extra}</ol>'

@@ -71,6 +71,8 @@ const REASON_LABELS = {
   no_consent: "no consent",
   teller_observed_on_call: "the teller saw the customer on a call",
   call_ended_without_decision: "the call ended before a decision",
+  with_staff: "the transfer was already with staff",
+  customer_answered_yes: "the customer tapped YES on the pause screen",
   busy: "microphone busy",
   denied: "microphone blocked",
   unsupported: "no microphone on this device",

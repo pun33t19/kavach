@@ -15,6 +15,7 @@ import sqlite3
 import uuid
 from datetime import timedelta
 
+from kavach.bank.checks import staff_only_reason
 from kavach.bank.service import BankError, audit, get_customer, get_transfer
 from kavach.bank.store import iso, now, row_dict
 
@@ -213,14 +214,17 @@ def get_call(conn: sqlite3.Connection, call_id: str) -> dict:
 
 
 def latest_paused_transfer(conn: sqlite3.Connection, customer_id: str) -> str:
-    row = conn.execute(
+    """The newest paused transfer Kavach may still check. One already with staff is skipped:
+    ringing about it again could only lead to a check that is refused."""
+    rows = conn.execute(
         "SELECT id FROM transfers WHERE customer_id=? AND state IN"
-        " ('cooling_off', 'declined_pending_verify') ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        " ('cooling_off', 'declined_pending_verify') ORDER BY created_at DESC, rowid DESC",
         (customer_id,),
-    ).fetchone()
-    if row is None:
-        raise BankError("This customer has no paused transfer to call about", 409)
-    return row["id"]
+    ).fetchall()
+    for row in rows:
+        if staff_only_reason(conn, row["id"]) is None:
+            return row["id"]
+    raise BankError("This customer has no paused transfer to call about", 409)
 
 
 def ringing_calls(conn: sqlite3.Connection, customer_id: str) -> list[dict]:

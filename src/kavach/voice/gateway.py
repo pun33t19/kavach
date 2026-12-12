@@ -434,6 +434,8 @@ def tap_transcript(language: str, answers: list[int]) -> list[Turn]:
 @router.post("/api/calls/{call_id}/tap-check")
 async def tap_check(call_id: str, body: TapAnswers, device: Device, request: Request):
     settings = _settings(request.app)
+    if body.consent and len(body.answers) != 3:  # before a check exists, so none is left running
+        raise HTTPException(status_code=422, detail="Answer all three questions")
     try:
         check, transfer, language = _db(settings, _prepare_check, call_id, device, "tap")
     except BankError as exc:
@@ -449,8 +451,6 @@ async def tap_check(call_id: str, body: TapAnswers, device: Device, request: Req
     )
     if ctrl.record_consent(body.consent) == "declined_consent":
         outcome = ctrl.outcome
-    elif len(body.answers) != 3:
-        raise HTTPException(status_code=422, detail="Answer all three questions")
     else:
         request_ = AssessmentRequest(
             language=language,

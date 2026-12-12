@@ -166,6 +166,10 @@ CREATE TABLE IF NOT EXISTS checks (     -- one Kavach check; never audio, never 
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+-- One running check per transfer, enforced by the database so two at once cannot both start.
+-- The pause-screen YES record is exempt: escalating is always allowed.
+CREATE UNIQUE INDEX IF NOT EXISTS one_running_check ON checks(transfer_id)
+    WHERE state IN ('consent', 'in_progress') AND channel != 'pause_answer';
 CREATE TABLE IF NOT EXISTS statement_history (  -- synthetic past entries for the statement only
     id TEXT PRIMARY KEY,
     customer_id TEXT NOT NULL REFERENCES customers(id),
