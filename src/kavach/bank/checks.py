@@ -233,6 +233,10 @@ def clear(
         )
         return get_check(conn, check_id)
 
+    if transfer["kind"] != "fd_closure":
+        balance = get_customer(conn, transfer["customer_id"])["accounts"][0]["balance"]
+        if transfer["amount"] > balance:  # e.g. another transfer went out while this one waited
+            return escalate(conn, check_id, reason="insufficient_balance", assessment=assessment)
     _set(
         conn,
         check_id,

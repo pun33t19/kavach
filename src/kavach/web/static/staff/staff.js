@@ -72,6 +72,7 @@ const REASON_LABELS = {
   teller_observed_on_call: "the teller saw the customer on a call",
   call_ended_without_decision: "the call ended before a decision",
   with_staff: "the transfer was already with staff",
+  insufficient_balance: "the balance no longer covers it",
   customer_answered_yes: "the customer tapped YES on the pause screen",
   busy: "microphone busy",
   denied: "microphone blocked",
