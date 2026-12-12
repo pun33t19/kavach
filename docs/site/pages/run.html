@@ -44,7 +44,7 @@ uv run kavach         # app on :8080</code></pre></div>
 </tbody></table></div>
 
 <h2 id="tests-and-checks">Tests and checks</h2>
-<div class="code"><span class="lang">bash</span><pre><code>uv run pytest                                          # 384 tests, no network
+<div class="code"><span class="lang">bash</span><pre><code>uv run pytest                                          # 394 tests, no network
 uv run ruff check . &amp;&amp; uv run ruff format --check .
 uv run kavach-eval-risk                                # text eval (calls Gemini)
 uv run kavach-eval-voice --languages hinglish --runs 5 # noisy voice eval, one language

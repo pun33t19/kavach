@@ -63,20 +63,66 @@ def checks_for_transfer(conn: sqlite3.Connection, transfer_id: str) -> list[dict
     return [get_check(conn, r["id"]) for r in rows]
 
 
+STAFF_ONLY_CHECK_STATES = ("escalated", "declined_consent")
+ACTIVE_CHECK_STATES = ("consent", "in_progress")
+WITH_STAFF = "Bank staff are now handling this transfer. The money stays paused."
+
+
+def staff_only_reason(conn: sqlite3.Connection, transfer_id: str) -> str | None:
+    """Why only a staff member may now decide this transfer, or None if Kavach still may.
+
+    Once the customer tapped YES on the pause screen, any check escalated or was declined, or the
+    bank call went unanswered after every retry, no later check can clear it: a person decides.
+    """
+    transfer = get_transfer(conn, transfer_id)
+    if transfer["pause_answer"] == "yes":
+        return "customer_answered_yes"
+    row = conn.execute(
+        "SELECT state FROM checks WHERE transfer_id=? AND state IN (?,?) LIMIT 1",
+        (transfer_id, *STAFF_ONLY_CHECK_STATES),
+    ).fetchone()
+    if row:
+        return f"earlier_check_{row['state']}"
+    case = conn.execute(
+        "SELECT no_answer FROM cases WHERE transfer_id=?", (transfer_id,)
+    ).fetchone()
+    if case and case["no_answer"]:
+        return "no_answer"
+    return None
+
+
+def _insert_check(
+    conn: sqlite3.Connection, transfer_id: str, channel: str, call_id: str | None, state: str
+) -> str:
+    check_id = f"CHK-{uuid.uuid4().hex[:8]}"
+    at = iso(now())
+    try:
+        conn.execute(
+            "INSERT INTO checks (id, transfer_id, call_id, channel, state, created_at, updated_at)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (check_id, transfer_id, call_id, channel, state, at, at),
+        )
+    except sqlite3.IntegrityError as exc:  # one_running_check: another check started just now
+        raise BankError("A safety check is already running for this transfer", 409) from exc
+    return check_id
+
+
 def start_check(
     conn: sqlite3.Connection, *, transfer_id: str, channel: str, call_id: str | None = None
 ) -> dict:
+    """One check at a time per transfer, and none once the transfer is with staff."""
     transfer = get_transfer(conn, transfer_id)
     if transfer["state"] not in PAUSED:
         raise BankError("This transfer is not waiting for a safety check", 409)
-    check_id = f"CHK-{uuid.uuid4().hex[:8]}"
-    at = iso(now())
-    conn.execute(
-        "INSERT INTO checks (id, transfer_id, call_id, channel, state, created_at, updated_at)"
-        " VALUES (?,?,?,?,?,?,?)",
-        (check_id, transfer_id, call_id, channel, "consent", at, at),
-    )
-    return get_check(conn, check_id)
+    if staff_only_reason(conn, transfer_id):
+        raise BankError(WITH_STAFF, 409)
+    running = conn.execute(
+        "SELECT 1 FROM checks WHERE transfer_id=? AND state IN (?,?)",
+        (transfer_id, *ACTIVE_CHECK_STATES),
+    ).fetchone()
+    if running:
+        raise BankError("A safety check is already running for this transfer", 409)
+    return get_check(conn, _insert_check(conn, transfer_id, channel, call_id, "consent"))
 
 
 def _set(conn: sqlite3.Connection, check_id: str, **fields) -> None:
@@ -160,6 +206,8 @@ def clear(
     transfer = get_transfer(conn, check["transfer_id"])
     if transfer["state"] not in PAUSED:
         raise BankError("This transfer is not waiting for a safety check", 409)
+    if staff_only_reason(conn, transfer["id"]):  # e.g. the customer tapped YES mid-call
+        raise BankError(WITH_STAFF, 409)
     case_id = _case_id(conn, transfer["id"])
     at = iso(now())
     if transfer["kind"] == "upi":
@@ -373,10 +421,12 @@ def pause_yes_assessment() -> RiskAssessment:
 
 
 def priority_from_pause_yes(conn: sqlite3.Connection, transfer_id: str) -> dict:
-    check = start_check(conn, transfer_id=transfer_id, channel="pause_answer")
+    # Escalating is always allowed, even while another check runs (that one can then no longer
+    # clear), so this record skips start_check's one-at-a-time rule.
+    check_id = _insert_check(conn, transfer_id, "pause_answer", None, "consent")
     return escalate(
         conn,
-        check["id"],
+        check_id,
         reason="customer_answered_yes",
         assessment=pause_yes_assessment(),
         priority=True,

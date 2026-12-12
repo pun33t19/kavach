@@ -77,9 +77,19 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
   // Load the microphone module before opening the socket: no await may sit between opening the
   // socket and attaching its handlers, or the first messages ("started", Kavach's first words) are lost.
   await ctx.audioWorklet.addModule("/customer/mic-worklet.js");
+  if (on.isCancelled?.()) {
+    // Switched to tapping while the module loaded: still never connect.
+    stream.getTracks().forEach((t) => t.stop());
+    await ctx.close();
+    throw new MicUnavailable("cancelled");
+  }
   const scheme = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${scheme}://${location.host}${path}`);
   ws.binaryType = "arraybuffer";
+  // Switched to tapping while the socket connected: close it before the server starts a check.
+  ws.addEventListener("open", () => {
+    if (on.isCancelled?.()) ws.close();
+  });
 
   // --- playback --------------------------------------------------------------------------------
   const output = ctx.createGain(); // one volume control for Kavach's voice, used for the fades
@@ -237,6 +247,8 @@ export async function startVoiceCall(callId, on, ctx, path = `/api/voice/${encod
     },
     hangUp() {
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "hangup" }));
+      // Close even while still connecting, so no check runs on after the customer hung up.
+      if (ws.readyState !== WebSocket.CLOSED) ws.close();
       stopPlayback();
       finish();
     },

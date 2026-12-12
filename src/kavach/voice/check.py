@@ -17,6 +17,7 @@ from difflib import SequenceMatcher
 
 from kavach import armor, risk_client
 from kavach.bank import checks, store
+from kavach.bank.service import BankError
 from kavach.config import Settings
 from kavach.risk.assessment import AssessmentRequest, RiskAssessment, Turn
 
@@ -303,12 +304,15 @@ class CheckController:
         assessment = self.latest
         if assessment is None or not assessment.can_clear:
             return await self.escalate("not_verified_low", assessment)
-        check = self._db(
-            checks.clear,
-            self.check_id,
-            assessment,
-            ack_threshold=self.settings.clear_ack_threshold,
-        )
+        try:
+            check = self._db(
+                checks.clear,
+                self.check_id,
+                assessment,
+                ack_threshold=self.settings.clear_ack_threshold,
+            )
+        except BankError:  # e.g. the customer tapped YES during this call: a person decides
+            return await self.escalate("with_staff", assessment)
         return self._set_outcome(check["state"])
 
     async def finish(self) -> str:

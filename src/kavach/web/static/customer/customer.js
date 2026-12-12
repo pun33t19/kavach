@@ -809,10 +809,14 @@ function showPaused(transfer) {
 }
 
 async function answerPause(value) {
-  await api(`/api/transfers/${currentTransfer.id}/pause-answer`, {
-    method: "POST",
-    body: JSON.stringify({ answer: value }),
-  });
+  try {
+    await api(`/api/transfers/${currentTransfer.id}/pause-answer`, {
+      method: "POST",
+      body: JSON.stringify({ answer: value }),
+    });
+  } catch {
+    /* a double tap: the first answer stands, and the money stays paused either way */
+  }
   show("waiting");
 }
 
@@ -964,6 +968,7 @@ async function init() {
   $("live-louder").addEventListener("click", toggleLouder);
   $("live-tap").addEventListener("click", () => {
     liveAttempt.cancelled = true;
+    liveCall?.hangUp(); // never a voice check and a tap check side by side
     startTap(currentCallId);
   });
   for (const tab of $("tabbar").querySelectorAll("button")) {

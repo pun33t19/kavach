@@ -572,6 +572,8 @@ def record_pause_answer(conn: sqlite3.Connection, transfer_id: str, answer: str)
         raise BankError("This transfer is not waiting for a safety check", 409)
     if answer not in ("yes", "no"):
         raise BankError("Answer must be 'yes' or 'no'")
+    if transfer["pause_answer"] is not None:  # a later "no" must never undo a "yes"
+        raise BankError("This question was already answered", 409)
     conn.execute(
         "UPDATE transfers SET pause_answer=?, updated_at=? WHERE id=?",
         (answer, iso(now()), transfer_id),
