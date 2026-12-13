@@ -28,6 +28,35 @@ log = logging.getLogger("kavach")
 STATIC_DIR = Path(__file__).parent / "web" / "static"
 
 
+# Every page loads scripts, styles and data only from this app, plus the two web-font services.
+# No inline scripts: a script injected into a page (say, through a customer name) cannot run.
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' https://api.fontshare.com https://fonts.googleapis.com",
+        "font-src 'self' https://cdn.fontshare.com https://fonts.gstatic.com",
+        "img-src 'self' data:",
+        "connect-src 'self'",  # API calls and the voice WebSocket, same origin only
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",  # older browsers; frame-ancestors covers the rest
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000",  # browsers ignore it over plain http
+}
+
+
 class RevalidatingStaticFiles(StaticFiles):
     """Browsers re-check every file on each load (a cheap 304 when unchanged), so a redeploy shows
     up at once instead of phones running yesterday's JavaScript or service worker."""
@@ -55,7 +84,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings.db_path, staff_password_hash, synthetic_history=settings.synthetic_history
     )
 
-    app = FastAPI(title="Kavach", version="0.1.0")
+    # No /docs, /redoc or /openapi.json: a public map of every route helps an attacker, not a user.
+    app = FastAPI(title="Kavach", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def security_headers(request, call_next):
+        response = await call_next(request)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        return response
+
     app.state.settings = settings
     app.state.keys = security.Keys.from_signing_key(signing_key)
     app.state.staff_password_hash = staff_password_hash
