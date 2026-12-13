@@ -7,7 +7,7 @@
   <a href="https://kavach-app-286953050063.asia-south1.run.app"><img src="https://img.shields.io/badge/live_demo-Cloud_Run-4285F4?logo=googlecloud&logoColor=white" alt="Live demo on Cloud Run"></a>
   <a href="https://youtu.be/G81CzwWp6wo"><img src="https://img.shields.io/badge/demo_video-YouTube-FF0000?logo=youtube&logoColor=white" alt="Demo video on YouTube"></a>
   <a href="https://kavach-docs-286953050063.asia-south1.run.app"><img src="https://img.shields.io/badge/docs-full_guide-0B5D4B" alt="Documentation"></a>
-  <img src="https://img.shields.io/badge/tests-401-2FB383" alt="401 tests">
+  <img src="https://img.shields.io/badge/tests-407-2FB383" alt="407 tests">
   <img src="https://img.shields.io/badge/scam_calls_cleared-0_of_75-0B5D4B" alt="0 of 75 scam calls cleared in the noisy voice eval">
 </p>
 
@@ -364,7 +364,7 @@ uv run kavach         # app on :8080
 ### Tests and evals
 
 ```bash
-uv run pytest                                           # 401 tests, no network
+uv run pytest                                           # 407 tests, no network
 uv run ruff check . && uv run ruff format --check .
 uv run kavach-eval-risk                                 # text eval (calls Gemini)
 uv run kavach-eval-voice --languages hinglish --runs 5  # noisy voice eval, one language
@@ -405,7 +405,7 @@ scripts/deploy-docs.sh                # the documentation site (nginx on Cloud R
 | `agents/kavach_back_office/` | The read-only back-office agent, deployed to Agent Runtime |
 | `src/kavach/web/static/` | Customer PWA, staff console, demo panel, landing page (plain HTML, CSS, JS) |
 | `eval/` | Eval scenarios and committed results |
-| `docs/learn/` | 21 learning notes, one per ticket: what was built, why, how it works, how to verify it |
+| `docs/learn/` | 22 learning notes, one per ticket: what was built, why, how it works, how to verify it |
 | `docs/adr/` | Architecture decisions |
 | `docs/site/` | The documentation site, built from this repository's Markdown |
 | `docs/testing/manual-test-plan.md` | Step-by-step checks on a real phone |

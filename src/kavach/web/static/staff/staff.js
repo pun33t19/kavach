@@ -739,8 +739,8 @@ async function init() {
   $("release-button").addEventListener("click", (e) => {
     const reason = $("release-reason").value.trim();
     // The server enforces this too; checking here just explains it before anything is sent.
-    if (reason.length < 10) {
-      $("case-error").textContent = "Write a reason of at least 10 characters before releasing.";
+    if ((reason.match(/[\p{L}\p{N}]/gu) || []).length < 10) {
+      $("case-error").textContent = "Write a reason with at least 10 letters or digits before releasing.";
       $("release-reason").focus();
       return;
     }

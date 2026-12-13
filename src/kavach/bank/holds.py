@@ -8,6 +8,7 @@ no agent role is allowed to mint a token (see security.ACTION_ROLES).
 
 import sqlite3
 import time
+import unicodedata
 
 from kavach.bank import checks, security
 from kavach.bank.service import (
@@ -22,7 +23,8 @@ from kavach.bank.service import (
 from kavach.bank.store import iso, now, row_dict
 from kavach.risk.assessment import corpus
 
-MIN_REASON_LENGTH = 10
+MIN_REASON_LENGTH = 10  # letters or digits, so a reason can't be padding or punctuation
+ALLOWED_CONTROL = {"\n", "\r", "\t"}
 
 
 # --- Staff -------------------------------------------------------------------------------------
@@ -209,13 +211,30 @@ def place_hold(
     return get_case(conn, case_id)
 
 
+def check_reason(reason: str) -> str:
+    """A release reason a person wrote and can read back: no invisible characters, and at least
+    MIN_REASON_LENGTH letters or digits. Returns it stripped."""
+    reason = reason.strip()
+    # Cf: zero-width spaces and joiners, direction marks; Cc: control characters. Either can make
+    # a reason look written in the audit log while saying nothing.
+    if any(
+        unicodedata.category(ch) == "Cf"
+        or (unicodedata.category(ch) == "Cc" and ch not in ALLOWED_CONTROL)
+        for ch in reason
+    ):
+        raise BankError("The reason has invisible characters. Type it again in plain words")
+    if sum(ch.isalnum() for ch in reason) < MIN_REASON_LENGTH:
+        raise BankError(
+            f"A written reason with at least {MIN_REASON_LENGTH} letters or digits is required"
+        )
+    return reason
+
+
 def release_hold(
     conn: sqlite3.Connection, *, staff: dict, case_id: str, token: str, reason: str, key: bytes
 ) -> dict:
     """Release = staff decided the transfer is genuine, so it executes and the money moves."""
-    reason = reason.strip()
-    if len(reason) < MIN_REASON_LENGTH:
-        raise BankError(f"A written reason of at least {MIN_REASON_LENGTH} characters is required")
+    reason = check_reason(reason)
     _redeem(conn, token=token, key=key, staff=staff, case_id=case_id, action="release")
     case = _case_row(conn, case_id)
     transfer = get_transfer(conn, case["transfer_id"])
