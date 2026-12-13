@@ -8,7 +8,8 @@ const $ = (id) => document.getElementById(id);
 let me = null;
 const seenCases = new Set(); // case ids already shown, so only a new case animates in
 let queuePrimed = false;
-let selectedCaseId = null;
+let selectedCaseId = null; // the case the teller last clicked
+let shownCaseId = null; // the case on screen: every action acts on this one, never another
 let pollTimer = null;
 let lastQueue = "";
 
@@ -105,6 +106,7 @@ function showScreen(name) {
 function signedOut(message = "") {
   me = null;
   selectedCaseId = null;
+  shownCaseId = null;
   assistantSession = null; // the next person starts their own conversation
   $("assistant-log").replaceChildren();
   $("assistant").classList.add("hidden");
@@ -213,7 +215,6 @@ async function refreshQueue() {
 async function openCase(caseId) {
   selectedCaseId = caseId;
   $("case-error").textContent = "";
-  $("release-reason").value = "";
   try {
     renderCase(await api(`/api/staff/cases/${encodeURIComponent(caseId)}`));
     revealCase();
@@ -299,7 +300,7 @@ function onCounterMessage(data) {
 }
 
 async function startCounterCheck() {
-  const caseId = selectedCaseId;
+  const caseId = shownCaseId;
   const ctx = createAudio(); // inside the tap: tablets only start audio from a gesture
   counterCaseId = caseId;
   $("counter-transcript").replaceChildren();
@@ -338,7 +339,7 @@ async function markOnCall() {
   if (!$("counter-on-call").checked) return;
   try {
     renderCase(
-      await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/observations`, {
+      await api(`/api/staff/cases/${encodeURIComponent(shownCaseId)}/observations`, {
         method: "POST",
         body: JSON.stringify({ on_call: true }),
       }),
@@ -350,6 +351,12 @@ async function markOnCall() {
 }
 
 function renderCase(c) {
+  // A response for a case the teller has since moved away from (a slow 5-second refresh, or an
+  // action that finished after a click elsewhere) is dropped, so the screen never shows one case
+  // while the buttons act on another.
+  if (c.id !== selectedCaseId) return;
+  if (c.id !== shownCaseId) $("release-reason").value = ""; // a reason belongs to one case
+  shownCaseId = c.id;
   const t = c.transfer;
   renderCounter(c);
   $("case-placeholder").classList.add("hidden");
@@ -448,12 +455,13 @@ const VIA = {
 async function protectAction(button, path, body) {
   $("case-error").textContent = "";
   button.disabled = true;
+  const caseId = encodeURIComponent(shownCaseId);
   try {
-    await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/${path}`, {
+    await api(`/api/staff/cases/${caseId}/${path}`, {
       method: "POST",
       body: JSON.stringify(body || {}),
     });
-    renderCase(await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}`));
+    renderCase(await api(`/api/staff/cases/${caseId}`));
   } catch (error) {
     $("case-error").textContent = error.message;
   } finally {
@@ -531,13 +539,14 @@ function renderCheck(checks) {
 }
 
 async function confirmed(action, extra = {}) {
-  // Mint a token bound to this case, this action and this staff member, then use it once.
-  const { token } = await api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/tokens`, {
+  // Mint a token bound to the case on screen, this action and this staff member, then use it once.
+  const caseId = encodeURIComponent(shownCaseId);
+  const { token } = await api(`/api/staff/cases/${caseId}/tokens`, {
     method: "POST",
     body: JSON.stringify({ action }),
   });
   const path = action.replaceAll("_", "-"); // ack_clear -> /ack-clear
-  return api(`/api/staff/cases/${encodeURIComponent(selectedCaseId)}/${path}`, {
+  return api(`/api/staff/cases/${caseId}/${path}`, {
     method: "POST",
     body: JSON.stringify({ token, ...extra }),
   });
