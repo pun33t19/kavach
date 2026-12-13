@@ -91,7 +91,11 @@ function longDate(iso, withDay = false) {
 
 function svgEl(tag, attrs = {}, parent = null) {
   const node = document.createElementNS(NS, tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  for (const [key, value] of Object.entries(attrs)) {
+    // Through the style object, not the attribute: the page's CSP refuses style attributes.
+    if (key === "style") node.style.cssText = value;
+    else node.setAttribute(key, value);
+  }
   parent?.append(node);
   return node;
 }
