@@ -405,7 +405,7 @@ scripts/deploy-docs.sh                # the documentation site (nginx on Cloud R
 | `agents/kavach_back_office/` | The read-only back-office agent, deployed to Agent Runtime |
 | `src/kavach/web/static/` | Customer PWA, staff console, demo panel, landing page (plain HTML, CSS, JS) |
 | `eval/` | Eval scenarios and committed results |
-| `docs/learn/` | 20 learning notes, one per ticket: what was built, why, how it works, how to verify it |
+| `docs/learn/` | 21 learning notes, one per ticket: what was built, why, how it works, how to verify it |
 | `docs/adr/` | Architecture decisions |
 | `docs/site/` | The documentation site, built from this repository's Markdown |
 | `docs/testing/manual-test-plan.md` | Step-by-step checks on a real phone |
