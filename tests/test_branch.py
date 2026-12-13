@@ -101,7 +101,7 @@ def test_the_teller_sees_the_private_prompt_and_the_same_check_runs(app, client,
     assert state == "cooling_off"  # the AI moved nothing: a teller confirms the hold
 
 
-def test_the_customers_phone_never_receives_the_private_prompt(app, monkeypatch):
+def test_the_customers_phone_never_receives_the_risk_or_the_private_prompt(app, monkeypatch):
     async def fake_assess(request, settings):
         return high()
 
@@ -126,6 +126,8 @@ def test_the_customers_phone_never_receives_the_private_prompt(app, monkeypatch)
         seen = receive_until(ws, "ended")
     assessment = next(m for m in seen if m["type"] == "assessment")
     assert "staff_prompt" not in assessment
+    # Nor what Kavach noticed: a watching scammer would coach the victim around it.
+    assert set(assessment) == {"type", "emotion_cue"}
 
 
 # --- the teller's observation ------------------------------------------------------------------

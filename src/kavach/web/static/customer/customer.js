@@ -490,9 +490,6 @@ function onLiveMessage(data) {
   }
   else if (data.type === "transcript") addTranscript(data.speaker, data.text, data.final);
   else if (data.type === "assessment") {
-    const signals = data.signals?.length ? `; ${data.signals.join(", ")}` : "";
-    $("hud-risk").textContent =
-      data.status === "ok" ? `${data.level} (verified)${signals}` : "not verified: staff review";
     $("hud-emotion").textContent = data.emotion_cue || "none";
   } else if (data.type === "outcome") {
     liveOutcome = data.outcome;
@@ -513,7 +510,6 @@ async function startLive(callId, audio) {
   liveOutcome = null;
   latencies.length = 0;
   $("live-transcript").replaceChildren();
-  $("hud-risk").textContent = "waiting for your consent";
   $("hud-emotion").textContent = "waiting";
   $("hud-latency").textContent = "waiting";
   $("live-status").textContent = "Allow the microphone to talk to your bank";
@@ -672,6 +668,9 @@ async function loadCustomer(id) {
 
   const payeeSelect = $("send-payee");
   payeeSelect.replaceChildren();
+  const fdTo = $("fd-to");
+  fdTo.replaceChildren(new Option("My savings account", ""));
+  $("fd-to-label").classList.toggle("hidden", !customer.fds.some((fd) => fd.status === "active"));
   renderUpiPicks();
   for (const p of customer.payees.filter((x) => x.kind === "bank")) {
     const option = document.createElement("option");
@@ -680,6 +679,7 @@ async function loadCustomer(id) {
     option.textContent = `${p.name}, ${p.identifier}${p.kind === "upi" ? " (UPI)" : ""}${isNew ? ", added today" : ""}`;
     option.dataset.kind = p.kind;
     payeeSelect.append(option);
+    fdTo.append(option.cloneNode(true));
   }
   $("home-error").textContent = "";
   $("send-error").textContent = "";
@@ -707,14 +707,13 @@ async function submitTransfer(body, errorId) {
 }
 
 function closeFd(fdId) {
-  const kind = $("send-payee").selectedOptions[0]?.dataset.kind;
-  // Scam pattern: break the FD and send the proceeds to a payee. Proceeds go to the selected
-  // bank payee; for a UPI payee, they stay in savings.
+  // Proceeds go to savings unless the customer picked a payee under "Proceeds to" on this card.
+  // (Scam pattern: break the FD and send the proceeds to a payee the scammer dictated.)
   submitTransfer({
     entry_point: "app",
     kind: "fd_closure",
     fd_id: fdId,
-    payee_id: kind === "bank" ? $("send-payee").value : null,
+    payee_id: $("fd-to").value || null,
   }, "home-error");
 }
 

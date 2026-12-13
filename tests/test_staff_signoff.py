@@ -315,13 +315,34 @@ def test_hold_token_cannot_be_used_to_release(client, staff_client):
     assert "different case or action" in response.json()["detail"]
 
 
-@pytest.mark.parametrize("reason", ["", "   ", "ok fine"])
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "",
+        "   ",
+        "ok fine",
+        "\u200b" * 20,  # zero-width spaces: looks blank in the audit log
+        "Verified the customer\u200b in person",  # real words with an invisible character
+        "Verified\u202e in branch today",  # a right-to-left override
+        "- - - - - - - - - - - - ...",  # punctuation only
+        "ok ok. fine.",  # 8 letters
+    ],
+)
 def test_release_needs_a_written_reason(client, staff_client, reason):
     case_id = held_case(client, staff_client)
     manager = staff_client("manager")
     response = release(manager, case_id, token(manager, case_id, "release"), reason=reason)
     assert response.status_code == 400
     assert case_state(manager, case_id) == ("hold_confirmed", "held")
+
+
+def test_a_reason_in_hindi_over_two_lines_is_accepted(client, staff_client):
+    case_id = held_case(client, staff_client)
+    manager = staff_client("manager")
+    reason = "ग्राहक शाखा में आए\nबेटे के साथ पुष्टि की"
+    response = release(manager, case_id, token(manager, case_id, "release"), reason=reason)
+    assert response.status_code == 200, response.text
+    assert response.json()["release_reason"] == reason
 
 
 def test_manager_release_executes_transfer_and_logs_reason(client, staff_client):

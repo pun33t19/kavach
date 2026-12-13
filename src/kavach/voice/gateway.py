@@ -368,8 +368,10 @@ async def _run_check(
                 progress["turns_at_outcome"] = progress["kavach_turns"]
                 progress["outcome_at"] = loop.time()
             if kind == "assessment" and not staff_view:
-                # The private prompt is for staff only: a scammer may be watching the phone.
-                payload = {k: v for k, v in payload.items() if k != "staff_prompt"}
+                # A scammer may be watching the phone. The risk level, signals and private prompt
+                # would show them what Kavach noticed and what to coach the victim to say next, so
+                # the phone only gets the emotion cue for its demo HUD. Staff see everything.
+                payload = {"emotion_cue": payload.get("emotion_cue")}
             await ws.send_json({"type": kind, **payload})
             if kind == "control":
                 session.send_text(payload["text"])
